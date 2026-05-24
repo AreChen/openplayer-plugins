@@ -1,0 +1,194 @@
+import { promises as fs } from "node:fs";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const pluginsDir = path.join(rootDir, "plugins");
+const supportedRuntimeKinds = new Set(["manifest", "webviewJs", "wasm"]);
+const supportedPlacements = new Set([
+  "controls.left",
+  "controls.center",
+  "controls.right",
+  "contextMenu",
+  "playlist.actions",
+  "settings",
+  "subtitleSettings",
+]);
+const supportedSettingKinds = new Set(["text", "number", "boolean", "select", "color"]);
+
+export async function discoverPluginDirectories() {
+  let entries;
+  try {
+    entries = await fs.readdir(pluginsDir, { withFileTypes: true });
+  } catch (error) {
+    if (error.code === "ENOENT") {
+      return [];
+    }
+    throw error;
+  }
+
+  return entries
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => path.join(pluginsDir, entry.name))
+    .sort((left, right) => left.localeCompare(right));
+}
+
+export async function validatePluginDirectory(pluginDir) {
+  const manifestPath = path.join(pluginDir, "manifest.json");
+  const manifest = JSON.parse(await fs.readFile(manifestPath, "utf8"));
+  validateManifest(manifest, path.basename(pluginDir));
+  await validatePackagePaths(pluginDir);
+  return { manifest, manifestPath, pluginDir };
+}
+
+export function validateManifest(manifest, fallbackId) {
+  if (!isRecord(manifest)) {
+    throw new Error(`${fallbackId}: manifest must be an object`);
+  }
+
+  for (const field of ["id", "name", "version", "entry"]) {
+    if (!isNonEmptyString(manifest[field])) {
+      throw new Error(`${fallbackId}: manifest.${field} must be a non-empty string`);
+    }
+  }
+
+  const runtimeKind = manifest.runtime?.kind ?? "manifest";
+  if (!supportedRuntimeKinds.has(runtimeKind)) {
+    throw new Error(`${manifest.id}: unsupported runtime kind ${runtimeKind}`);
+  }
+  if (runtimeKind === "webviewJs" && !isSafeRelativePath(manifest.runtime?.entry)) {
+    throw new Error(`${manifest.id}: webviewJs runtime entry must be a safe relative path`);
+  }
+
+  const contributes = isRecord(manifest.contributes) ? manifest.contributes : {};
+  validateArray(contributes.settings, (setting) => validateSetting(manifest.id, setting));
+  validateArray(contributes.actions, (action) => validateAction(manifest.id, action));
+  validateArray(contributes.themes, (theme) => validateTheme(manifest.id, theme));
+  validateArray(contributes.capabilities, (capability) =>
+    validateRequiredStrings(manifest.id, "capability", capability, ["id", "name", "kind"]),
+  );
+}
+
+async function validatePackagePaths(pluginDir) {
+  const entries = await walk(pluginDir);
+  for (const entry of entries) {
+    const relativePath = path.relative(pluginDir, entry).replaceAll(path.sep, "/");
+    if (!isSafeRelativePath(relativePath)) {
+      throw new Error(`${path.basename(pluginDir)}: unsafe package path ${relativePath}`);
+    }
+  }
+}
+
+function validateSetting(pluginId, setting) {
+  validateRequiredStrings(pluginId, "setting", setting, ["id", "label", "kind", "placement"]);
+  if (!supportedSettingKinds.has(setting.kind)) {
+    throw new Error(`${pluginId}: unsupported setting kind ${setting.kind}`);
+  }
+  if (!supportedPlacements.has(setting.placement)) {
+    throw new Error(`${pluginId}: unsupported setting placement ${setting.placement}`);
+  }
+  if (setting.kind === "number") {
+    for (const field of ["min", "max", "step"]) {
+      if (setting[field] !== undefined && !Number.isFinite(setting[field])) {
+        throw new Error(`${pluginId}: setting ${setting.id} ${field} must be a finite number`);
+      }
+    }
+  }
+  validateLocalizedMap(pluginId, setting.id, "labelI18n", setting.labelI18n);
+  validateLocalizedMap(pluginId, setting.id, "descriptionI18n", setting.descriptionI18n);
+}
+
+function validateAction(pluginId, action) {
+  validateRequiredStrings(pluginId, "action", action, ["id", "label", "placement", "command"]);
+  if (!supportedPlacements.has(action.placement)) {
+    throw new Error(`${pluginId}: unsupported action placement ${action.placement}`);
+  }
+}
+
+function validateTheme(pluginId, theme) {
+  validateRequiredStrings(pluginId, "theme", theme, ["id", "name", "version"]);
+  if (!isRecord(theme.tokens)) {
+    throw new Error(`${pluginId}: theme ${theme.id} must include tokens`);
+  }
+}
+
+function validateRequiredStrings(pluginId, kind, value, fields) {
+  if (!isRecord(value)) {
+    throw new Error(`${pluginId}: ${kind} must be an object`);
+  }
+  for (const field of fields) {
+    if (!isNonEmptyString(value[field])) {
+      throw new Error(`${pluginId}: ${kind}.${field} must be a non-empty string`);
+    }
+  }
+}
+
+function validateLocalizedMap(pluginId, settingId, field, values) {
+  if (values === undefined) {
+    return;
+  }
+  if (!isRecord(values)) {
+    throw new Error(`${pluginId}: setting ${settingId} ${field} must be an object`);
+  }
+  for (const [locale, text] of Object.entries(values)) {
+    if (!/^[A-Za-z0-9_-]{1,16}$/.test(locale) || !isNonEmptyString(text)) {
+      throw new Error(`${pluginId}: setting ${settingId} ${field} has invalid localized text`);
+    }
+  }
+}
+
+function validateArray(value, validateItem) {
+  if (value === undefined) {
+    return;
+  }
+  if (!Array.isArray(value)) {
+    throw new Error("contribution groups must be arrays");
+  }
+  for (const item of value) {
+    validateItem(item);
+  }
+}
+
+async function walk(directory) {
+  const entries = await fs.readdir(directory, { withFileTypes: true });
+  const files = [];
+  for (const entry of entries) {
+    const fullPath = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...(await walk(fullPath)));
+    } else if (entry.isFile()) {
+      files.push(fullPath);
+    } else {
+      throw new Error(`${path.basename(directory)}: package entries must be files or directories`);
+    }
+  }
+  return files.sort((left, right) => left.localeCompare(right));
+}
+
+function isRecord(value) {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function isNonEmptyString(value) {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+function isSafeRelativePath(value) {
+  if (!isNonEmptyString(value) || value.includes("\\") || path.isAbsolute(value)) {
+    return false;
+  }
+  return value
+    .split("/")
+    .every((segment) => segment.length > 0 && segment !== "." && segment !== "..");
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const pluginDirs = await discoverPluginDirectories();
+  for (const pluginDir of pluginDirs) {
+    const { manifest } = await validatePluginDirectory(pluginDir);
+    console.log(`validated ${manifest.id}@${manifest.version}`);
+  }
+  if (pluginDirs.length === 0) {
+    console.log("no plugins found");
+  }
+}

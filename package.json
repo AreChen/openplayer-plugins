@@ -1,0 +1,14 @@
+{
+  "name": "openplayer-plugins",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "validate": "node scripts/validate-manifest.mjs",
+    "package": "node scripts/package-plugin.mjs",
+    "build": "npm run validate && npm run package"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
