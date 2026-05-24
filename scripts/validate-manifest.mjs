@@ -6,15 +6,19 @@ const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const pluginsDir = path.join(rootDir, "plugins");
 const supportedRuntimeKinds = new Set(["manifest", "webviewJs", "wasm"]);
 const supportedPlacements = new Set([
+  "pluginSettings",
+  "subtitleSettings",
+  "captureSettings",
+  "streamSettings",
   "controls.left",
   "controls.center",
   "controls.right",
   "contextMenu",
+  "overlay.status",
   "playlist.actions",
   "settings",
-  "subtitleSettings",
 ]);
-const supportedSettingKinds = new Set(["text", "number", "boolean", "select", "color"]);
+const supportedSettingKinds = new Set(["text", "number", "boolean", "select", "color", "directory"]);
 
 export async function discoverPluginDirectories() {
   let entries;

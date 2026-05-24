@@ -1,0 +1,57 @@
+{
+  "id": "dev.openplayer.network.stream",
+  "name": "Network Stream",
+  "version": "1.0.0",
+  "description": "Open RTSP, RTMP, and HTTP(S) streams through OpenPlayer's native stream dialog.",
+  "entry": "manifest",
+  "runtime": {
+    "kind": "manifest"
+  },
+  "contributes": {
+    "capabilities": [
+      {
+        "id": "network-stream",
+        "name": "Network Stream",
+        "nameI18n": {
+          "zh-CN": "网络流"
+        },
+        "kind": "streamSource",
+        "description": "Adds an Open Network Stream action backed by OpenPlayer history and validation.",
+        "descriptionI18n": {
+          "zh-CN": "增加打开网络流入口，使用 OpenPlayer 内置历史记录和校验能力。"
+        },
+        "permissions": ["media.openStream"]
+      }
+    ],
+    "actions": [
+      {
+        "id": "open-network-stream",
+        "label": "Open Stream",
+        "labelI18n": {
+          "zh-CN": "打开网络流"
+        },
+        "description": "Open RTSP, RTMP, or HTTP(S) streams.",
+        "descriptionI18n": {
+          "zh-CN": "打开 RTSP、RTMP 或 HTTP(S) 视频流。"
+        },
+        "placement": "playlist.actions",
+        "command": "player.openStreamDialog",
+        "icon": "stream"
+      },
+      {
+        "id": "open-network-stream-context",
+        "label": "Open Stream",
+        "labelI18n": {
+          "zh-CN": "打开网络流"
+        },
+        "description": "Open RTSP, RTMP, or HTTP(S) streams.",
+        "descriptionI18n": {
+          "zh-CN": "打开 RTSP、RTMP 或 HTTP(S) 视频流。"
+        },
+        "placement": "contextMenu",
+        "command": "player.openStreamDialog",
+        "icon": "stream"
+      }
+    ]
+  }
+}

@@ -1,0 +1,195 @@
+{
+  "id": "dev.openplayer.capture.tools",
+  "name": "Capture Tools",
+  "version": "1.0.0",
+  "description": "Screenshot and lightweight stream recording controls for OpenPlayer.",
+  "entry": "manifest",
+  "runtime": {
+    "kind": "manifest"
+  },
+  "contributes": {
+    "capabilities": [
+      {
+        "id": "capture-tools",
+        "name": "Capture Tools",
+        "nameI18n": {
+          "zh-CN": "截图录制工具"
+        },
+        "kind": "capture",
+        "description": "Uses OpenPlayer's safe mpv capture commands for screenshots and stream recording.",
+        "descriptionI18n": {
+          "zh-CN": "通过 OpenPlayer 安全的 mpv 捕获命令进行截图和轻量录制。"
+        },
+        "permissions": ["mpv.capture"]
+      }
+    ],
+    "settings": [
+      {
+        "id": "save-directory",
+        "label": "Save Directory",
+        "description": "Folder for screenshots and recordings. Leave empty to use OpenPlayer defaults.",
+        "labelI18n": {
+          "zh-CN": "保存目录"
+        },
+        "descriptionI18n": {
+          "zh-CN": "截图和录制文件保存到此目录。留空则使用 OpenPlayer 默认目录。"
+        },
+        "kind": "directory",
+        "placement": "captureSettings",
+        "defaultValue": ""
+      },
+      {
+        "id": "screenshot-format",
+        "label": "Screenshot Format",
+        "description": "Image format used for saved screenshots.",
+        "labelI18n": {
+          "zh-CN": "截图格式"
+        },
+        "descriptionI18n": {
+          "zh-CN": "保存截图时使用的图片格式。"
+        },
+        "kind": "select",
+        "placement": "captureSettings",
+        "defaultValue": "png",
+        "options": [
+          {
+            "label": "PNG",
+            "value": "png"
+          },
+          {
+            "label": "JPEG",
+            "value": "jpg"
+          },
+          {
+            "label": "WebP",
+            "value": "webp"
+          }
+        ]
+      },
+      {
+        "id": "recording-format",
+        "label": "Recording Container",
+        "description": "Output container for recording. Compatibility depends on the source codec and mpv muxer support.",
+        "labelI18n": {
+          "zh-CN": "录制封装"
+        },
+        "descriptionI18n": {
+          "zh-CN": "录制输出封装。兼容性取决于源编码和 mpv 封装支持。"
+        },
+        "kind": "select",
+        "placement": "captureSettings",
+        "defaultValue": "mkv",
+        "options": [
+          {
+            "label": "MKV",
+            "value": "mkv"
+          },
+          {
+            "label": "MP4",
+            "value": "mp4"
+          },
+          {
+            "label": "TS",
+            "value": "ts"
+          }
+        ]
+      },
+      {
+        "id": "open-folder-after-capture",
+        "label": "Reveal Saved File",
+        "description": "Open the saved screenshot or recording location after capture.",
+        "labelI18n": {
+          "zh-CN": "保存后打开位置"
+        },
+        "descriptionI18n": {
+          "zh-CN": "截图或录制完成后打开保存位置。"
+        },
+        "kind": "boolean",
+        "placement": "captureSettings",
+        "defaultValue": false
+      }
+    ],
+    "actions": [
+      {
+        "id": "screenshot",
+        "label": "Screenshot",
+        "labelI18n": {
+          "zh-CN": "截图"
+        },
+        "description": "Save the current video frame.",
+        "descriptionI18n": {
+          "zh-CN": "保存当前视频画面。"
+        },
+        "placement": "controls.right",
+        "command": "player.captureScreenshot",
+        "icon": "camera",
+        "requiresMedia": true,
+        "args": {
+          "formatSetting": "screenshot-format",
+          "directorySetting": "save-directory",
+          "openFolderSetting": "open-folder-after-capture"
+        }
+      },
+      {
+        "id": "toggle-recording",
+        "label": "Record",
+        "labelI18n": {
+          "zh-CN": "录制"
+        },
+        "description": "Start or stop lightweight recording.",
+        "descriptionI18n": {
+          "zh-CN": "开始或停止轻量录制。"
+        },
+        "placement": "controls.right",
+        "command": "player.toggleRecording",
+        "icon": "record",
+        "requiresMedia": true,
+        "args": {
+          "formatSetting": "recording-format",
+          "directorySetting": "save-directory",
+          "openFolderSetting": "open-folder-after-capture"
+        }
+      },
+      {
+        "id": "screenshot-context",
+        "label": "Screenshot",
+        "labelI18n": {
+          "zh-CN": "截图"
+        },
+        "description": "Save the current video frame.",
+        "descriptionI18n": {
+          "zh-CN": "保存当前视频画面。"
+        },
+        "placement": "contextMenu",
+        "command": "player.captureScreenshot",
+        "icon": "camera",
+        "requiresMedia": true,
+        "args": {
+          "formatSetting": "screenshot-format",
+          "directorySetting": "save-directory",
+          "openFolderSetting": "open-folder-after-capture"
+        }
+      },
+      {
+        "id": "toggle-recording-context",
+        "label": "Record",
+        "labelI18n": {
+          "zh-CN": "录制"
+        },
+        "description": "Start or stop lightweight recording.",
+        "descriptionI18n": {
+          "zh-CN": "开始或停止轻量录制。"
+        },
+        "placement": "contextMenu",
+        "command": "player.toggleRecording",
+        "icon": "record",
+        "requiresMedia": true,
+        "args": {
+          "formatSetting": "recording-format",
+          "directorySetting": "save-directory",
+          "openFolderSetting": "open-folder-after-capture"
+        }
+      }
+    ]
+  }
+}
