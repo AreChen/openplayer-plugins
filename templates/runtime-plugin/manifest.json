@@ -1,0 +1,35 @@
+{
+  "id": "dev.openplayer.example.runtime",
+  "name": "Example Runtime Plugin",
+  "version": "1.0.0",
+  "apiVersion": "1",
+  "minHostVersion": "1.3.2",
+  "author": "Example Author",
+  "updateUrl": "https://github.com/example/openplayer-plugin/releases",
+  "description": "Starter runtime plugin for OpenPlayer.",
+  "entry": "manifest",
+  "runtime": {
+    "kind": "webviewJs",
+    "entry": "runtime/plugin.js",
+    "sandbox": "openplayer-worker"
+  },
+  "contributes": {
+    "capabilities": [
+      {
+        "id": "example-runtime",
+        "name": "Example Runtime",
+        "kind": "streamSource",
+        "permissions": ["media.openStream"]
+      }
+    ],
+    "actions": [
+      {
+        "id": "example-action",
+        "label": "Example Action",
+        "placement": "contextMenu",
+        "command": "plugin.example-action",
+        "icon": "plugin"
+      }
+    ]
+  }
+}

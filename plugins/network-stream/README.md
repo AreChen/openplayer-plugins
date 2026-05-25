@@ -6,7 +6,10 @@ Official OpenPlayer plugin for RTSP, RTMP, and HTTP(S) stream playback.
 
 - Adds an Open Stream action to the playlist action area.
 - Adds an Open Stream action to the player context menu.
-- Uses OpenPlayer's host-owned network stream dialog.
+- Owns its UI actions through a runtime `plugin.open-network-stream` command.
+- Uses OpenPlayer's host-owned network stream dialog from that command.
+- Runs in the OpenPlayer worker sandbox and participates in `media.opening`.
+- Adds safe mpv HLS demuxer load options for HTTP(S) `.m3u8` live streams.
 - Supports localized labels in English and Chinese.
 - Stores recent network streams in OpenPlayer's playback database unless
   incognito mode is enabled.

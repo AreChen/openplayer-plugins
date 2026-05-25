@@ -1,0 +1,1075 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Multi-Stream Wall</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --accent: var(--op-accent, #78d5b3);
+        --surface: transparent;
+        --panel: rgba(14, 17, 20, 0.82);
+        --panel-strong: rgba(19, 23, 27, 0.94);
+        --text: var(--op-text, #f4f0e8);
+        --muted: var(--op-muted, #aaa49a);
+        --faint: var(--op-faint, #706d66);
+        --line: rgba(244, 240, 232, 0.12);
+        font-family:
+          Inter, "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Microsoft YaHei UI",
+          sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: transparent;
+        color: var(--text);
+      }
+
+      button,
+      textarea,
+      video {
+        font: inherit;
+      }
+
+      .app {
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        min-height: 0;
+      }
+
+      .toolbar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 12px;
+        border-bottom: 1px solid var(--line);
+        background:
+          linear-gradient(135deg, color-mix(in srgb, var(--accent) 18%, transparent), transparent 42%),
+          rgba(5, 6, 7, 0.9);
+        padding: 11px 14px;
+      }
+
+      .title {
+        min-width: 0;
+      }
+
+      .title h1 {
+        overflow: hidden;
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 760;
+        letter-spacing: 0;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .title p {
+        overflow: hidden;
+        margin: 3px 0 0;
+        color: var(--muted);
+        font-size: 0.78rem;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+
+      .button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 34px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: rgba(255, 255, 255, 0.055);
+        color: var(--text);
+        cursor: pointer;
+        gap: 7px;
+        padding: 7px 10px;
+      }
+
+      .button:hover {
+        border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
+        background: color-mix(in srgb, var(--accent) 15%, rgba(255, 255, 255, 0.055));
+        color: var(--accent);
+      }
+
+      .button--primary {
+        border-color: color-mix(in srgb, var(--accent) 58%, transparent);
+        background: color-mix(in srgb, var(--accent) 22%, transparent);
+        color: var(--accent);
+        font-weight: 720;
+      }
+
+      .toggle {
+        position: relative;
+        width: 42px;
+        height: 24px;
+        border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.075);
+        cursor: pointer;
+        padding: 2px;
+      }
+
+      .toggle::after {
+        display: block;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--faint);
+        content: "";
+        transition:
+          transform 160ms ease,
+          background 160ms ease;
+      }
+
+      .toggle[aria-pressed="true"]::after {
+        background: var(--accent);
+        transform: translateX(17px);
+      }
+
+      .wall-wrap {
+        position: relative;
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
+        background: rgba(0, 0, 0, 0.28);
+      }
+
+      .grid {
+        display: grid;
+        width: 100%;
+        height: 100%;
+        grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr));
+        grid-template-rows: repeat(var(--rows, 1), minmax(0, 1fr));
+        gap: 8px;
+        padding: 10px;
+      }
+
+      .tile {
+        position: relative;
+        display: grid;
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.13);
+        border-radius: 10px;
+        background: #000;
+      }
+
+      .tile-video {
+        position: absolute;
+        z-index: 1;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        background: #000;
+        object-fit: contain;
+      }
+
+      .tile--native .tile-video {
+        display: none;
+      }
+
+      .tile-status {
+        position: absolute;
+        z-index: 4;
+        top: 50%;
+        left: 50%;
+        max-width: calc(100% - 48px);
+        transform: translate(-50%, -50%);
+        color: rgba(255, 255, 255, 0.72);
+        font-size: 0.8rem;
+        line-height: 1.45;
+        text-align: center;
+      }
+
+      .tile--ready .tile-status {
+        display: none;
+      }
+
+      .tile-info {
+        position: absolute;
+        z-index: 5;
+        top: 10px;
+        left: 10px;
+        max-width: calc(100% - 20px);
+        overflow: hidden;
+        border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+        border-radius: 9px;
+        background: rgba(5, 6, 7, 0.48);
+        color: var(--accent);
+        font-size: 0.74rem;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.25;
+        padding: 6px 8px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        backdrop-filter: blur(10px);
+      }
+
+      .tile-title {
+        position: absolute;
+        z-index: 5;
+        right: 10px;
+        bottom: 10px;
+        left: 10px;
+        overflow: hidden;
+        border-radius: 8px;
+        background: linear-gradient(90deg, rgba(0, 0, 0, 0.68), transparent);
+        color: rgba(255, 255, 255, 0.82);
+        font-size: 0.72rem;
+        padding: 8px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .is-stats-hidden .tile-info {
+        display: none;
+      }
+
+      .empty {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        text-align: center;
+      }
+
+      .empty-card {
+        display: grid;
+        width: min(560px, calc(100vw - 64px));
+        gap: 14px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: var(--panel);
+        box-shadow: 0 28px 80px rgba(0, 0, 0, 0.42);
+        padding: 22px;
+      }
+
+      .empty-card h2 {
+        margin: 0;
+        font-size: 1.18rem;
+      }
+
+      .empty-card p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.9rem;
+        line-height: 1.55;
+      }
+
+      .dialog {
+        position: absolute;
+        inset: 0;
+        z-index: 20;
+        display: none;
+        place-items: center;
+        background: rgba(0, 0, 0, 0.62);
+        padding: 24px;
+      }
+
+      .dialog.is-open {
+        display: grid;
+      }
+
+      .dialog-panel {
+        display: grid;
+        width: min(720px, calc(100vw - 52px));
+        max-height: min(680px, calc(100vh - 52px));
+        gap: 14px;
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        background: var(--panel-strong);
+        box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55);
+        padding: 18px;
+      }
+
+      .dialog-panel h2 {
+        margin: 0;
+        font-size: 1.02rem;
+      }
+
+      .dialog-panel p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.86rem;
+        line-height: 1.45;
+      }
+
+      textarea {
+        min-height: 210px;
+        resize: vertical;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        outline: none;
+        background: rgba(0, 0, 0, 0.34);
+        color: var(--text);
+        padding: 12px;
+      }
+
+      textarea:focus {
+        border-color: color-mix(in srgb, var(--accent) 62%, transparent);
+      }
+
+      .dialog-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+
+      .status {
+        color: var(--faint);
+        font-size: 0.78rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <header class="toolbar">
+        <div class="title">
+          <h1 data-i18n="title">Multi-Stream Wall</h1>
+          <p id="summary">0 streams</p>
+        </div>
+        <div class="actions">
+          <span class="status" id="limitLabel"></span>
+          <button class="toggle" id="statsToggle" type="button" aria-pressed="true" title="Toggle stats"></button>
+          <button class="button" id="clearButton" type="button" data-i18n="clear">Clear</button>
+          <button class="button button--primary" id="editButton" type="button" data-i18n="edit">Streams</button>
+          <button class="button" id="closeButton" type="button" data-i18n="close">Close</button>
+        </div>
+      </header>
+
+      <section class="wall-wrap" id="wallWrap">
+        <div class="grid" id="grid"></div>
+        <div class="empty" id="emptyState">
+          <div class="empty-card">
+            <h2 data-i18n="emptyTitle">Add network streams</h2>
+            <p data-i18n="emptyBody">
+              Paste one RTSP, RTMP, HTTP(S), HLS, or WebRTC/WHEP URL per line.
+              OpenPlayer uses native mpv viewports and browser WebRTC tiles together.
+            </p>
+            <button class="button button--primary" id="emptyEditButton" type="button" data-i18n="edit">
+              Streams
+            </button>
+          </div>
+        </div>
+        <section class="dialog" id="dialog" aria-modal="true" role="dialog">
+          <div class="dialog-panel">
+            <h2 data-i18n="dialogTitle">Stream URLs</h2>
+            <p data-i18n="dialogBody">One URL per line. Supported protocols: RTSP, RTMP, HTTP(S), HLS .m3u8, and WebRTC/WHEP.</p>
+            <textarea id="streamInput" spellcheck="false"></textarea>
+            <div class="dialog-actions">
+              <button class="button" id="cancelButton" type="button" data-i18n="cancel">Cancel</button>
+              <button class="button button--primary" id="saveButton" type="button" data-i18n="save">Apply</button>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        "use strict";
+
+        const strings = {
+          en: {
+            title: "Multi-Stream Wall",
+            clear: "Clear",
+            edit: "Streams",
+            close: "Close",
+            cancel: "Cancel",
+            save: "Apply",
+            emptyTitle: "Add network streams",
+            emptyBody:
+              "Paste one RTSP, RTMP, HTTP(S), HLS, or WebRTC/WHEP URL per line. OpenPlayer uses native mpv viewports and browser WebRTC tiles together.",
+            dialogTitle: "Stream URLs",
+            dialogBody: "One URL per line. Supported protocols: RTSP, RTMP, HTTP(S), HLS .m3u8, and WebRTC/WHEP.",
+            limit: (count, max) => `${count}/${max} viewports`,
+            summary: (count, visible) => `${count} stream${count === 1 ? "" : "s"} · info ${visible ? "on" : "off"}`,
+            loading: "loading",
+            connecting: "connecting",
+            connectionFailed: "connection failed",
+            latency: (value) => `latency ${value}`,
+            bitrate: (value) => `${value}`,
+            unknown: "--",
+          },
+          "zh-CN": {
+            title: "多路流媒体墙",
+            clear: "清空",
+            edit: "流地址",
+            close: "关闭",
+            cancel: "取消",
+            save: "应用",
+            emptyTitle: "添加网络流",
+            emptyBody: "每行粘贴一个 RTSP、RTMP、HTTP(S)、HLS 或 WebRTC/WHEP 地址。OpenPlayer 可混合使用原生 mpv 视口和浏览器 WebRTC 视口。",
+            dialogTitle: "流地址",
+            dialogBody: "每行一个 URL。支持 RTSP、RTMP、HTTP(S)、HLS .m3u8 和 WebRTC/WHEP。",
+            limit: (count, max) => `${count}/${max} 个视口`,
+            summary: (count, visible) => `${count} 路流 · 信息${visible ? "开" : "关"}`,
+            loading: "加载中",
+            connecting: "连接中",
+            connectionFailed: "连接失败",
+            latency: (value) => `延迟 ${value}`,
+            bitrate: (value) => `${value}`,
+            unknown: "--",
+          },
+        };
+
+        const state = {
+          api: null,
+          locale: "en",
+          text: strings.en,
+          streams: [],
+          showStats: true,
+          maxTiles: 9,
+          muted: true,
+          resizeObserver: null,
+          statsTimer: 0,
+          statsBusy: false,
+          layoutTimer: 0,
+          layoutLastSync: 0,
+          layoutBusy: false,
+          layoutPending: false,
+          whepSessions: new Map(),
+        };
+
+        const grid = document.getElementById("grid");
+        const wallWrap = document.getElementById("wallWrap");
+        const emptyState = document.getElementById("emptyState");
+        const dialog = document.getElementById("dialog");
+        const streamInput = document.getElementById("streamInput");
+        const summary = document.getElementById("summary");
+        const limitLabel = document.getElementById("limitLabel");
+        const statsToggle = document.getElementById("statsToggle");
+
+        function ready(callback) {
+          if (window.openplayer) {
+            callback(window.openplayer);
+            return;
+          }
+          window.addEventListener("openplayer:ready", (event) => callback(event.detail), { once: true });
+        }
+
+        function applyLocale(api) {
+          const locale = typeof api.locale === "string" ? api.locale : navigator.language;
+          state.locale = locale === "zh-CN" || locale.toLowerCase().startsWith("zh") ? "zh-CN" : "en";
+          state.text = strings[state.locale] || strings.en;
+          document.documentElement.lang = state.locale;
+          document.querySelectorAll("[data-i18n]").forEach((node) => {
+            const key = node.getAttribute("data-i18n");
+            if (key && typeof state.text[key] === "string") {
+              node.textContent = state.text[key];
+            }
+          });
+        }
+
+        function clampNumber(value, fallback, min, max) {
+          const number = Number(value);
+          if (!Number.isFinite(number)) {
+            return fallback;
+          }
+          return Math.min(max, Math.max(min, Math.round(number)));
+        }
+
+        async function loadState() {
+          const settings = await state.api.request("plugin.getSettings").catch(() => ({}));
+          state.maxTiles = clampNumber(settings["max-tiles"], 9, 1, 16);
+          state.muted = settings.muted !== false;
+          const storedStats = await state.api.storage.get("ui.showStats").catch(() => null);
+          state.showStats = typeof storedStats === "boolean" ? storedStats : settings["show-stats"] !== false;
+          const storedStreams = await state.api.storage.get("streams").catch(() => null);
+          state.streams = Array.isArray(storedStreams) ? normalizeStreams(storedStreams) : [];
+          state.streams = state.streams.slice(0, state.maxTiles);
+        }
+
+        function normalizeStreams(value) {
+          return value
+            .map((item) => (typeof item === "string" ? { url: item } : item))
+            .filter((item) => item && typeof item.url === "string")
+            .map((item) => createStream(item.url, item.name))
+            .filter(Boolean);
+        }
+
+        function createStream(rawUrl, rawName) {
+          const url = String(rawUrl || "").trim();
+          if (!url) {
+            return null;
+          }
+          let parsed;
+          try {
+            parsed = new URL(url);
+          } catch {
+            return null;
+          }
+          const streamType = classifyStream(parsed);
+          if (!streamType) {
+            return null;
+          }
+          const protocol = parsed.protocol.replace(":", "").toLowerCase();
+          const fallbackName =
+            decodeURIComponent(parsed.pathname.split("/").filter(Boolean).pop() || parsed.hostname || protocol).slice(0, 96) ||
+            url;
+          return {
+            id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+            url,
+            kind: streamType.kind,
+            endpoint: streamType.endpoint,
+            name: typeof rawName === "string" && rawName.trim() ? rawName.trim().slice(0, 96) : fallbackName,
+          };
+        }
+
+        function classifyStream(parsed) {
+          const protocol = parsed.protocol.replace(":", "").toLowerCase();
+          if (protocol === "whep" || protocol === "wheps") {
+            const httpProtocol = protocol === "wheps" ? "https" : "http";
+            const auth = parsed.username
+              ? `${encodeURIComponent(parsed.username)}${parsed.password ? `:${encodeURIComponent(parsed.password)}` : ""}@`
+              : "";
+            return {
+              kind: "whep",
+              endpoint: `${httpProtocol}://${auth}${parsed.host}${parsed.pathname}${parsed.search}`,
+            };
+          }
+          if (protocol === "http" || protocol === "https") {
+            const pathname = parsed.pathname.toLowerCase();
+            if (/(^|[/._-])whep($|[/._-])/.test(pathname)) {
+              return { kind: "whep", endpoint: parsed.toString() };
+            }
+            return { kind: "native", endpoint: parsed.toString() };
+          }
+          if (["rtsp", "rtsps", "rtmp", "rtmps"].includes(protocol)) {
+            return { kind: "native", endpoint: parsed.toString() };
+          }
+          return null;
+        }
+
+        function parseInput(text) {
+          const seen = new Set();
+          const streams = [];
+          for (const line of text.split(/\r?\n/)) {
+            const value = line.trim();
+            if (!value || value.startsWith("#")) {
+              continue;
+            }
+            const separatorIndex = value.indexOf("|");
+            const name = separatorIndex > 0 ? value.slice(0, separatorIndex).trim() : "";
+            const url = separatorIndex > 0 ? value.slice(separatorIndex + 1).trim() : value;
+            const stream = createStream(url, name);
+            if (!stream || seen.has(stream.url)) {
+              continue;
+            }
+            seen.add(stream.url);
+            streams.push(stream);
+            if (streams.length >= state.maxTiles) {
+              break;
+            }
+          }
+          return streams;
+        }
+
+        async function persistStreams() {
+          await state.api.storage.set(
+            "streams",
+            state.streams.map((stream) => ({ url: stream.url, name: stream.name })),
+          );
+        }
+
+        function updateCopy() {
+          statsToggle.setAttribute("aria-pressed", String(state.showStats));
+          wallWrap.classList.toggle("is-stats-hidden", !state.showStats);
+          summary.textContent = state.text.summary(state.streams.length, state.showStats);
+          limitLabel.textContent = state.text.limit(state.streams.length, state.maxTiles);
+          emptyState.style.display = state.streams.length > 0 ? "none" : "grid";
+        }
+
+        function chooseGrid(count, width, height) {
+          if (count <= 1) {
+            return { cols: 1, rows: 1 };
+          }
+          let best = { cols: count, rows: 1, score: 0 };
+          for (let cols = 1; cols <= count; cols += 1) {
+            const rows = Math.ceil(count / cols);
+            const cellWidth = width / cols;
+            const cellHeight = height / rows;
+            const displayWidth = Math.min(cellWidth, (cellHeight * 16) / 9);
+            const displayHeight = Math.min(cellHeight, (cellWidth * 9) / 16);
+            const score = displayWidth * displayHeight;
+            if (score > best.score) {
+              best = { cols, rows, score };
+            }
+          }
+          return best;
+        }
+
+        function updateLayout() {
+          const rect = grid.getBoundingClientRect();
+          const layout = chooseGrid(Math.max(1, state.streams.length), Math.max(1, rect.width), Math.max(1, rect.height));
+          grid.style.setProperty("--cols", String(layout.cols));
+          grid.style.setProperty("--rows", String(layout.rows));
+          scheduleNativeLayout();
+        }
+
+        function renderGrid() {
+          closeWhepSessions();
+          grid.replaceChildren();
+          for (const stream of state.streams) {
+            const tile = document.createElement("article");
+            tile.className = `tile tile--${stream.kind}`;
+            tile.dataset.id = stream.id;
+
+            if (stream.kind === "whep") {
+              const video = document.createElement("video");
+              video.className = "tile-video";
+              video.autoplay = true;
+              video.muted = state.muted;
+              video.playsInline = true;
+              tile.append(video);
+            }
+
+            const info = document.createElement("div");
+            info.className = "tile-info";
+            info.textContent = state.text.loading;
+
+            const status = document.createElement("div");
+            status.className = "tile-status";
+            status.textContent = stream.kind === "whep" ? state.text.connecting : "";
+
+            const title = document.createElement("div");
+            title.className = "tile-title";
+            title.textContent = stream.name;
+            title.title = stream.url;
+
+            tile.append(info, status, title);
+            grid.append(tile);
+          }
+          updateCopy();
+          updateLayout();
+          void openStreams();
+        }
+
+        function nativeStreams() {
+          return state.streams.filter((stream) => stream.kind === "native");
+        }
+
+        function whepStreams() {
+          return state.streams.filter((stream) => stream.kind === "whep");
+        }
+
+        function streamTiles() {
+          return nativeStreams().map((stream) => {
+            const tile = grid.querySelector(`[data-id="${CSS.escape(stream.id)}"]`);
+            const rect = tile ? tile.getBoundingClientRect() : grid.getBoundingClientRect();
+            const viewportWidth = Math.max(1, window.innerWidth);
+            const viewportHeight = Math.max(1, window.innerHeight);
+            return {
+              id: stream.id,
+              url: stream.url,
+              title: stream.name,
+              x: rect.left / viewportWidth,
+              y: rect.top / viewportHeight,
+              width: rect.width / viewportWidth,
+              height: rect.height / viewportHeight,
+              muted: state.muted,
+            };
+          });
+        }
+
+        function layoutTiles() {
+          return streamTiles().map(({ id, x, y, width, height }) => ({ id, x, y, width, height }));
+        }
+
+        async function openStreams() {
+          for (const stream of whepStreams()) {
+            void startWhepStream(stream);
+          }
+          await openNativeWall();
+        }
+
+        async function openNativeWall() {
+          if (!nativeStreams().length) {
+            await state.api.player.wall.close().catch(() => undefined);
+            return;
+          }
+          try {
+            const snapshots = await state.api.player.wall.open(streamTiles());
+            applySnapshots(snapshots);
+          } catch (error) {
+            await state.api.ui.toast(String(error && error.message ? error.message : error));
+          }
+        }
+
+        function scheduleNativeLayout() {
+          if (state.layoutTimer) {
+            return;
+          }
+          const elapsed = performance.now() - state.layoutLastSync;
+          const delay = Math.max(0, 90 - elapsed);
+          state.layoutTimer = window.setTimeout(() => {
+            state.layoutTimer = 0;
+            state.layoutLastSync = performance.now();
+            void syncNativeLayout();
+          }, delay);
+        }
+
+        async function syncNativeLayout() {
+          if (!nativeStreams().length || !state.api) {
+            return;
+          }
+          if (state.layoutBusy) {
+            state.layoutPending = true;
+            return;
+          }
+          state.layoutBusy = true;
+          try {
+            do {
+              state.layoutPending = false;
+              await state.api.player.wall.layout(layoutTiles());
+            } while (state.layoutPending);
+          } catch {
+            // The native wall may not have been opened yet.
+          } finally {
+            state.layoutBusy = false;
+          }
+        }
+
+        function applySnapshots(snapshots) {
+          if (!Array.isArray(snapshots)) {
+            return;
+          }
+          for (const snapshot of snapshots) {
+            const tile = grid.querySelector(`[data-id="${CSS.escape(snapshot.id)}"]`);
+            const info = tile && tile.querySelector(".tile-info");
+            if (!info) {
+              continue;
+            }
+            const latency = formatSeconds(snapshot.latencySeconds);
+            const bitrate = formatBitrate(snapshot.bitrateBps);
+            info.textContent = `${state.text.latency(latency)} · ${state.text.bitrate(bitrate)}`;
+          }
+        }
+
+        async function startWhepStream(stream) {
+          const tile = grid.querySelector(`[data-id="${CSS.escape(stream.id)}"]`);
+          const video = tile && tile.querySelector("video");
+          const status = tile && tile.querySelector(".tile-status");
+          if (!tile || !video || !stream.endpoint) {
+            return;
+          }
+          status.textContent = state.text.connecting;
+          const pc = new RTCPeerConnection();
+          const session = {
+            pc,
+            video,
+            resourceUrl: null,
+            lastBytes: 0,
+            lastTimestamp: 0,
+            bitrateBps: null,
+            latencySeconds: null,
+          };
+          state.whepSessions.set(stream.id, session);
+
+          pc.addTransceiver("video", { direction: "recvonly" });
+          pc.addTransceiver("audio", { direction: "recvonly" });
+          pc.addEventListener("track", (event) => {
+            const mediaStream = event.streams && event.streams[0] ? event.streams[0] : new MediaStream([event.track]);
+            if (video.srcObject !== mediaStream) {
+              video.srcObject = mediaStream;
+            }
+            video.muted = state.muted;
+            tile.classList.add("tile--ready");
+            void video.play().catch(() => undefined);
+          });
+          pc.addEventListener("connectionstatechange", () => {
+            if (["failed", "closed", "disconnected"].includes(pc.connectionState)) {
+              tile.classList.remove("tile--ready");
+              status.textContent = state.text.connectionFailed;
+            }
+          });
+
+          try {
+            const offer = await pc.createOffer();
+            await pc.setLocalDescription(offer);
+            await waitForIceGatheringComplete(pc, 2500);
+            const localDescription = pc.localDescription || offer;
+            const response = await whepRequest({
+              url: stream.endpoint,
+              method: "POST",
+              headers: {
+                Accept: "application/sdp",
+                "Content-Type": "application/sdp",
+              },
+              body: localDescription.sdp || offer.sdp,
+              timeoutMs: 12_000,
+            });
+            if (!response.ok) {
+              throw new Error(`WHEP HTTP ${response.status}`);
+            }
+            const location = response.headers.location || response.headers.Location;
+            session.resourceUrl = location ? new URL(location, stream.endpoint).toString() : null;
+            await pc.setRemoteDescription({ type: "answer", sdp: response.text });
+          } catch (error) {
+            if (state.whepSessions.get(stream.id) === session) {
+              tile.classList.remove("tile--ready");
+              status.textContent = `${state.text.connectionFailed}: ${String(error && error.message ? error.message : error)}`;
+              closeWhepSession(stream.id);
+            }
+          }
+        }
+
+        function waitForIceGatheringComplete(pc, timeoutMs) {
+          if (pc.iceGatheringState === "complete") {
+            return Promise.resolve();
+          }
+          return new Promise((resolve) => {
+            const timeout = window.setTimeout(done, timeoutMs);
+            function done() {
+              window.clearTimeout(timeout);
+              pc.removeEventListener("icegatheringstatechange", onStateChange);
+              resolve();
+            }
+            function onStateChange() {
+              if (pc.iceGatheringState === "complete") {
+                done();
+              }
+            }
+            pc.addEventListener("icegatheringstatechange", onStateChange);
+          });
+        }
+
+        async function whepRequest(args) {
+          if (state.api && state.api.network && typeof state.api.network.request === "function") {
+            return await state.api.network.request(args);
+          }
+          const controller = new AbortController();
+          const timeout = window.setTimeout(() => controller.abort(), args.timeoutMs || 12000);
+          try {
+            const response = await fetch(args.url, {
+              method: args.method || "GET",
+              headers: args.headers || {},
+              body: args.body,
+              signal: controller.signal,
+            });
+            return {
+              url: response.url,
+              status: response.status,
+              ok: response.ok,
+              headers: Object.fromEntries(response.headers.entries()),
+              text: await response.text(),
+            };
+          } finally {
+            window.clearTimeout(timeout);
+          }
+        }
+
+        function closeWhepSession(id) {
+          const session = state.whepSessions.get(id);
+          if (!session) {
+            return;
+          }
+          state.whepSessions.delete(id);
+          if (session.resourceUrl) {
+            void whepRequest({ url: session.resourceUrl, method: "DELETE", timeoutMs: 3000 }).catch(() => undefined);
+          }
+          if (session.video && session.video.srcObject) {
+            for (const track of session.video.srcObject.getTracks()) {
+              track.stop();
+            }
+            session.video.srcObject = null;
+          }
+          session.pc.close();
+        }
+
+        function closeWhepSessions() {
+          for (const id of Array.from(state.whepSessions.keys())) {
+            closeWhepSession(id);
+          }
+        }
+
+        async function updateWhepStats() {
+          for (const [id, session] of state.whepSessions.entries()) {
+            const tile = grid.querySelector(`[data-id="${CSS.escape(id)}"]`);
+            const info = tile && tile.querySelector(".tile-info");
+            if (!info || session.pc.connectionState === "closed") {
+              continue;
+            }
+            const stats = await session.pc.getStats().catch(() => null);
+            if (!stats) {
+              continue;
+            }
+            let inboundVideo = null;
+            let roundTripTime = null;
+            stats.forEach((report) => {
+              if (report.type === "inbound-rtp" && !report.isRemote && (report.kind === "video" || report.mediaType === "video")) {
+                inboundVideo = report;
+              }
+              if (
+                report.type === "candidate-pair" &&
+                report.state === "succeeded" &&
+                (report.nominated || report.selected) &&
+                Number.isFinite(report.currentRoundTripTime)
+              ) {
+                roundTripTime = report.currentRoundTripTime;
+              }
+            });
+            if (inboundVideo && Number.isFinite(inboundVideo.bytesReceived) && Number.isFinite(inboundVideo.timestamp)) {
+              if (session.lastTimestamp && inboundVideo.timestamp > session.lastTimestamp) {
+                session.bitrateBps = ((inboundVideo.bytesReceived - session.lastBytes) * 8000) / (inboundVideo.timestamp - session.lastTimestamp);
+              }
+              session.lastBytes = inboundVideo.bytesReceived;
+              session.lastTimestamp = inboundVideo.timestamp;
+              if (Number.isFinite(roundTripTime)) {
+                session.latencySeconds = roundTripTime;
+              } else if (Number.isFinite(inboundVideo.jitterBufferDelay) && Number.isFinite(inboundVideo.jitterBufferEmittedCount) && inboundVideo.jitterBufferEmittedCount > 0) {
+                session.latencySeconds = inboundVideo.jitterBufferDelay / inboundVideo.jitterBufferEmittedCount;
+              }
+            }
+            info.textContent = `${state.text.latency(formatSeconds(session.latencySeconds))} · ${state.text.bitrate(formatBitrate(session.bitrateBps))}`;
+          }
+        }
+
+        function formatSeconds(value) {
+          if (!Number.isFinite(value) || value < 0) {
+            return state.text.unknown;
+          }
+          return `${Math.round(value * 1000)} ms`;
+        }
+
+        function formatBitrate(bitsPerSecond) {
+          if (!Number.isFinite(bitsPerSecond) || bitsPerSecond <= 0) {
+            return state.text.unknown;
+          }
+          if (bitsPerSecond >= 1_000_000) {
+            return `${(bitsPerSecond / 1_000_000).toFixed(1)} Mbps`;
+          }
+          return `${Math.round(bitsPerSecond / 1000)} Kbps`;
+        }
+
+        function openDialog() {
+          setWallVisible(false);
+          streamInput.value = state.streams.map((stream) => stream.url).join("\n");
+          dialog.classList.add("is-open");
+          streamInput.focus();
+        }
+
+        function closeDialog() {
+          dialog.classList.remove("is-open");
+          setWallVisible(true);
+          scheduleNativeLayout();
+        }
+
+        function setWallVisible(visible) {
+          if (!state.streams.length || !state.api || !state.api.player.wall.setVisible) {
+            return;
+          }
+          void state.api.player.wall.setVisible(visible).catch(() => undefined);
+        }
+
+        async function applyDialog() {
+          state.streams = parseInput(streamInput.value);
+          await persistStreams();
+          closeDialog();
+          renderGrid();
+        }
+
+        async function clearStreams() {
+          state.streams = [];
+          await persistStreams();
+          await state.api.player.wall.close().catch(() => undefined);
+          closeWhepSessions();
+          renderGrid();
+        }
+
+        async function toggleStats() {
+          state.showStats = !state.showStats;
+          await state.api.storage.set("ui.showStats", state.showStats);
+          updateCopy();
+        }
+
+        function bindEvents() {
+          document.getElementById("editButton").addEventListener("click", openDialog);
+          document.getElementById("emptyEditButton").addEventListener("click", openDialog);
+          document.getElementById("cancelButton").addEventListener("click", closeDialog);
+          document.getElementById("saveButton").addEventListener("click", () => void applyDialog());
+          document.getElementById("clearButton").addEventListener("click", () => void clearStreams());
+          document.getElementById("closeButton").addEventListener("click", () => void closeView());
+          statsToggle.addEventListener("click", () => void toggleStats());
+          dialog.addEventListener("click", (event) => {
+            if (event.target === dialog) {
+              closeDialog();
+            }
+          });
+          window.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && dialog.classList.contains("is-open")) {
+              closeDialog();
+            }
+          });
+          state.resizeObserver = new ResizeObserver(updateLayout);
+          state.resizeObserver.observe(grid);
+          state.statsTimer = window.setInterval(async () => {
+            if (state.statsBusy) {
+              return;
+            }
+            state.statsBusy = true;
+            try {
+              if (nativeStreams().length) {
+                const snapshots = await state.api.player.wall.snapshot().catch(() => []);
+                applySnapshots(snapshots);
+              }
+              await updateWhepStats();
+            } finally {
+              state.statsBusy = false;
+            }
+          }, 1000);
+        }
+
+        async function closeView() {
+          await state.api.player.wall.close().catch(() => undefined);
+          closeWhepSessions();
+          await state.api.ui.closeView();
+        }
+
+        ready(async (api) => {
+          state.api = api;
+          applyLocale(api);
+          await loadState();
+          bindEvents();
+          renderGrid();
+        });
+
+        window.addEventListener("beforeunload", () => {
+          if (state.statsTimer) {
+            window.clearInterval(state.statsTimer);
+          }
+          if (state.resizeObserver) {
+            state.resizeObserver.disconnect();
+          }
+          if (state.layoutTimer) {
+            window.clearTimeout(state.layoutTimer);
+            state.layoutTimer = 0;
+          }
+          closeWhepSessions();
+        });
+      })();
+    </script>
+  </body>
+</html>

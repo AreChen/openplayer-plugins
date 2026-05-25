@@ -2,10 +2,16 @@
   "id": "dev.openplayer.network.stream",
   "name": "Network Stream",
   "version": "1.0.0",
+  "apiVersion": "1",
+  "minHostVersion": "1.3.1",
+  "author": "OpenPlayer Team",
+  "updateUrl": "https://github.com/AreChen/openplayer-plugins/releases",
   "description": "Open RTSP, RTMP, and HTTP(S) streams through OpenPlayer's native stream dialog.",
   "entry": "manifest",
   "runtime": {
-    "kind": "manifest"
+    "kind": "webviewJs",
+    "entry": "runtime/plugin.js",
+    "sandbox": "openplayer-worker"
   },
   "contributes": {
     "capabilities": [
@@ -16,11 +22,11 @@
           "zh-CN": "网络流"
         },
         "kind": "streamSource",
-        "description": "Adds an Open Network Stream action backed by OpenPlayer history and validation.",
+        "description": "Adds stream actions and HLS live-stream load hints backed by OpenPlayer history and validation.",
         "descriptionI18n": {
-          "zh-CN": "增加打开网络流入口，使用 OpenPlayer 内置历史记录和校验能力。"
+          "zh-CN": "增加网络流入口和 HLS 直播加载提示，使用 OpenPlayer 内置历史记录和校验能力。"
         },
-        "permissions": ["media.openStream"]
+        "permissions": ["media.openStream", "mpv.loadOptions"]
       }
     ],
     "actions": [
@@ -35,7 +41,7 @@
           "zh-CN": "打开 RTSP、RTMP 或 HTTP(S) 视频流。"
         },
         "placement": "playlist.actions",
-        "command": "player.openStreamDialog",
+        "command": "plugin.open-network-stream",
         "icon": "stream"
       },
       {
@@ -49,7 +55,7 @@
           "zh-CN": "打开 RTSP、RTMP 或 HTTP(S) 视频流。"
         },
         "placement": "contextMenu",
-        "command": "player.openStreamDialog",
+        "command": "plugin.open-network-stream",
         "icon": "stream"
       }
     ]

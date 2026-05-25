@@ -19,6 +19,37 @@ const supportedPlacements = new Set([
   "settings",
 ]);
 const supportedSettingKinds = new Set(["text", "number", "boolean", "select", "color", "directory"]);
+const supportedPermissions = new Set([
+  "mpv.subtitleStyle",
+  "mpv.loadOptions",
+  "mpv.capture",
+  "mpv.wall",
+  "media.openStream",
+  "filesystem.pick",
+  "filesystem.reveal",
+  "network.request",
+  "ai.transcribe",
+  "ai.translate",
+]);
+const supportedActionCommands = new Set([
+  "player.openMedia",
+  "player.openStream",
+  "player.openStreamDialog",
+  "player.captureScreenshot",
+  "player.startRecording",
+  "player.stopRecording",
+  "player.toggleRecording",
+  "player.togglePlayback",
+  "player.stop",
+  "player.restart",
+  "player.togglePlaylist",
+  "player.toggleTracks",
+  "player.toggleLoop",
+  "player.toggleSpeed",
+  "window.toggleFullscreen",
+  "window.toggleAlwaysOnTop",
+  "app.openSettings",
+]);
 
 export async function discoverPluginDirectories() {
   let entries;
@@ -55,6 +86,19 @@ export function validateManifest(manifest, fallbackId) {
       throw new Error(`${fallbackId}: manifest.${field} must be a non-empty string`);
     }
   }
+  const apiVersion = manifest.apiVersion ?? "1";
+  if (apiVersion !== "1") {
+    throw new Error(`${manifest.id}: unsupported apiVersion ${apiVersion}`);
+  }
+  if (manifest.minHostVersion !== undefined && !isSimpleSemver(manifest.minHostVersion)) {
+    throw new Error(`${manifest.id}: minHostVersion must use major.minor.patch`);
+  }
+  if (manifest.author !== undefined && !isNonEmptyString(manifest.author)) {
+    throw new Error(`${manifest.id}: author must be a non-empty string`);
+  }
+  if (manifest.updateUrl !== undefined && !isHttpUrl(manifest.updateUrl)) {
+    throw new Error(`${manifest.id}: updateUrl must be an http or https URL`);
+  }
 
   const runtimeKind = manifest.runtime?.kind ?? "manifest";
   if (!supportedRuntimeKinds.has(runtimeKind)) {
@@ -68,9 +112,8 @@ export function validateManifest(manifest, fallbackId) {
   validateArray(contributes.settings, (setting) => validateSetting(manifest.id, setting));
   validateArray(contributes.actions, (action) => validateAction(manifest.id, action));
   validateArray(contributes.themes, (theme) => validateTheme(manifest.id, theme));
-  validateArray(contributes.capabilities, (capability) =>
-    validateRequiredStrings(manifest.id, "capability", capability, ["id", "name", "kind"]),
-  );
+  validateArray(contributes.capabilities, (capability) => validateCapability(manifest.id, capability));
+  validateArray(contributes.views, (view) => validateView(manifest.id, view));
 }
 
 async function validatePackagePaths(pluginDir) {
@@ -107,6 +150,46 @@ function validateAction(pluginId, action) {
   if (!supportedPlacements.has(action.placement)) {
     throw new Error(`${pluginId}: unsupported action placement ${action.placement}`);
   }
+  if (!isSupportedActionCommand(action.command)) {
+    throw new Error(`${pluginId}: unsupported action command ${action.command}`);
+  }
+  if (action.args !== undefined && !isRecord(action.args)) {
+    throw new Error(`${pluginId}: action ${action.id} args must be an object`);
+  }
+  if (action.args !== undefined && JSON.stringify(action.args).length > 4096) {
+    throw new Error(`${pluginId}: action ${action.id} args are too large`);
+  }
+}
+
+function validateView(pluginId, view) {
+  validateRequiredStrings(pluginId, "view", view, ["id", "title", "entry"]);
+  if (!/^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/.test(view.id)) {
+    throw new Error(`${pluginId}: view ${view.id} has an invalid id`);
+  }
+  if (!isSafeRelativePath(view.entry)) {
+    throw new Error(`${pluginId}: view ${view.id} entry must be a safe relative path`);
+  }
+  validateLocalizedMap(pluginId, view.id, "titleI18n", view.titleI18n);
+  validateLocalizedMap(pluginId, view.id, "descriptionI18n", view.descriptionI18n);
+}
+
+function validateCapability(pluginId, capability) {
+  validateRequiredStrings(pluginId, "capability", capability, ["id", "name", "kind"]);
+  if (capability.permissions === undefined) {
+    return;
+  }
+  if (!Array.isArray(capability.permissions)) {
+    throw new Error(`${pluginId}: capability ${capability.id} permissions must be an array`);
+  }
+  for (const permission of capability.permissions) {
+    if (!supportedPermissions.has(permission)) {
+      throw new Error(`${pluginId}: unsupported permission ${permission}`);
+    }
+  }
+}
+
+function isSupportedActionCommand(command) {
+  return supportedActionCommands.has(command) || /^plugin\.[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)*$/.test(command);
 }
 
 function validateTheme(pluginId, theme) {
@@ -175,6 +258,22 @@ function isRecord(value) {
 
 function isNonEmptyString(value) {
   return typeof value === "string" && value.trim().length > 0;
+}
+
+function isSimpleSemver(value) {
+  return typeof value === "string" && /^\d+\.\d+\.\d+$/.test(value);
+}
+
+function isHttpUrl(value) {
+  if (!isNonEmptyString(value) || value.length > 2048 || /\s/.test(value)) {
+    return false;
+  }
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
 }
 
 function isSafeRelativePath(value) {

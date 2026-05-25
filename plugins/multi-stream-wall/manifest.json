@@ -1,0 +1,138 @@
+{
+  "id": "dev.openplayer.multi-stream.wall",
+  "name": "Multi-Stream Wall",
+  "version": "1.1.0",
+  "apiVersion": "1",
+  "minHostVersion": "1.3.2",
+  "author": "OpenPlayer Team",
+  "updateUrl": "https://github.com/AreChen/openplayer-plugins/releases",
+  "description": "A multi-viewport monitor wall for RTSP, RTMP, HTTP(S), HLS, and WebRTC/WHEP streams.",
+  "entry": "manifest",
+  "runtime": {
+    "kind": "webviewJs",
+    "entry": "runtime/plugin.js",
+    "sandbox": "openplayer-worker"
+  },
+  "contributes": {
+    "capabilities": [
+      {
+        "id": "multi-stream-wall",
+        "name": "Multi-Stream Wall",
+        "nameI18n": {
+          "zh-CN": "多路流媒体墙"
+        },
+        "kind": "streamSource",
+        "description": "Displays multiple network streams in a proportional split-screen wall with native mpv and WebRTC tiles.",
+        "descriptionI18n": {
+          "zh-CN": "通过原生 mpv 和 WebRTC 视口按比例分屏显示多条网络流。"
+        },
+        "permissions": ["mpv.wall", "network.request"]
+      }
+    ],
+    "settings": [
+      {
+        "id": "show-stats",
+        "label": "Show latency and bitrate",
+        "labelI18n": {
+          "zh-CN": "显示延迟和码率"
+        },
+        "description": "Show stream telemetry in the upper-left corner of every viewport.",
+        "descriptionI18n": {
+          "zh-CN": "在每个小窗口左上角显示流延迟和码率信息。"
+        },
+        "kind": "boolean",
+        "placement": "pluginSettings",
+        "defaultValue": true
+      },
+      {
+        "id": "max-tiles",
+        "label": "Maximum viewports",
+        "labelI18n": {
+          "zh-CN": "最大视口数量"
+        },
+        "description": "Limit how many streams can play at the same time.",
+        "descriptionI18n": {
+          "zh-CN": "限制可同时播放的网络流数量。"
+        },
+        "kind": "number",
+        "placement": "pluginSettings",
+        "defaultValue": 9,
+        "min": 1,
+        "max": 16,
+        "step": 1
+      },
+      {
+        "id": "muted",
+        "label": "Mute streams by default",
+        "labelI18n": {
+          "zh-CN": "默认静音"
+        },
+        "description": "Keep all monitor-wall stream audio muted by default.",
+        "descriptionI18n": {
+          "zh-CN": "默认静音所有监控画面中的网络流音频。"
+        },
+        "kind": "boolean",
+        "placement": "pluginSettings",
+        "defaultValue": true
+      }
+    ],
+    "actions": [
+      {
+        "id": "open-wall-controls",
+        "label": "Stream Wall",
+        "labelI18n": {
+          "zh-CN": "流媒体墙"
+        },
+        "description": "Open the multi-stream monitor wall.",
+        "descriptionI18n": {
+          "zh-CN": "打开多路流媒体监控墙。"
+        },
+        "placement": "controls.right",
+        "command": "plugin.open-multi-stream-wall",
+        "icon": "stream"
+      },
+      {
+        "id": "open-wall-playlist",
+        "label": "Stream Wall",
+        "labelI18n": {
+          "zh-CN": "流媒体墙"
+        },
+        "description": "Open the multi-stream monitor wall.",
+        "descriptionI18n": {
+          "zh-CN": "打开多路流媒体监控墙。"
+        },
+        "placement": "playlist.actions",
+        "command": "plugin.open-multi-stream-wall",
+        "icon": "stream"
+      },
+      {
+        "id": "open-wall-context",
+        "label": "Stream Wall",
+        "labelI18n": {
+          "zh-CN": "流媒体墙"
+        },
+        "description": "Open the multi-stream monitor wall.",
+        "descriptionI18n": {
+          "zh-CN": "打开多路流媒体监控墙。"
+        },
+        "placement": "contextMenu",
+        "command": "plugin.open-multi-stream-wall",
+        "icon": "stream"
+      }
+    ],
+    "views": [
+      {
+        "id": "wall",
+        "title": "Multi-Stream Wall",
+        "titleI18n": {
+          "zh-CN": "多路流媒体墙"
+        },
+        "description": "A full-window monitor wall for RTSP, RTMP, HTTP(S), HLS, and WebRTC/WHEP streams.",
+        "descriptionI18n": {
+          "zh-CN": "用于多条 RTSP、RTMP、HTTP(S)、HLS 和 WebRTC/WHEP 网络流的监控墙。"
+        },
+        "entry": "view/index.html"
+      }
+    ]
+  }
+}

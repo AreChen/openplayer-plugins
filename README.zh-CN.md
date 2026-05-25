@@ -13,12 +13,27 @@ plugins/
   capture-tools/
     manifest.json
     README.md
+  multi-stream-wall/
+    manifest.json
+    README.md
+    runtime/
+      plugin.js
+    view/
+      index.html
   network-stream/
     manifest.json
     README.md
+    runtime/
+      plugin.js
   subtitle-typography/
     manifest.json
     README.md
+packages/
+  sdk/
+    index.d.ts
+    index.js
+templates/
+  runtime-plugin/
 scripts/
   validate-manifest.mjs
   package-plugin.mjs
@@ -27,11 +42,16 @@ dist/
 
 `plugins/` 下的每个目录都是一个独立插件包。插件必须包含根目录 `manifest.json`。可选的运行时代码和资源文件应放在同一个插件目录中。
 
+`packages/sdk` 提供注入式 `openplayer` 运行时 API 的 TypeScript 类型；`templates/runtime-plugin` 是 worker 插件的最小模板。
+
+插件 manifest 会包含 SDK 兼容性和维护信息：`apiVersion`、`minHostVersion`、`author` 和 `updateUrl`。
+
 ## 官方插件
 
 - `Capture Tools`：截图和轻量录制工具，支持选择截图格式、录制封装和保存目录。
 - `Subtitle Typography`：字幕字体、字号、缩放、位置、颜色、描边和阴影控制。
-- `Network Stream`：RTSP、RTMP 和 HTTP(S) 网络流播放入口，复用 OpenPlayer 原生网络流对话框和历史记录。
+- `Network Stream`：RTSP、RTMP、HTTP(S) 和 HLS 网络流播放入口，通过插件自有运行时命令复用 OpenPlayer 原生网络流对话框和历史记录。
+- `Multi-Stream Wall`：支持 RTSP、RTMP、HTTP(S)、HLS 和 WebRTC/WHEP 的多路分屏监控墙，可选显示延迟和码率信息，支持原生圆角视口、浏览器 WebRTC 视口和弹窗时临时隐藏视频层。
 
 ## 构建
 
