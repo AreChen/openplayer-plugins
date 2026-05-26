@@ -409,7 +409,10 @@
             loading: "loading",
             connecting: "connecting",
             connectionFailed: "connection failed",
-            latency: (value) => `latency ${value}`,
+            fallbackNative: "using native RTSP fallback",
+            buffer: (value) => `buf ${value}`,
+            rtt: (value) => `RTT ${value}`,
+            jitterBuffer: (value) => `JBuf ${value}`,
             bitrate: (value) => `${value}`,
             unknown: "--",
           },
@@ -429,7 +432,10 @@
             loading: "加载中",
             connecting: "连接中",
             connectionFailed: "连接失败",
-            latency: (value) => `延迟 ${value}`,
+            fallbackNative: "切换到原生 RTSP",
+            buffer: (value) => `缓存 ${value}`,
+            rtt: (value) => `RTT ${value}`,
+            jitterBuffer: (value) => `抖缓 ${value}`,
             bitrate: (value) => `${value}`,
             unknown: "--",
           },
@@ -450,7 +456,9 @@
           layoutLastSync: 0,
           layoutBusy: false,
           layoutPending: false,
+          lastMiddleFullscreenAt: 0,
           whepSessions: new Map(),
+          whepCodecSupport: null,
         };
 
         const grid = document.getElementById("grid");
@@ -501,7 +509,6 @@
           state.streams = Array.isArray(storedStreams) ? normalizeStreams(storedStreams) : [];
           state.streams = state.streams.slice(0, state.maxTiles);
         }
-
         function normalizeStreams(value) {
           return value
             .map((item) => (typeof item === "string" ? { url: item } : item))
@@ -534,6 +541,7 @@
             url,
             kind: streamType.kind,
             endpoint: streamType.endpoint,
+            nativeFallbackEndpoint: streamType.nativeFallbackEndpoint || null,
             name: typeof rawName === "string" && rawName.trim() ? rawName.trim().slice(0, 96) : fallbackName,
           };
         }
@@ -553,7 +561,18 @@
           if (protocol === "http" || protocol === "https") {
             const pathname = parsed.pathname.toLowerCase();
             if (/(^|[/._-])whep($|[/._-])/.test(pathname)) {
-              return { kind: "whep", endpoint: parsed.toString() };
+              return {
+                kind: "whep",
+                endpoint: parsed.toString(),
+                nativeFallbackEndpoint: mediaMtxRtspFallbackEndpoint(parsed),
+              };
+            }
+            if (isMediaMtxWebRtcPage(parsed)) {
+              return {
+                kind: "whep",
+                endpoint: mediaMtxWhepEndpoint(parsed),
+                nativeFallbackEndpoint: mediaMtxRtspFallbackEndpoint(parsed),
+              };
             }
             return { kind: "native", endpoint: parsed.toString() };
           }
@@ -561,6 +580,34 @@
             return { kind: "native", endpoint: parsed.toString() };
           }
           return null;
+        }
+
+        function isMediaMtxWebRtcPage(parsed) {
+          const pathname = parsed.pathname || "/";
+          const port = parsed.port || (parsed.protocol === "https:" ? "443" : "80");
+          const lastSegment = pathname.split("/").filter(Boolean).pop() || "";
+          return port === "8889" && pathname !== "/" && !/\.[a-z0-9]{2,8}$/i.test(lastSegment);
+        }
+
+        function mediaMtxWhepEndpoint(parsed) {
+          const endpoint = new URL(parsed.toString());
+          endpoint.pathname = `${endpoint.pathname.replace(/\/+$/, "")}/whep`;
+          return endpoint.toString();
+        }
+
+        function mediaMtxRtspFallbackEndpoint(parsed) {
+          const port = parsed.port || (parsed.protocol === "https:" ? "443" : "80");
+          if (port !== "8889") {
+            return null;
+          }
+          const path = parsed.pathname.replace(/\/+$/, "").replace(/\/whep$/i, "");
+          if (!path || path === "/") {
+            return null;
+          }
+          const auth = parsed.username
+            ? `${encodeURIComponent(parsed.username)}${parsed.password ? `:${encodeURIComponent(parsed.password)}` : ""}@`
+            : "";
+          return `rtsp://${auth}${parsed.hostname}:8554${path}`;
         }
 
         function parseInput(text) {
@@ -683,7 +730,7 @@
             const viewportHeight = Math.max(1, window.innerHeight);
             return {
               id: stream.id,
-              url: stream.url,
+              url: stream.endpoint || stream.url,
               title: stream.name,
               x: rect.left / viewportWidth,
               y: rect.top / viewportHeight,
@@ -762,9 +809,12 @@
             if (!info) {
               continue;
             }
-            const latency = formatSeconds(snapshot.latencySeconds);
+            const buffer = formatSeconds(snapshot.bufferSeconds ?? snapshot.latencySeconds);
             const bitrate = formatBitrate(snapshot.bitrateBps);
-            info.textContent = `${state.text.latency(latency)} · ${state.text.bitrate(bitrate)}`;
+            info.textContent = formatMetricLine([
+              state.text.buffer(buffer),
+              state.text.bitrate(bitrate),
+            ]);
           }
         }
 
@@ -776,41 +826,64 @@
             return;
           }
           status.textContent = state.text.connecting;
-          const pc = new RTCPeerConnection();
           const session = {
-            pc,
+            pc: null,
             video,
             resourceUrl: null,
+            offerData: null,
+            queuedCandidates: [],
             lastBytes: 0,
             lastTimestamp: 0,
             bitrateBps: null,
-            latencySeconds: null,
+            rttSeconds: null,
+            jitterBufferSeconds: null,
+            lastJitterBufferDelay: 0,
+            lastJitterBufferEmittedCount: 0,
           };
           state.whepSessions.set(stream.id, session);
 
-          pc.addTransceiver("video", { direction: "recvonly" });
-          pc.addTransceiver("audio", { direction: "recvonly" });
-          pc.addEventListener("track", (event) => {
-            const mediaStream = event.streams && event.streams[0] ? event.streams[0] : new MediaStream([event.track]);
-            if (video.srcObject !== mediaStream) {
-              video.srcObject = mediaStream;
-            }
-            video.muted = state.muted;
-            tile.classList.add("tile--ready");
-            void video.play().catch(() => undefined);
-          });
-          pc.addEventListener("connectionstatechange", () => {
-            if (["failed", "closed", "disconnected"].includes(pc.connectionState)) {
-              tile.classList.remove("tile--ready");
-              status.textContent = state.text.connectionFailed;
-            }
-          });
-
           try {
-            const offer = await pc.createOffer();
-            await pc.setLocalDescription(offer);
-            await waitForIceGatheringComplete(pc, 2500);
-            const localDescription = pc.localDescription || offer;
+            const iceServers = await requestWhepIceServers(stream.endpoint);
+            if (state.whepSessions.get(stream.id) !== session) {
+              return;
+            }
+            const pc = new RTCPeerConnection({ iceServers, sdpSemantics: "unified-plan" });
+            session.pc = pc;
+
+            pc.addEventListener("track", (event) => {
+              const mediaStream = event.streams && event.streams[0] ? event.streams[0] : new MediaStream([event.track]);
+              if (video.srcObject !== mediaStream) {
+                video.srcObject = mediaStream;
+              }
+              video.muted = state.muted;
+              tile.classList.add("tile--ready");
+              void video.play().catch(() => undefined);
+            });
+            pc.addEventListener("icecandidate", (event) => {
+              if (!event.candidate) {
+                return;
+              }
+              if (!session.resourceUrl) {
+                session.queuedCandidates.push(event.candidate);
+                return;
+              }
+              void sendWhepCandidates(session, [event.candidate]).catch((error) => {
+                if (state.whepSessions.get(stream.id) === session) {
+                  tile.classList.remove("tile--ready");
+                  status.textContent = `${state.text.connectionFailed}: ${String(error && error.message ? error.message : error)}`;
+                  closeWhepSession(stream.id);
+                }
+              });
+            });
+            pc.addEventListener("connectionstatechange", () => {
+              if (["failed", "closed", "disconnected"].includes(pc.connectionState)) {
+                tile.classList.remove("tile--ready");
+                status.textContent = state.text.connectionFailed;
+              }
+            });
+
+            const offer = await prepareWhepOffer(pc);
+            session.offerData = offer.offerData;
             const response = await whepRequest({
               url: stream.endpoint,
               method: "POST",
@@ -818,17 +891,29 @@
                 Accept: "application/sdp",
                 "Content-Type": "application/sdp",
               },
-              body: localDescription.sdp || offer.sdp,
+              body: offer.sdp,
               timeoutMs: 12_000,
             });
             if (!response.ok) {
-              throw new Error(`WHEP HTTP ${response.status}`);
+              throw whepResponseError(response);
             }
             const location = response.headers.location || response.headers.Location;
             session.resourceUrl = location ? new URL(location, stream.endpoint).toString() : null;
             await pc.setRemoteDescription({ type: "answer", sdp: response.text });
+            if (session.queuedCandidates.length) {
+              await sendWhepCandidates(session, session.queuedCandidates);
+              session.queuedCandidates = [];
+            }
           } catch (error) {
             if (state.whepSessions.get(stream.id) === session) {
+              if (shouldFallbackToNative(error, stream)) {
+                status.textContent = state.text.fallbackNative;
+                closeWhepSession(stream.id);
+                stream.kind = "native";
+                stream.endpoint = stream.nativeFallbackEndpoint;
+                window.setTimeout(renderGrid, 0);
+                return;
+              }
               tile.classList.remove("tile--ready");
               status.textContent = `${state.text.connectionFailed}: ${String(error && error.message ? error.message : error)}`;
               closeWhepSession(stream.id);
@@ -836,29 +921,327 @@
           }
         }
 
-        function waitForIceGatheringComplete(pc, timeoutMs) {
-          if (pc.iceGatheringState === "complete") {
-            return Promise.resolve();
+        function shouldFallbackToNative(error, stream) {
+          if (!stream.nativeFallbackEndpoint) {
+            return false;
           }
+          const message = String(error && error.message ? error.message : error).toLowerCase();
+          return message.includes("codecs not supported") || message.includes("codec not supported");
+        }
+
+        async function requestWhepIceServers(endpoint) {
+          try {
+            const response = await whepRequest({ url: endpoint, method: "OPTIONS", timeoutMs: 5000 });
+            const link = response.headers.link || response.headers.Link || "";
+            return parseWhepIceServers(link);
+          } catch {
+            return [];
+          }
+        }
+
+        function parseWhepIceServers(linkHeader) {
+          if (!linkHeader) {
+            return [];
+          }
+          return linkHeader
+            .split(/,\s*</)
+            .map((value, index) => (index === 0 ? value : `<${value}`))
+            .map((link) => {
+              const match = link.match(/^<(.+?)>; rel="ice-server"(; username="(.*?)"; credential="(.*?)"; credential-type="password")?/i);
+              if (!match) {
+                return null;
+              }
+              const server = { urls: [match[1]] };
+              if (match[3] !== undefined) {
+                server.username = unquoteWhepCredential(match[3]);
+                server.credential = unquoteWhepCredential(match[4]);
+                server.credentialType = "password";
+              }
+              return server;
+            })
+            .filter(Boolean);
+        }
+
+        function unquoteWhepCredential(value) {
+          try {
+            return JSON.parse(`"${value}"`);
+          } catch {
+            return value;
+          }
+        }
+
+        async function prepareWhepOffer(pc) {
+          const direction = "recvonly";
+          pc.addTransceiver("video", { direction });
+          pc.addTransceiver("audio", { direction });
+          pc.createDataChannel("");
+
+          const offer = await pc.createOffer();
+          if (!offer.sdp) {
+            throw new Error("WHEP offer has no SDP");
+          }
+          const nonAdvertisedCodecs = await supportedWhepNonAdvertisedCodecs();
+          const sdp = editWhepOffer(offer.sdp, nonAdvertisedCodecs);
+          const offerData = parseWhepOfferData(sdp);
+          await pc.setLocalDescription({ type: offer.type, sdp });
+          return { sdp, offerData };
+        }
+
+        function supportedWhepNonAdvertisedCodecs() {
+          if (!state.whepCodecSupport) {
+            const codecs = [
+              ["pcma/8000/2"],
+              ["multiopus/48000/6", "channel_mapping=0,4,1,2,3,5;num_streams=4;coupled_streams=2"],
+              ["L16/48000/2"],
+            ];
+            state.whepCodecSupport = Promise.all(
+              codecs.map(([codec, fmtp]) => supportsWhepNonAdvertisedCodec(codec, fmtp).then((supported) => (supported ? codec : null))),
+            ).then((values) => values.filter(Boolean));
+          }
+          return state.whepCodecSupport;
+        }
+
+        function supportsWhepNonAdvertisedCodec(codec, fmtp) {
           return new Promise((resolve) => {
-            const timeout = window.setTimeout(done, timeoutMs);
-            function done() {
-              window.clearTimeout(timeout);
-              pc.removeEventListener("icegatheringstatechange", onStateChange);
-              resolve();
+            const pc = new RTCPeerConnection({ iceServers: [] });
+            const mediaType = "audio";
+            let payloadType = "";
+
+            pc.addTransceiver(mediaType, { direction: "recvonly" });
+            pc.createOffer()
+              .then((offer) => {
+                if (!offer.sdp || offer.sdp.includes(` ${codec}`)) {
+                  throw new Error("codec is already advertised or SDP is missing");
+                }
+
+                const sections = offer.sdp.split(`m=${mediaType}`);
+                const payloadTypes = sections
+                  .slice(1)
+                  .map((section) => section.split("\r\n")[0].split(" ").slice(3))
+                  .reduce((previous, current) => [...previous, ...current], []);
+                payloadType = reserveWhepPayloadType(payloadTypes);
+
+                const lines = sections[1].split("\r\n");
+                lines[0] += ` ${payloadType}`;
+                lines.splice(lines.length - 1, 0, `a=rtpmap:${payloadType} ${codec}`);
+                if (fmtp !== undefined) {
+                  lines.splice(lines.length - 1, 0, `a=fmtp:${payloadType} ${fmtp}`);
+                }
+                sections[1] = lines.join("\r\n");
+                offer.sdp = sections.join(`m=${mediaType}`);
+                return pc.setLocalDescription(offer);
+              })
+              .then(() =>
+                pc.setRemoteDescription({
+                  type: "answer",
+                  sdp:
+                    "v=0\r\n" +
+                    "o=- 6539324223450680508 0 IN IP4 0.0.0.0\r\n" +
+                    "s=-\r\n" +
+                    "t=0 0\r\n" +
+                    "a=fingerprint:sha-256 0D:9F:78:15:42:B5:4B:E6:E2:94:3E:5B:37:78:E1:4B:54:59:A3:36:3A:E5:05:EB:27:EE:8F:D2:2D:41:29:25\r\n" +
+                    `m=${mediaType} 9 UDP/TLS/RTP/SAVPF ${payloadType}\r\n` +
+                    "c=IN IP4 0.0.0.0\r\n" +
+                    "a=ice-pwd:7c3bf4770007e7432ee4ea4d697db675\r\n" +
+                    "a=ice-ufrag:29e036dc\r\n" +
+                    "a=sendonly\r\n" +
+                    "a=rtcp-mux\r\n" +
+                    `a=rtpmap:${payloadType} ${codec}\r\n` +
+                    (fmtp !== undefined ? `a=fmtp:${payloadType} ${fmtp}\r\n` : ""),
+                }),
+              )
+              .then(() => resolve(true))
+              .catch(() => resolve(false))
+              .finally(() => pc.close());
+          });
+        }
+
+        function parseWhepOfferData(sdp) {
+          const data = {
+            iceUfrag: "",
+            icePwd: "",
+            medias: [],
+          };
+          for (const line of sdp.split("\r\n")) {
+            if (line.startsWith("m=")) {
+              data.medias.push(line.slice("m=".length));
+            } else if (!data.iceUfrag && line.startsWith("a=ice-ufrag:")) {
+              data.iceUfrag = line.slice("a=ice-ufrag:".length);
+            } else if (!data.icePwd && line.startsWith("a=ice-pwd:")) {
+              data.icePwd = line.slice("a=ice-pwd:".length);
             }
-            function onStateChange() {
-              if (pc.iceGatheringState === "complete") {
-                done();
+          }
+          return data;
+        }
+
+        function reserveWhepPayloadType(payloadTypes) {
+          for (let payloadType = 30; payloadType <= 127; payloadType += 1) {
+            if ((payloadType <= 63 || payloadType >= 96) && !payloadTypes.includes(String(payloadType))) {
+              const value = String(payloadType);
+              payloadTypes.push(value);
+              return value;
+            }
+          }
+          throw new Error("unable to find a free WebRTC payload type");
+        }
+
+        function appendWhepCodec(payloadTypes, lines, codec, fmtp) {
+          const payloadType = reserveWhepPayloadType(payloadTypes);
+          lines[0] += ` ${payloadType}`;
+          lines.splice(lines.length - 1, 0, `a=rtpmap:${payloadType} ${codec}`);
+          if (fmtp) {
+            lines.splice(lines.length - 1, 0, `a=fmtp:${payloadType} ${fmtp}`);
+          }
+          lines.splice(lines.length - 1, 0, `a=rtcp-fb:${payloadType} transport-cc`);
+        }
+
+        function enableWhepStereoPcmau(payloadTypes, section) {
+          const lines = section.split("\r\n");
+          appendWhepCodec(payloadTypes, lines, "PCMU/8000/2");
+          appendWhepCodec(payloadTypes, lines, "PCMA/8000/2");
+          return lines.join("\r\n");
+        }
+
+        function enableWhepMultichannelOpus(payloadTypes, section) {
+          const lines = section.split("\r\n");
+          [
+            ["multiopus/48000/3", "channel_mapping=0,2,1;num_streams=2;coupled_streams=1"],
+            ["multiopus/48000/4", "channel_mapping=0,1,2,3;num_streams=2;coupled_streams=2"],
+            ["multiopus/48000/5", "channel_mapping=0,4,1,2,3;num_streams=3;coupled_streams=2"],
+            ["multiopus/48000/6", "channel_mapping=0,4,1,2,3,5;num_streams=4;coupled_streams=2"],
+            ["multiopus/48000/7", "channel_mapping=0,4,1,2,3,5,6;num_streams=4;coupled_streams=4"],
+            ["multiopus/48000/8", "channel_mapping=0,6,1,4,5,2,3,7;num_streams=5;coupled_streams=4"],
+          ].forEach(([codec, fmtp]) => appendWhepCodec(payloadTypes, lines, codec, fmtp));
+          return lines.join("\r\n");
+        }
+
+        function enableWhepL16(payloadTypes, section) {
+          const lines = section.split("\r\n");
+          appendWhepCodec(payloadTypes, lines, "L16/8000/2");
+          appendWhepCodec(payloadTypes, lines, "L16/16000/2");
+          appendWhepCodec(payloadTypes, lines, "L16/48000/2");
+          return lines.join("\r\n");
+        }
+
+        function enableWhepStereoOpus(section) {
+          let opusPayloadFormat = "";
+          const lines = section.split("\r\n");
+          for (const line of lines) {
+            if (line.startsWith("a=rtpmap:") && line.toLowerCase().includes("opus/")) {
+              opusPayloadFormat = line.slice("a=rtpmap:".length).split(" ")[0];
+              break;
+            }
+          }
+          if (!opusPayloadFormat) {
+            return section;
+          }
+          for (let index = 0; index < lines.length; index += 1) {
+            if (lines[index].startsWith(`a=fmtp:${opusPayloadFormat} `)) {
+              if (!lines[index].includes("stereo")) {
+                lines[index] += ";stereo=1";
+              }
+              if (!lines[index].includes("sprop-stereo")) {
+                lines[index] += ";sprop-stereo=1";
               }
             }
-            pc.addEventListener("icegatheringstatechange", onStateChange);
+          }
+          return lines.join("\r\n");
+        }
+
+        function editWhepOffer(sdp, nonAdvertisedCodecs) {
+          const sections = sdp.split("m=");
+          const payloadTypes = sections
+            .slice(1)
+            .map((section) => section.split("\r\n")[0].split(" ").slice(3))
+            .reduce((previous, current) => [...previous, ...current], []);
+
+          for (let index = 1; index < sections.length; index += 1) {
+            if (sections[index].startsWith("audio")) {
+              sections[index] = enableWhepStereoOpus(sections[index]);
+              if (nonAdvertisedCodecs.includes("pcma/8000/2")) {
+                sections[index] = enableWhepStereoPcmau(payloadTypes, sections[index]);
+              }
+              if (nonAdvertisedCodecs.includes("multiopus/48000/6")) {
+                sections[index] = enableWhepMultichannelOpus(payloadTypes, sections[index]);
+              }
+              if (nonAdvertisedCodecs.includes("L16/48000/2")) {
+                sections[index] = enableWhepL16(payloadTypes, sections[index]);
+              }
+              break;
+            }
+          }
+          return sections.join("m=");
+        }
+
+        function generateWhepSdpFragment(offerData, candidates) {
+          const candidatesByMedia = {};
+          for (const candidate of candidates) {
+            const mid = candidate.sdpMLineIndex;
+            if (candidatesByMedia[mid] === undefined) {
+              candidatesByMedia[mid] = [];
+            }
+            candidatesByMedia[mid].push(candidate);
+          }
+
+          let fragment = `a=ice-ufrag:${offerData.iceUfrag}\r\n` + `a=ice-pwd:${offerData.icePwd}\r\n`;
+          let mid = 0;
+          for (const media of offerData.medias) {
+            if (candidatesByMedia[mid] !== undefined) {
+              fragment += `m=${media}\r\n` + `a=mid:${mid}\r\n`;
+              for (const candidate of candidatesByMedia[mid]) {
+                fragment += `a=${candidate.candidate}\r\n`;
+              }
+            }
+            mid += 1;
+          }
+          return fragment;
+        }
+
+        async function sendWhepCandidates(session, candidates) {
+          if (!session.resourceUrl || !session.offerData || !candidates.length) {
+            return;
+          }
+          const response = await whepRequest({
+            url: session.resourceUrl,
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/trickle-ice-sdpfrag",
+              "If-Match": "*",
+            },
+            body: generateWhepSdpFragment(session.offerData, candidates),
+            timeoutMs: 5000,
           });
+          if (!response.ok) {
+            throw whepResponseError(response);
+          }
+        }
+
+        function whepResponseError(response) {
+          let detail = "";
+          const text = typeof response.text === "string" ? response.text.trim() : "";
+          if (text) {
+            try {
+              const parsed = JSON.parse(text);
+              detail = typeof parsed.error === "string" ? parsed.error : text;
+            } catch {
+              detail = text;
+            }
+          }
+          if (!detail && response.status === 404) {
+            detail = "stream not found";
+          }
+          return new Error(detail ? `WHEP HTTP ${response.status}: ${detail}` : `WHEP HTTP ${response.status}`);
         }
 
         async function whepRequest(args) {
           if (state.api && state.api.network && typeof state.api.network.request === "function") {
-            return await state.api.network.request(args);
+            try {
+              return await state.api.network.request(args);
+            } catch (error) {
+              if (String(args.method || "GET").toUpperCase() !== "OPTIONS") {
+                throw error;
+              }
+            }
           }
           const controller = new AbortController();
           const timeout = window.setTimeout(() => controller.abort(), args.timeoutMs || 12000);
@@ -896,7 +1279,9 @@
             }
             session.video.srcObject = null;
           }
-          session.pc.close();
+          if (session.pc) {
+            session.pc.close();
+          }
         }
 
         function closeWhepSessions() {
@@ -909,7 +1294,7 @@
           for (const [id, session] of state.whepSessions.entries()) {
             const tile = grid.querySelector(`[data-id="${CSS.escape(id)}"]`);
             const info = tile && tile.querySelector(".tile-info");
-            if (!info || session.pc.connectionState === "closed") {
+            if (!info || !session.pc || session.pc.connectionState === "closed") {
               continue;
             }
             const stats = await session.pc.getStats().catch(() => null);
@@ -938,13 +1323,34 @@
               session.lastBytes = inboundVideo.bytesReceived;
               session.lastTimestamp = inboundVideo.timestamp;
               if (Number.isFinite(roundTripTime)) {
-                session.latencySeconds = roundTripTime;
-              } else if (Number.isFinite(inboundVideo.jitterBufferDelay) && Number.isFinite(inboundVideo.jitterBufferEmittedCount) && inboundVideo.jitterBufferEmittedCount > 0) {
-                session.latencySeconds = inboundVideo.jitterBufferDelay / inboundVideo.jitterBufferEmittedCount;
+                session.rttSeconds = roundTripTime;
+              }
+              if (
+                Number.isFinite(inboundVideo.jitterBufferDelay) &&
+                Number.isFinite(inboundVideo.jitterBufferEmittedCount) &&
+                inboundVideo.jitterBufferEmittedCount > 0
+              ) {
+                const delayDelta = inboundVideo.jitterBufferDelay - session.lastJitterBufferDelay;
+                const countDelta = inboundVideo.jitterBufferEmittedCount - session.lastJitterBufferEmittedCount;
+                if (countDelta > 0 && delayDelta >= 0) {
+                  session.jitterBufferSeconds = delayDelta / countDelta;
+                } else if (!Number.isFinite(session.jitterBufferSeconds)) {
+                  session.jitterBufferSeconds = inboundVideo.jitterBufferDelay / inboundVideo.jitterBufferEmittedCount;
+                }
+                session.lastJitterBufferDelay = inboundVideo.jitterBufferDelay;
+                session.lastJitterBufferEmittedCount = inboundVideo.jitterBufferEmittedCount;
               }
             }
-            info.textContent = `${state.text.latency(formatSeconds(session.latencySeconds))} · ${state.text.bitrate(formatBitrate(session.bitrateBps))}`;
+            info.textContent = formatMetricLine([
+              state.text.rtt(formatSeconds(session.rttSeconds)),
+              state.text.jitterBuffer(formatSeconds(session.jitterBufferSeconds)),
+              state.text.bitrate(formatBitrate(session.bitrateBps)),
+            ]);
           }
+        }
+
+        function formatMetricLine(parts) {
+          return parts.filter((part) => typeof part === "string" && part.trim()).join(" · ");
         }
 
         function formatSeconds(value) {
@@ -1013,6 +1419,8 @@
           document.getElementById("clearButton").addEventListener("click", () => void clearStreams());
           document.getElementById("closeButton").addEventListener("click", () => void closeView());
           statsToggle.addEventListener("click", () => void toggleStats());
+          document.addEventListener("pointerdown", handleMiddleClickFullscreen, true);
+          document.addEventListener("auxclick", handleMiddleClickFullscreen, true);
           dialog.addEventListener("click", (event) => {
             if (event.target === dialog) {
               closeDialog();
@@ -1040,6 +1448,20 @@
               state.statsBusy = false;
             }
           }, 1000);
+        }
+
+        function handleMiddleClickFullscreen(event) {
+          if (event.button !== 1 || !state.api || typeof state.api.request !== "function") {
+            return;
+          }
+          event.preventDefault();
+          event.stopPropagation();
+          const now = performance.now();
+          if (now - state.lastMiddleFullscreenAt < 250) {
+            return;
+          }
+          state.lastMiddleFullscreenAt = now;
+          void state.api.request("window.toggleFullscreen").catch(() => undefined);
         }
 
         async function closeView() {

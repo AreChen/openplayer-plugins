@@ -39,7 +39,7 @@ export interface MpvSnapshot {
 
 export interface NetworkRequestArgs {
   url: string;
-  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS";
   headers?: Record<string, string>;
   body?: string;
   timeoutMs?: number;
@@ -78,6 +78,7 @@ export interface WallTileSnapshot {
   title: string | null;
   status: string;
   latencySeconds: number | null;
+  bufferSeconds: number | null;
   bitrateBps: number | null;
   message: string | null;
 }
