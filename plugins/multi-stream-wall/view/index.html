@@ -35,6 +35,8 @@
       }
 
       button,
+      input,
+      select,
       textarea,
       video {
         font: inherit;
@@ -331,6 +333,49 @@
         border-color: color-mix(in srgb, var(--accent) 62%, transparent);
       }
 
+      .stream-options {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .field {
+        display: grid;
+        min-width: 0;
+        gap: 6px;
+      }
+
+      .field span {
+        overflow: hidden;
+        color: var(--muted);
+        font-size: 0.75rem;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .field input,
+      .field select {
+        min-width: 0;
+        min-height: 34px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        outline: none;
+        background: rgba(0, 0, 0, 0.34);
+        color: var(--text);
+        padding: 6px 8px;
+      }
+
+      .field input:focus,
+      .field select:focus {
+        border-color: color-mix(in srgb, var(--accent) 62%, transparent);
+      }
+
+      @media (max-width: 720px) {
+        .stream-options {
+          grid-template-columns: 1fr;
+        }
+      }
+
       .dialog-actions {
         display: flex;
         justify-content: flex-end;
@@ -378,6 +423,28 @@
             <h2 data-i18n="dialogTitle">Stream URLs</h2>
             <p data-i18n="dialogBody">One URL per line. Supported protocols: RTSP, RTMP, HTTP(S), HLS .m3u8, and WebRTC/WHEP.</p>
             <textarea id="streamInput" spellcheck="false"></textarea>
+            <div class="stream-options">
+              <label class="field">
+                <span data-i18n="latencyModeLabel">RTSP latency</span>
+                <select id="latencyModeSelect">
+                  <option value="off" data-i18n="latencyModeOff">Off</option>
+                  <option value="stable" data-i18n="latencyModeStable">Stable</option>
+                  <option value="balanced" data-i18n="latencyModeBalanced">Balanced</option>
+                  <option value="aggressive" data-i18n="latencyModeAggressive">Aggressive</option>
+                </select>
+              </label>
+              <label class="field">
+                <span data-i18n="rtspTransportLabel">RTSP transport</span>
+                <select id="rtspTransportSelect">
+                  <option value="tcp">TCP</option>
+                  <option value="udp">UDP</option>
+                </select>
+              </label>
+              <label class="field">
+                <span data-i18n="bufferMsLabel">Buffer ms</span>
+                <input id="bufferMsInput" type="number" min="50" max="2000" step="50" />
+              </label>
+            </div>
             <div class="dialog-actions">
               <button class="button" id="cancelButton" type="button" data-i18n="cancel">Cancel</button>
               <button class="button button--primary" id="saveButton" type="button" data-i18n="save">Apply</button>
@@ -387,6 +454,59 @@
       </section>
     </main>
 
+    <script>
+      (function attachOpenPlayerTelemetry(global) {
+        "use strict";
+
+        function finiteNonNegative(value) {
+          return typeof value === "number" && Number.isFinite(value) && value >= 0;
+        }
+
+        function formatMilliseconds(value, unknownText) {
+          if (!finiteNonNegative(value)) {
+            return unknownText || "--";
+          }
+          return `${Math.round(value)} ms`;
+        }
+
+        function formatTransportLatency(snapshot, text) {
+          if (!snapshot || !finiteNonNegative(snapshot.transportLatencyMs)) {
+            return "";
+          }
+          if (!text || typeof text.transportLatency !== "function") {
+            return "";
+          }
+          return text.transportLatency(formatMilliseconds(snapshot.transportLatencyMs, text.unknown));
+        }
+
+        function webRtcFrameLatencyMs(metadata) {
+          if (
+            !metadata ||
+            !finiteNonNegative(metadata.expectedDisplayTime) ||
+            !finiteNonNegative(metadata.captureTime) ||
+            metadata.expectedDisplayTime < metadata.captureTime
+          ) {
+            return null;
+          }
+          return metadata.expectedDisplayTime - metadata.captureTime;
+        }
+
+        function formatWebRtcFrameLatency(metadata, text) {
+          const latencyMs = webRtcFrameLatencyMs(metadata);
+          if (!finiteNonNegative(latencyMs) || !text || typeof text.frameLatency !== "function") {
+            return "";
+          }
+          return text.frameLatency(formatMilliseconds(latencyMs, text.unknown));
+        }
+
+        global.OpenPlayerTelemetry = Object.freeze({
+          formatMilliseconds,
+          formatTransportLatency,
+          formatWebRtcFrameLatency,
+          webRtcFrameLatencyMs,
+        });
+      })(typeof window !== "undefined" ? window : globalThis);
+    </script>
     <script>
       (() => {
         "use strict";
@@ -404,6 +524,13 @@
               "Paste one RTSP, RTMP, HTTP(S), HLS, or WebRTC/WHEP URL per line. OpenPlayer uses native mpv viewports and browser WebRTC tiles together.",
             dialogTitle: "Stream URLs",
             dialogBody: "One URL per line. Supported protocols: RTSP, RTMP, HTTP(S), HLS .m3u8, and WebRTC/WHEP.",
+            latencyModeLabel: "RTSP latency",
+            latencyModeOff: "Off",
+            latencyModeStable: "Stable",
+            latencyModeBalanced: "Balanced",
+            latencyModeAggressive: "Aggressive",
+            rtspTransportLabel: "RTSP transport",
+            bufferMsLabel: "Buffer ms",
             limit: (count, max) => `${count}/${max} viewports`,
             summary: (count, visible) => `${count} stream${count === 1 ? "" : "s"} · info ${visible ? "on" : "off"}`,
             loading: "loading",
@@ -411,6 +538,8 @@
             connectionFailed: "connection failed",
             fallbackNative: "using native RTSP fallback",
             buffer: (value) => `buf ${value}`,
+            transportLatency: (value) => `RTCP ${value}`,
+            frameLatency: (value) => `E2E ${value}`,
             rtt: (value) => `RTT ${value}`,
             jitterBuffer: (value) => `JBuf ${value}`,
             bitrate: (value) => `${value}`,
@@ -427,6 +556,13 @@
             emptyBody: "每行粘贴一个 RTSP、RTMP、HTTP(S)、HLS 或 WebRTC/WHEP 地址。OpenPlayer 可混合使用原生 mpv 视口和浏览器 WebRTC 视口。",
             dialogTitle: "流地址",
             dialogBody: "每行一个 URL。支持 RTSP、RTMP、HTTP(S)、HLS .m3u8 和 WebRTC/WHEP。",
+            latencyModeLabel: "RTSP 延迟",
+            latencyModeOff: "关闭",
+            latencyModeStable: "稳定",
+            latencyModeBalanced: "均衡",
+            latencyModeAggressive: "极速",
+            rtspTransportLabel: "RTSP 传输",
+            bufferMsLabel: "缓冲 ms",
             limit: (count, max) => `${count}/${max} 个视口`,
             summary: (count, visible) => `${count} 路流 · 信息${visible ? "开" : "关"}`,
             loading: "加载中",
@@ -434,6 +570,8 @@
             connectionFailed: "连接失败",
             fallbackNative: "切换到原生 RTSP",
             buffer: (value) => `缓存 ${value}`,
+            transportLatency: (value) => `RTCP ${value}`,
+            frameLatency: (value) => `端延 ${value}`,
             rtt: (value) => `RTT ${value}`,
             jitterBuffer: (value) => `抖缓 ${value}`,
             bitrate: (value) => `${value}`,
@@ -449,6 +587,9 @@
           showStats: true,
           maxTiles: 9,
           muted: true,
+          rtspLatencyMode: "stable",
+          rtspTransport: "tcp",
+          rtspBufferMs: 600,
           resizeObserver: null,
           statsTimer: 0,
           statsBusy: false,
@@ -466,6 +607,9 @@
         const emptyState = document.getElementById("emptyState");
         const dialog = document.getElementById("dialog");
         const streamInput = document.getElementById("streamInput");
+        const latencyModeSelect = document.getElementById("latencyModeSelect");
+        const rtspTransportSelect = document.getElementById("rtspTransportSelect");
+        const bufferMsInput = document.getElementById("bufferMsInput");
         const summary = document.getElementById("summary");
         const limitLabel = document.getElementById("limitLabel");
         const statsToggle = document.getElementById("statsToggle");
@@ -505,9 +649,37 @@
           state.muted = settings.muted !== false;
           const storedStats = await state.api.storage.get("ui.showStats").catch(() => null);
           state.showStats = typeof storedStats === "boolean" ? storedStats : settings["show-stats"] !== false;
+          const tuningVersion = await state.api.storage.get("rtsp.tuningVersion").catch(() => null);
+          if (tuningVersion === 2) {
+            state.rtspLatencyMode = normalizeLatencyMode(
+              (await state.api.storage.get("rtsp.latencyMode").catch(() => null)) || settings["rtsp-latency-mode"] || "stable",
+            );
+            state.rtspTransport = normalizeRtspTransport(
+              (await state.api.storage.get("rtsp.transport").catch(() => null)) || settings["rtsp-transport"] || "tcp",
+            );
+            state.rtspBufferMs = clampNumber(
+              (await state.api.storage.get("rtsp.bufferMs").catch(() => null)) || settings["rtsp-buffer-ms"],
+              600,
+              50,
+              2000,
+            );
+          } else {
+            state.rtspLatencyMode = "stable";
+            state.rtspTransport = "tcp";
+            state.rtspBufferMs = 600;
+            await persistPlaybackOptions();
+          }
           const storedStreams = await state.api.storage.get("streams").catch(() => null);
           state.streams = Array.isArray(storedStreams) ? normalizeStreams(storedStreams) : [];
           state.streams = state.streams.slice(0, state.maxTiles);
+        }
+
+        function normalizeLatencyMode(value) {
+          return ["off", "stable", "balanced", "aggressive"].includes(value) ? value : "balanced";
+        }
+
+        function normalizeRtspTransport(value) {
+          return value === "udp" ? "udp" : "tcp";
         }
         function normalizeStreams(value) {
           return value
@@ -641,6 +813,13 @@
           );
         }
 
+        async function persistPlaybackOptions() {
+          await state.api.storage.set("rtsp.latencyMode", state.rtspLatencyMode);
+          await state.api.storage.set("rtsp.transport", state.rtspTransport);
+          await state.api.storage.set("rtsp.bufferMs", state.rtspBufferMs);
+          await state.api.storage.set("rtsp.tuningVersion", 2);
+        }
+
         function updateCopy() {
           statsToggle.setAttribute("aria-pressed", String(state.showStats));
           wallWrap.classList.toggle("is-stats-hidden", !state.showStats);
@@ -737,8 +916,17 @@
               width: rect.width / viewportWidth,
               height: rect.height / viewportHeight,
               muted: state.muted,
+              playback: rtspPlaybackOptions(),
             };
           });
+        }
+
+        function rtspPlaybackOptions() {
+          return {
+            latencyMode: state.rtspLatencyMode,
+            rtspTransport: state.rtspTransport,
+            bufferMs: state.rtspBufferMs,
+          };
         }
 
         function layoutTiles() {
@@ -811,7 +999,11 @@
             }
             const buffer = formatSeconds(snapshot.bufferSeconds ?? snapshot.latencySeconds);
             const bitrate = formatBitrate(snapshot.bitrateBps);
+            const transportLatency = window.OpenPlayerTelemetry
+              ? window.OpenPlayerTelemetry.formatTransportLatency(snapshot, state.text)
+              : "";
             info.textContent = formatMetricLine([
+              transportLatency,
               state.text.buffer(buffer),
               state.text.bitrate(bitrate),
             ]);
@@ -837,6 +1029,8 @@
             bitrateBps: null,
             rttSeconds: null,
             jitterBufferSeconds: null,
+            frameLatencyLabel: "",
+            videoFrameCallbackId: 0,
             lastJitterBufferDelay: 0,
             lastJitterBufferEmittedCount: 0,
           };
@@ -857,6 +1051,7 @@
               }
               video.muted = state.muted;
               tile.classList.add("tile--ready");
+              startWebRtcFrameLatencyLoop(stream.id, session);
               void video.play().catch(() => undefined);
             });
             pc.addEventListener("icecandidate", (event) => {
@@ -1273,6 +1468,9 @@
           if (session.resourceUrl) {
             void whepRequest({ url: session.resourceUrl, method: "DELETE", timeoutMs: 3000 }).catch(() => undefined);
           }
+          if (session.video && session.videoFrameCallbackId && typeof session.video.cancelVideoFrameCallback === "function") {
+            session.video.cancelVideoFrameCallback(session.videoFrameCallbackId);
+          }
           if (session.video && session.video.srcObject) {
             for (const track of session.video.srcObject.getTracks()) {
               track.stop();
@@ -1288,6 +1486,25 @@
           for (const id of Array.from(state.whepSessions.keys())) {
             closeWhepSession(id);
           }
+        }
+
+        function startWebRtcFrameLatencyLoop(id, session) {
+          if (
+            !window.OpenPlayerTelemetry ||
+            !session.video ||
+            session.videoFrameCallbackId ||
+            typeof session.video.requestVideoFrameCallback !== "function"
+          ) {
+            return;
+          }
+          const handleFrame = (_now, metadata) => {
+            if (state.whepSessions.get(id) !== session) {
+              return;
+            }
+            session.frameLatencyLabel = window.OpenPlayerTelemetry.formatWebRtcFrameLatency(metadata || {}, state.text);
+            session.videoFrameCallbackId = session.video.requestVideoFrameCallback(handleFrame);
+          };
+          session.videoFrameCallbackId = session.video.requestVideoFrameCallback(handleFrame);
         }
 
         async function updateWhepStats() {
@@ -1342,6 +1559,7 @@
               }
             }
             info.textContent = formatMetricLine([
+              session.frameLatencyLabel,
               state.text.rtt(formatSeconds(session.rttSeconds)),
               state.text.jitterBuffer(formatSeconds(session.jitterBufferSeconds)),
               state.text.bitrate(formatBitrate(session.bitrateBps)),
@@ -1373,6 +1591,9 @@
         function openDialog() {
           setWallVisible(false);
           streamInput.value = state.streams.map((stream) => stream.url).join("\n");
+          latencyModeSelect.value = state.rtspLatencyMode;
+          rtspTransportSelect.value = state.rtspTransport;
+          bufferMsInput.value = String(state.rtspBufferMs);
           dialog.classList.add("is-open");
           streamInput.focus();
         }
@@ -1391,7 +1612,11 @@
         }
 
         async function applyDialog() {
+          state.rtspLatencyMode = normalizeLatencyMode(latencyModeSelect.value);
+          state.rtspTransport = normalizeRtspTransport(rtspTransportSelect.value);
+          state.rtspBufferMs = clampNumber(bufferMsInput.value, 600, 50, 2000);
           state.streams = parseInput(streamInput.value);
+          await persistPlaybackOptions();
           await persistStreams();
           closeDialog();
           renderGrid();

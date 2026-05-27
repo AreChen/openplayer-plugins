@@ -3,6 +3,10 @@
 "use strict";
 
 openplayer.commands.register("plugin.open-multi-stream-wall", async () => {
+  if (!openplayer.capabilities.has("mpv.wall")) {
+    await openplayer.ui.toast(`OpenPlayer ${openplayer.host.version} does not support native stream walls.`);
+    return;
+  }
   await openplayer.ui.openView("wall");
 });
 

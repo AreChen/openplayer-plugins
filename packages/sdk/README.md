@@ -17,14 +17,25 @@ openplayer.commands.register("plugin.example", async () => {
 
 ## API Groups
 
+- `openplayer.host`, `openplayer.api`, and `openplayer.capabilities` - host
+  version metadata, API compatibility metadata, supported host capability
+  discovery, and the current plugin permission list.
+  Use these helpers before enabling optional 1.5.0 features in plugins that may
+  run on older OpenPlayer builds.
+- `openplayer.events` - typed runtime event subscription for plugins that only
+  want specific playback, media, track, theme, window, or custom view events.
 - `openplayer.player` - playback controls such as play, pause, seek, volume,
   speed, loop mode, video fill, subtitle delay, and track selection.
   `openplayer.player.wall` exposes native mpv multi-stream wall tiles for
   plugins that need RTSP, RTMP, HTTP(S), and HLS together. Wall plugins can
   open tiles, update their layout, read telemetry snapshots, temporarily hide
   native tiles with `setVisible(false)` while showing dialogs, and close the
-  wall. WebRTC/WHEP plugins should render browser `<video>` tiles in their view
-  and use `openplayer.network.request` for WHEP HTTP signaling.
+  wall. Telemetry snapshots expose native buffer, bitrate, and optional
+  transport latency when the host can bind the displayed frame to transport
+  timing. WebRTC/WHEP plugins should render browser `<video>` tiles in their
+  view and use `openplayer.network.request` for WHEP HTTP signaling.
+  `WallTile.playback` lets wall plugins opt into RTSP latency modes and choose
+  TCP or UDP transport with a bounded target buffer.
 - `openplayer.media` - media opening hooks, current media state, snapshots, and
   network stream entry points.
 - `openplayer.playlist` - playlist state, clear, play-by-index, and
@@ -32,6 +43,10 @@ openplayer.commands.register("plugin.example", async () => {
 - `openplayer.subtitle` - external subtitle picking, delay, and subtitle track
   selection.
 - `openplayer.capture` - screenshots and lightweight mpv recording.
+- `openplayer.mpv` - permissioned mpv core controls for safe property writes,
+  allowlisted commands, AB loop helpers, OSD text, script messages, and
+  plugin-scoped video/audio filters. Declare `mpv.core`, `mpv.osd`,
+  `mpv.scriptMessage`, or `mpv.filters` before using the matching helpers.
 - `openplayer.storage` - plugin-private redb-backed JSON KV storage.
 - `openplayer.network` - host-mediated HTTP(S) requests gated by
   `network.request`.
@@ -47,8 +62,38 @@ Runtime plugins should declare:
 ```json
 {
   "apiVersion": "1",
-  "minHostVersion": "1.3.2",
+  "minHostVersion": "1.5.0",
   "author": "Your Name",
   "updateUrl": "https://github.com/you/plugin/releases"
+}
+```
+
+Runtime event subscriptions are manifest-visible. Declare the events your worker
+may receive, then call `openplayer.events.subscribe()` when the plugin wants to
+start receiving them:
+
+```json
+{
+  "runtime": {
+    "kind": "webviewJs",
+    "entry": "runtime/plugin.js",
+    "sandbox": "openplayer-worker",
+    "events": ["media.loaded", "playback.snapshot"]
+  }
+}
+```
+
+Example mpv control capability:
+
+```json
+{
+  "kind": "mpvControl",
+  "permissions": ["mpv.core", "mpv.osd", "mpv.filters"]
+}
+```
+
+```js
+if (openplayer.capabilities.hasPermission("mpv.osd")) {
+  await openplayer.mpv.showText("Plugin ready", { durationMs: 1500 });
 }
 ```
