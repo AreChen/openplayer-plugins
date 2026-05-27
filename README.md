@@ -9,6 +9,12 @@ The player repository owns the plugin host API, runtime behavior, and security
 model. This repository owns official plugin implementation code and packaged
 `.opplugin` release assets.
 
+The current plugin packages target OpenPlayer SDK `1.5.0`. The bundled SDK
+types cover host API compatibility checks, capability discovery, runtime event
+subscriptions, scoped storage, validated network requests, native dialogs,
+custom views, AB loop controls, and permission-gated mpv playback, filter, OSD,
+and script-message APIs.
+
 ## Repository Layout
 
 ```text

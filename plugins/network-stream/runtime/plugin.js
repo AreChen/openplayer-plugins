@@ -18,10 +18,21 @@ openplayer.media.onBeforeOpen((media) => {
 });
 
 openplayer.onReady(async () => {
+  const compatibility = openplayer.api.compatibility;
+  if (!openplayer.capabilities.has("media.openStream")) {
+    await openplayer.ui.toast(`OpenPlayer ${compatibility.hostVersion} cannot open plugin streams yet.`);
+    return;
+  }
+
   const launchCount = (await openplayer.storage.get("runtime.launchCount")) ?? 0;
   await openplayer.storage.set("runtime.launchCount", Number(launchCount) + 1);
 });
 
 openplayer.commands.register("plugin.open-network-stream", async () => {
+  if (!openplayer.capabilities.has("media.openStream")) {
+    await openplayer.ui.toast(`OpenPlayer ${openplayer.api.compatibility.hostVersion} cannot open plugin streams yet.`);
+    return;
+  }
+
   await openplayer.media.openStreamDialog();
 });

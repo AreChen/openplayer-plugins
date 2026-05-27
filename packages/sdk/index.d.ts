@@ -53,6 +53,73 @@ export interface NetworkResponse {
   text: string;
 }
 
+export interface HostInfo {
+  name: "OpenPlayer";
+  version: string;
+}
+
+export interface ApiCompatibility {
+  sdkVersion: string;
+  hostVersion: string;
+  minHostVersion: string;
+  compatibility: string;
+}
+
+export type HostCapability =
+  | "app.ready"
+  | "api.compatibility"
+  | "events.subscribe"
+  | "plugin.commands"
+  | "plugin.logs"
+  | "plugin.storage"
+  | "plugin.views"
+  | "player.playback"
+  | "player.tracks"
+  | "player.snapshot"
+  | "playlist.read"
+  | "playlist.write"
+  | "media.openStream"
+  | "mpv.loadOptions"
+  | "mpv.capture"
+  | "mpv.wall"
+  | "mpv.core"
+  | "mpv.filters"
+  | "mpv.filters.audio"
+  | "mpv.abLoop"
+  | "mpv.osd"
+  | "mpv.scriptMessage"
+  | "network.request"
+  | "filesystem.pick"
+  | "filesystem.reveal"
+  | "subtitle.external"
+  | "ui.toast"
+  | "ui.panels"
+  | "ui.permissionRisk"
+  | "ui.settings";
+
+export type PluginPermission =
+  | "mpv.subtitleStyle"
+  | "mpv.loadOptions"
+  | "mpv.capture"
+  | "mpv.wall"
+  | "mpv.core"
+  | "mpv.filters"
+  | "mpv.osd"
+  | "mpv.scriptMessage"
+  | "media.openStream"
+  | "filesystem.pick"
+  | "filesystem.reveal"
+  | "network.request"
+  | "ai.transcribe"
+  | "ai.translate";
+
+export interface HostCapabilities {
+  list(): HostCapability[];
+  has(capability: HostCapability | string): boolean;
+  permissions(): PluginPermission[];
+  hasPermission(permission: PluginPermission | string): boolean;
+}
+
 export interface WallTile {
   id: string;
   url: string;
@@ -62,6 +129,17 @@ export interface WallTile {
   width: number;
   height: number;
   muted?: boolean;
+  playback?: WallPlaybackOptions;
+}
+
+export type WallLatencyMode = "off" | "stable" | "balanced" | "aggressive";
+
+export type WallRtspTransport = "tcp" | "udp";
+
+export interface WallPlaybackOptions {
+  latencyMode?: WallLatencyMode;
+  rtspTransport?: WallRtspTransport;
+  bufferMs?: number;
 }
 
 export interface WallTileLayout {
@@ -80,8 +158,85 @@ export interface WallTileSnapshot {
   latencySeconds: number | null;
   bufferSeconds: number | null;
   bitrateBps: number | null;
+  transportLatencyMs: number | null;
+  transportLatencySource: string | null;
   message: string | null;
 }
+
+export type PluginRuntimeEventName =
+  | "app.ready"
+  | "media.opening"
+  | "media.loaded"
+  | "playback.snapshot"
+  | "playback.started"
+  | "playback.paused"
+  | "playback.ended"
+  | "playback.stopped"
+  | "playback.seeked"
+  | "playback.volumeChanged"
+  | "playback.speedChanged"
+  | "tracks.changed"
+  | "theme.changed"
+  | "window.fullscreenChanged"
+  | "plugin.view.opened"
+  | "plugin.view.closed";
+
+export type MpvCorePropertyName =
+  | "pause"
+  | "mute"
+  | "deinterlace"
+  | "volume"
+  | "speed"
+  | "sub-delay"
+  | "audio-delay"
+  | "ab-loop-a"
+  | "ab-loop-b"
+  | "brightness"
+  | "contrast"
+  | "saturation"
+  | "gamma"
+  | "hue"
+  | "panscan"
+  | "video-rotate"
+  | "loop-file"
+  | "aid"
+  | "sid"
+  | "vid";
+
+export type MpvCorePropertyValue = boolean | number | string;
+
+export type MpvCommandName =
+  | "seek"
+  | "frame-step"
+  | "frame-back-step"
+  | "playlist-next"
+  | "playlist-prev"
+  | "chapter-next"
+  | "chapter-prev"
+  | "playlist-shuffle"
+  | "show-text"
+  | "script-message";
+
+export type MpvCommandArg = string | number | boolean;
+
+export type MpvVideoFilterName = "eq" | "hflip" | "vflip";
+export type MpvAudioFilterName = "volume";
+
+export interface MpvEqFilterParams {
+  brightness?: number;
+  contrast?: number;
+  saturation?: number;
+  gamma?: number;
+  hue?: number;
+}
+
+export type MpvVideoFilterParams = MpvEqFilterParams | Record<string, never>;
+
+export interface MpvVolumeFilterParams {
+  gainDb?: number;
+}
+
+export type MpvAudioFilterParams = MpvVolumeFilterParams;
 
 export interface PluginMediaOpenPayload {
   path: string;
@@ -114,11 +269,22 @@ export interface PluginRuntimeActionContext {
 
 export interface OpenPlayerPluginApi {
   readonly sdkVersion: string;
+  readonly api: {
+    readonly compatibility: ApiCompatibility;
+  };
+  readonly host: HostInfo;
+  readonly capabilities: HostCapabilities;
   readonly locale?: string;
   readonly theme?: Record<string, string>;
   request<T = unknown>(command: string, args?: Record<string, unknown>): Promise<T>;
   onReady(handler: () => void | Promise<void>): void;
   onEvent(handler: (event: string, payload: unknown) => void): void;
+  events: {
+    list(): Promise<PluginRuntimeEventName[]>;
+    subscribed(): PluginRuntimeEventName[];
+    subscribe(event: PluginRuntimeEventName): Promise<PluginRuntimeEventName[]>;
+    unsubscribe(event: PluginRuntimeEventName): Promise<PluginRuntimeEventName[]>;
+  };
   onBeforeOpenMedia(
     handler: (media: PluginMediaOpenPayload) => PluginMediaOpenResult | null | Promise<PluginMediaOpenResult | null>,
   ): void;
@@ -169,6 +335,25 @@ export interface OpenPlayerPluginApi {
     stopRecording(args?: { openFolder?: boolean }): Promise<unknown>;
     toggleRecording(args?: { format?: "mkv" | "mp4" | "ts"; openFolder?: boolean }): Promise<unknown>;
     recordingState(): Promise<unknown>;
+  };
+  mpv: {
+    getProperty<T extends MpvCorePropertyValue = MpvCorePropertyValue>(
+      property: MpvCorePropertyName | string,
+    ): Promise<T>;
+    setProperty(property: MpvCorePropertyName | string, value: MpvCorePropertyValue): Promise<MpvSnapshot>;
+    command(command: MpvCommandName | string, args?: MpvCommandArg[]): Promise<MpvSnapshot>;
+    showText(text: string, options?: { durationMs?: number }): Promise<MpvSnapshot>;
+    scriptMessage(...args: string[]): Promise<MpvSnapshot>;
+    filters: {
+      add(filterId: string, filter: MpvVideoFilterName, params?: MpvVideoFilterParams): Promise<MpvSnapshot>;
+      remove(filterId: string): Promise<MpvSnapshot>;
+    };
+    audioFilters: {
+      add(filterId: string, filter: MpvAudioFilterName, params?: MpvAudioFilterParams): Promise<MpvSnapshot>;
+      remove(filterId: string): Promise<MpvSnapshot>;
+    };
+    setAbLoop(start: number, end: number): Promise<MpvSnapshot>;
+    clearAbLoop(): Promise<MpvSnapshot>;
   };
   storage: {
     get<T extends JsonValue = JsonValue>(key: string): Promise<T | null>;

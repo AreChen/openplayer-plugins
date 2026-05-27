@@ -15,9 +15,14 @@ WebRTC/WHEP streams at the same time in a proportional split-screen monitor wall
   endpoint rejects the WebRTC offer because the source codec is not supported by
   the WebView.
 - Displays telemetry in the upper-left corner of every tile. Native mpv tiles
-  report demuxer buffer and bitrate. WebRTC/WHEP tiles report ICE RTT,
+  report demuxer buffer and bitrate, plus RTCP/RTP transport latency when the
+  OpenPlayer host can provide a frame-bound value. WebRTC/WHEP tiles report
+  frame latency when browser frame metadata exposes capture time, plus ICE RTT,
   jitter-buffer delay, and bitrate.
 - Stores the stream list in OpenPlayer plugin storage.
+- Lets the view choose RTSP playback tuning. The default is stable TCP with a
+  600 ms target buffer; the dialog can switch to lower-buffer balanced or
+  aggressive modes, UDP, or disable RTSP tuning.
 - Uses the current OpenPlayer accent color in the plugin UI.
 
 ## Notes
@@ -33,4 +38,5 @@ OpenPlayer 官方多路流媒体墙插件，可在同一个窗口中按比例分
 RTMP、HTTP(S)、HLS 和 WebRTC/WHEP 网络流，并在每个小窗口左上角显示可选的传输信息、缓存和码率信息。
 
 插件视图负责布局和信息显示。原生网络流由 OpenPlayer 创建的 mpv 子视口解码；
-WHEP 端点由系统 WebView 的 `RTCPeerConnection` 解码。
+WHEP 端点由系统 WebView 的 `RTCPeerConnection` 解码。只有主程序或浏览器提供
+帧级时间绑定时，插件才显示端到端或 RTCP/RTP 传输延迟。
