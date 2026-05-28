@@ -58,6 +58,7 @@ test("SDK exposes permissioned mpv core controls", () => {
 
 test("SDK exposes API metadata and runtime event subscriptions", () => {
   const sdk = readFileSync(resolve("packages/sdk/index.d.ts"), "utf8");
+  const readme = readFileSync(resolve("packages/sdk/README.md"), "utf8");
 
   assert.match(sdk, /ApiCompatibility/, "SDK should type API compatibility metadata");
   assert.match(sdk, /"plugin\.settings"/, "SDK should type plugin settings host capability");
@@ -65,6 +66,10 @@ test("SDK exposes API metadata and runtime event subscriptions", () => {
   assert.match(sdk, /PluginRuntimeEventName/, "SDK should type runtime event names");
   assert.match(sdk, /events:\s*\{[\s\S]*subscribe/, "SDK should expose openplayer.events.subscribe");
   assert.match(sdk, /events:\s*\{[\s\S]*unsubscribe/, "SDK should expose openplayer.events.unsubscribe");
+  assert.match(sdk, /log:\s*\{[\s\S]*info\(message: string\): Promise<null>/, "SDK should expose plugin log info");
+  assert.match(sdk, /warn\(message: string\): Promise<null>/, "SDK should expose plugin log warning");
+  assert.match(sdk, /error\(message: string\): Promise<null>/, "SDK should expose plugin log error");
+  assert.match(readme, /openplayer\.log\.info[\s\S]*plugin runtime log panel/, "SDK README should document host-visible plugin logs");
 });
 
 test("SDK exposes host-managed plugin task lifecycle primitives", () => {

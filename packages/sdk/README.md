@@ -24,6 +24,11 @@ openplayer.commands.register("plugin.example", async () => {
   run on older OpenPlayer builds.
 - `openplayer.plugin` - plugin-owned metadata helpers, including a typed
   `getSettings()` snapshot for values declared in `contributes.settings`.
+- `openplayer.log` - host-visible plugin runtime logs. Use
+  `openplayer.log.info(...)`, `openplayer.log.warn(...)`, and
+  `openplayer.log.error(...)` for diagnostics that should appear in
+  OpenPlayer's plugin runtime log panel instead of relying on worker console
+  output.
 - `openplayer.tasks` - host-managed task lifecycle state for long-running
   transcription, translation, analysis, and batch operations. Plugins can start
   tasks, update progress, complete or fail them, react to `cancel` requests, and

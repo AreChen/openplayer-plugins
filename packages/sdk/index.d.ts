@@ -493,6 +493,11 @@ export interface OpenPlayerPluginApi {
   plugin: {
     getSettings<T extends PluginSettingsSnapshot = PluginSettingsSnapshot>(): Promise<T>;
   };
+  log: {
+    info(message: string): Promise<null>;
+    warn(message: string): Promise<null>;
+    error(message: string): Promise<null>;
+  };
   tasks: {
     start(input: PluginTaskStartInput): Promise<PluginTaskSnapshot>;
     update(taskId: string, patch: PluginTaskUpdateInput): Promise<PluginTaskSnapshot>;
