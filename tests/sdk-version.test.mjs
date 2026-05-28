@@ -88,14 +88,20 @@ test("SDK exposes generic generated subtitle composition primitives", () => {
   const readme = readFileSync(resolve("packages/sdk/README.md"), "utf8");
 
   assert.match(sdk, /"subtitle\.generated"/, "SDK should type the generated subtitle host capability");
+  assert.match(sdk, /"subtitle\.cues"/, "SDK should type the structured subtitle cue host capability");
   assert.match(sdk, /"subtitle\.write"/, "SDK should type the subtitle.write permission");
   assert.match(sdk, /loadGenerated\(args: GeneratedSubtitleInput\)/, "SDK should expose openplayer.subtitle.loadGenerated");
+  assert.match(sdk, /interface SubtitleCue/, "SDK should type structured subtitle cues");
+  assert.match(sdk, /interface GeneratedSubtitleCuesInput/, "SDK should type generated subtitle cue input");
+  assert.match(sdk, /loadGeneratedCues\(args: GeneratedSubtitleCuesInput\)/, "SDK should expose structured cue subtitle loading");
   assert.match(sdk, /interface GeneratedSubtitleTrack/, "SDK should type plugin-owned generated subtitle tracks");
   assert.match(sdk, /listGenerated\(\): Promise<GeneratedSubtitleTrack\[\]>/, "SDK should expose generated subtitle listing");
   assert.match(sdk, /removeGenerated\(trackId: number\): Promise<MpvSnapshot>/, "SDK should expose generated subtitle removal");
   assert.match(sdk, /replaceGenerated\(trackId: number, args: GeneratedSubtitleInput\)/, "SDK should expose generated subtitle replacement");
+  assert.match(sdk, /replaceGeneratedCues\(trackId: number, args: GeneratedSubtitleCuesInput\)/, "SDK should expose structured cue subtitle replacement");
   assert.match(validator, /"subtitle\.write"/, "manifest validation should allow subtitle.write as a resource permission");
   assert.match(readme, /network\.request[\s\S]*subtitle\.loadGenerated/, "SDK README should document AI-like subtitle plugins as network plus subtitle composition");
+  assert.match(readme, /SubtitleCue\[\][\s\S]*loadGeneratedCues/, "SDK README should document structured cue subtitle generation");
   assert.match(readme, /listGenerated[\s\S]*replaceGenerated[\s\S]*removeGenerated/, "SDK README should document generated subtitle lifecycle management");
 });
 

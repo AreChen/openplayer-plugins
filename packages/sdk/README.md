@@ -55,7 +55,8 @@ openplayer.commands.register("plugin.example", async () => {
   user-mediated media picking.
 - `openplayer.subtitle` - external subtitle picking, generated subtitle
   loading, delay, and subtitle track selection. A transcription or translation
-  plugin can call `openplayer.network.request` for its provider and then pass
+  plugin can call `openplayer.network.request` for its provider and then pass a
+  structured `SubtitleCue[]` to `openplayer.subtitle.loadGeneratedCues`, or
   generated SRT/VTT/ASS text to `openplayer.subtitle.loadGenerated`.
   Plugin-owned generated tracks can be inspected with `listGenerated`, updated
   with `replaceGenerated`, and unloaded with `removeGenerated`; the host only
@@ -124,5 +125,22 @@ There is no current provider-specific AI permission. Transcription,
 translation, subtitle cleanup, OCR subtitle extraction, and media-understanding
 plugins should compose `openplayer.media.currentSegment`,
 `openplayer.audio.extractClip`, `openplayer.network.request`,
-`openplayer.subtitle.loadGenerated`, player state, and plugin storage instead
-of asking for provider-specific core support.
+`openplayer.subtitle.loadGeneratedCues`, player state, and plugin storage
+instead of asking for provider-specific core support.
+
+Use `SubtitleCue[]` when a provider returns timestamped segments:
+
+```ts
+const cues = transcript.segments.map((segment) => ({
+  start: segment.start,
+  end: segment.end,
+  text: segment.text,
+}));
+
+await openplayer.subtitle.loadGeneratedCues({
+  name: "AI Transcript",
+  format: "vtt",
+  cues,
+  select: true,
+});
+```

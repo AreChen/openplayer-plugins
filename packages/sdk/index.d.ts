@@ -70,6 +70,21 @@ export interface GeneratedSubtitleInput {
   select?: boolean;
 }
 
+export type GeneratedSubtitleCueFormat = "srt" | "vtt";
+
+export interface SubtitleCue {
+  start: number;
+  end: number;
+  text: string;
+}
+
+export interface GeneratedSubtitleCuesInput {
+  name?: string;
+  format: GeneratedSubtitleCueFormat;
+  cues: SubtitleCue[];
+  select?: boolean;
+}
+
 export interface GeneratedSubtitleResult {
   path: string;
   snapshot: MpvSnapshot;
@@ -203,6 +218,7 @@ export type HostCapability =
   | "filesystem.reveal"
   | "subtitle.external"
   | "subtitle.generated"
+  | "subtitle.cues"
   | "ui.toast"
   | "ui.panels"
   | "ui.permissionRisk"
@@ -517,9 +533,11 @@ export interface OpenPlayerPluginApi {
   subtitle: {
     pickExternal(): Promise<MpvSnapshot | null>;
     loadGenerated(args: GeneratedSubtitleInput): Promise<GeneratedSubtitleResult>;
+    loadGeneratedCues(args: GeneratedSubtitleCuesInput): Promise<GeneratedSubtitleResult>;
     listGenerated(): Promise<GeneratedSubtitleTrack[]>;
     removeGenerated(trackId: number): Promise<MpvSnapshot>;
     replaceGenerated(trackId: number, args: GeneratedSubtitleInput): Promise<GeneratedSubtitleResult>;
+    replaceGeneratedCues(trackId: number, args: GeneratedSubtitleCuesInput): Promise<GeneratedSubtitleResult>;
     setDelay(delay: number): Promise<{ subtitleDelay: number }>;
     selectTrack(trackId: number | null): Promise<MpvSnapshot>;
   };
