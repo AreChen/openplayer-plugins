@@ -120,6 +120,17 @@ export interface CurrentSubtitleCue {
   text: string;
 }
 
+export interface SubtitleStylePatch {
+  fontFamily?: string;
+  fontSize?: number;
+  scale?: number;
+  position?: number;
+  color?: string;
+  spacing?: number;
+  outlineSize?: number;
+  shadowOffset?: number;
+}
+
 export type AudioClipChannels = "mono" | "stereo";
 export type AudioClipSampleRate = 16000 | 24000 | 48000;
 
@@ -255,6 +266,7 @@ export type HostCapability =
   | "filesystem.reveal"
   | "subtitle.external"
   | "subtitle.read"
+  | "subtitle.style"
   | "subtitle.generated"
   | "subtitle.cues"
   | "ui.toast"
@@ -625,6 +637,7 @@ export interface OpenPlayerPluginApi {
   subtitle: {
     pickExternal(): Promise<MpvSnapshot | null>;
     currentCue(): Promise<CurrentSubtitleCue | null>;
+    setStyle(style: SubtitleStylePatch): Promise<MpvSnapshot>;
     loadGenerated(args: GeneratedSubtitleInput): Promise<GeneratedSubtitleResult>;
     loadGeneratedCues(args: GeneratedSubtitleCuesInput): Promise<GeneratedSubtitleResult>;
     listGenerated(): Promise<GeneratedSubtitleTrack[]>;

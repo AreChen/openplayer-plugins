@@ -64,7 +64,10 @@ openplayer.commands.register("plugin.example", async () => {
 - `openplayer.playlist` - playlist state, clear, play-by-index, and
   user-mediated media picking.
 - `openplayer.subtitle` - external subtitle picking, current cue reading,
-  generated subtitle loading, delay, and subtitle track selection. A
+  generated subtitle loading, high-level subtitle style updates, delay, and
+  subtitle track selection. `openplayer.subtitle.setStyle` is gated by
+  `mpv.subtitleStyle` and maps friendly style fields to the same safe subtitle
+  mpv property allowlist used by manifest settings. A
   transcription or translation plugin can call `openplayer.network.request` for
   its provider and then pass a structured `SubtitleCue[]` to
   `openplayer.subtitle.loadGeneratedCues`, or generated SRT/VTT/ASS text to
