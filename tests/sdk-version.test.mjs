@@ -131,6 +131,17 @@ test("SDK exposes generic frame capture artifact primitives", () => {
   assert.match(readme, /capture\.frame[\s\S]*network\.request[\s\S]*bodyFile/, "SDK README should document frame artifacts as network-uploadable inputs");
 });
 
+test("SDK documents theme-aware plugin UI component classes", () => {
+  const sdk = readFileSync(resolve("packages/sdk/index.d.ts"), "utf8");
+  const readme = readFileSync(resolve("packages/sdk/README.md"), "utf8");
+
+  assert.match(sdk, /type PluginUiClassName/, "SDK should type standardized plugin UI class names");
+  assert.match(sdk, /"op-button"/, "SDK should include the standard button class");
+  assert.match(sdk, /"op-input"/, "SDK should include the standard input class");
+  assert.match(sdk, /"op-list-item"/, "SDK should include the standard list item class");
+  assert.match(readme, /\.op-button[\s\S]*--op-accent/, "SDK README should document theme-aware standard plugin controls");
+});
+
 test("SDK exposes generic current media segment primitives", () => {
   const sdk = readFileSync(resolve("packages/sdk/index.d.ts"), "utf8");
   const readme = readFileSync(resolve("packages/sdk/README.md"), "utf8");

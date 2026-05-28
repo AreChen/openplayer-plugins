@@ -126,6 +126,14 @@ Custom `sidePanel` views can reference a bounded `number` setting with
 `frameOpacitySetting` so users tune how strongly the panel blends over the video
 surface.
 
+Custom views also receive a small theme-aware UI class layer. Use `.op-view` on
+the root, `.op-surface` for the main panel, `.op-button` or
+`.op-button--primary` for commands, `.op-input` and `.op-select` for fields,
+and `.op-list-item` plus `.op-badge` for compact selectable lists. These classes
+consume host theme tokens such as `--op-accent`, `--op-control`, `--op-text`,
+and `--op-line`, so theme plugins and user accent overrides carry into plugin
+UI without every plugin recreating button and form CSS.
+
 There is no current provider-specific AI permission. Transcription,
 translation, subtitle cleanup, OCR subtitle extraction, and media-understanding
 plugins should compose `openplayer.media.currentSegment`,

@@ -418,6 +418,22 @@ export interface PluginRuntimeActionContext {
 export type PluginSettingsSnapshotValue = boolean | number | string;
 export type PluginSettingsSnapshot = Record<string, PluginSettingsSnapshotValue>;
 
+export type PluginUiClassName =
+  | "op-view"
+  | "op-surface"
+  | "op-stack"
+  | "op-row"
+  | "op-button"
+  | "op-button--primary"
+  | "op-icon-button"
+  | "op-input"
+  | "op-select"
+  | "op-textarea"
+  | "op-list"
+  | "op-list-item"
+  | "op-badge"
+  | "op-muted";
+
 export interface OpenPlayerPluginApi {
   readonly sdkVersion: string;
   readonly api: {
