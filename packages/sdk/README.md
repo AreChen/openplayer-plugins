@@ -72,7 +72,8 @@ openplayer.commands.register("plugin.example", async () => {
   allowlisted commands, AB loop helpers, OSD text, script messages, and
   plugin-scoped video/audio filters. Declare `mpv.core`, `mpv.osd`,
   `mpv.scriptMessage`, or `mpv.filters` before using the matching helpers.
-- `openplayer.storage` - plugin-private redb-backed JSON KV storage.
+- `openplayer.storage` - plugin-private redb-backed JSON KV storage with
+  manifest-declared defaults and schema metadata for plugin-owned migrations.
 - `openplayer.network` - host-mediated HTTP(S) requests gated by
   `network.request`.
 - `openplayer.filesystem` - user-mediated file/directory picking and reveal/open
@@ -134,6 +135,36 @@ and `.op-list-item` plus `.op-badge` for compact selectable lists. These classes
 consume host theme tokens such as `--op-accent`, `--op-control`, `--op-text`,
 and `--op-line`, so theme plugins and user accent overrides carry into plugin
 UI without every plugin recreating button and form CSS.
+
+Plugins that persist state should declare `contributes.storage`. The host
+initializes missing `defaults` on install, preserves existing user/plugin values
+on upgrade, removes the plugin-private storage on uninstall, and exposes
+`openplayer.storage.info()` so runtime code can decide whether it needs to run a
+plugin-owned migration:
+
+```json
+{
+  "contributes": {
+    "storage": {
+      "version": 2,
+      "defaults": {
+        "runtime.launchCount": 0,
+        "transcript.language": "auto",
+        "transcript.queue": []
+      }
+    }
+  }
+}
+```
+
+```ts
+const info = await openplayer.storage.info();
+if (info.schemaVersion < info.manifestVersion) {
+  const queue = (await openplayer.storage.get("transcript.queue")) ?? [];
+  await openplayer.storage.set("transcript.queue", queue);
+  await openplayer.storage.markMigrated();
+}
+```
 
 There is no current provider-specific AI permission. Transcription,
 translation, subtitle cleanup, OCR subtitle extraction, and media-understanding

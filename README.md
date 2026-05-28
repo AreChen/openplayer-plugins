@@ -97,6 +97,13 @@ npm run build
 The build validates every plugin manifest and writes `.opplugin` packages to
 `dist/`.
 
+Runtime plugins that persist state use `contributes.storage` to declare a
+plugin-private schema version and small JSON defaults. OpenPlayer initializes
+missing defaults during install/upgrade, exposes `openplayer.storage.info()` for
+plugin-owned migrations, accepts `openplayer.storage.markMigrated()` after the
+plugin finishes migration, and removes that storage when the plugin is
+uninstalled.
+
 ## Install
 
 Download an `.opplugin` file from the releases page and install it from

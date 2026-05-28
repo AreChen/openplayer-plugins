@@ -22,6 +22,12 @@
         "permissions": ["media.openStream"]
       }
     ],
+    "storage": {
+      "version": 1,
+      "defaults": {
+        "runtime.launchCount": 0
+      }
+    },
     "actions": [
       {
         "id": "example-action",

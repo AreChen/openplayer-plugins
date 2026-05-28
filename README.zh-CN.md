@@ -74,6 +74,12 @@ npm run build
 
 构建脚本会校验所有插件 manifest，并把 `.opplugin` 包写入 `dist/`。
 
+需要持久化状态的运行时插件可通过 `contributes.storage` 声明插件私有
+schema 版本和小型 JSON 默认值。OpenPlayer 会在安装/升级时初始化缺失的
+默认值，通过 `openplayer.storage.info()` 向插件暴露迁移判断所需元数据，并
+在插件迁移完成后接受 `openplayer.storage.markMigrated()` 标记，卸载插件时
+清理对应存储。
+
 ## 安装
 
 从 Releases 页面下载 `.opplugin` 文件后，可以在 OpenPlayer 的插件设置页安装，也可以直接拖拽到播放器窗口中安装。

@@ -76,6 +76,17 @@
         "defaultValue": true
       }
     ],
+    "storage": {
+      "version": 1,
+      "defaults": {
+        "runtime.launchCount": 0,
+        "streams": [],
+        "ui.showStats": true,
+        "rtsp.latencyMode": "stable",
+        "rtsp.transport": "tcp",
+        "rtsp.tuningVersion": 2
+      }
+    },
     "actions": [
       {
         "id": "open-wall-controls",

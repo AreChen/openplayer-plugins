@@ -429,6 +429,18 @@ export interface PluginRuntimeActionContext {
 export type PluginSettingsSnapshotValue = boolean | number | string;
 export type PluginSettingsSnapshot = Record<string, PluginSettingsSnapshotValue>;
 
+export interface PluginStorageInfo {
+  pluginId: string;
+  schemaVersion: number;
+  manifestVersion: number;
+  keys: string[];
+}
+
+export interface PluginStorageContribution {
+  version: number;
+  defaults?: Record<string, JsonValue>;
+}
+
 export type PluginUiClassName =
   | "op-view"
   | "op-surface"
@@ -553,6 +565,8 @@ export interface OpenPlayerPluginApi {
   storage: {
     get<T extends JsonValue = JsonValue>(key: string): Promise<T | null>;
     list<T extends JsonValue = JsonValue>(): Promise<Record<string, T>>;
+    info(): Promise<PluginStorageInfo>;
+    markMigrated(schemaVersion?: number): Promise<PluginStorageInfo>;
     set(key: string, value: JsonValue): Promise<null>;
     remove(key: string): Promise<boolean>;
   };

@@ -142,6 +142,7 @@ export function validateManifest(manifest, fallbackId) {
   validateArray(contributes.actions, (action) => validateAction(manifest.id, action));
   validateArray(contributes.themes, (theme) => validateTheme(manifest.id, theme));
   validateArray(contributes.capabilities, (capability) => validateCapability(manifest.id, capability));
+  validateStorageContribution(manifest.id, contributes.storage);
   const settingsById = new Map((contributes.settings ?? []).map((setting) => [setting.id, setting]));
   validateArray(contributes.views, (view) => validateView(manifest.id, view, settingsById));
 }
@@ -242,6 +243,32 @@ function validateCapability(pluginId, capability) {
   }
 }
 
+function validateStorageContribution(pluginId, storage) {
+  if (storage === undefined) {
+    return;
+  }
+  if (!isRecord(storage)) {
+    throw new Error(`${pluginId}: contributes.storage must be an object`);
+  }
+  if (!Number.isInteger(storage.version) || storage.version < 1) {
+    throw new Error(`${pluginId}: contributes.storage version must be a positive integer`);
+  }
+  if (storage.defaults === undefined) {
+    return;
+  }
+  if (!isRecord(storage.defaults)) {
+    throw new Error(`${pluginId}: contributes.storage defaults must be an object`);
+  }
+  for (const [key, value] of Object.entries(storage.defaults)) {
+    if (!isValidStorageKey(key)) {
+      throw new Error(`${pluginId}: contributes.storage default key is invalid: ${key}`);
+    }
+    if (JSON.stringify(value).length > 64 * 1024) {
+      throw new Error(`${pluginId}: contributes.storage default ${key} is too large`);
+    }
+  }
+}
+
 function isSupportedActionCommand(command) {
   return supportedActionCommands.has(command) || /^plugin\.[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)*$/.test(command);
 }
@@ -316,6 +343,18 @@ function isNonEmptyString(value) {
 
 function isSimpleSemver(value) {
   return typeof value === "string" && /^\d+\.\d+\.\d+$/.test(value);
+}
+
+function isValidStorageKey(value) {
+  return (
+    typeof value === "string" &&
+    value.length > 0 &&
+    value.length <= 128 &&
+    !value.startsWith(".") &&
+    !value.endsWith(".") &&
+    !value.includes("..") &&
+    /^[A-Za-z0-9._-]+$/.test(value)
+  );
 }
 
 function isHttpUrl(value) {

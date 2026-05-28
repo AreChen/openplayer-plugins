@@ -48,6 +48,15 @@
         "step": 0.05
       }
     ],
+    "storage": {
+      "version": 1,
+      "defaults": {
+        "runtime.launchCount": 0,
+        "iptv.sourceId": "all-status",
+        "iptv.selectedChannelId": "",
+        "iptv.selectedStreams": {}
+      }
+    },
     "actions": [
       {
         "id": "open-iptv-channel-switcher-controls",

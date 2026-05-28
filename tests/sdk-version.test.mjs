@@ -154,6 +154,19 @@ test("SDK documents theme-aware plugin UI component classes", () => {
   assert.match(readme, /\.op-button[\s\S]*--op-accent/, "SDK README should document theme-aware standard plugin controls");
 });
 
+test("SDK exposes plugin storage schema metadata for upgrade-aware plugins", () => {
+  const sdk = readFileSync(resolve("packages/sdk/index.d.ts"), "utf8");
+  const readme = readFileSync(resolve("packages/sdk/README.md"), "utf8");
+  const validator = readFileSync(resolve("scripts/validate-manifest.mjs"), "utf8");
+
+  assert.match(sdk, /interface PluginStorageInfo/, "SDK should type plugin storage schema metadata");
+  assert.match(sdk, /info\(\): Promise<PluginStorageInfo>/, "SDK should expose openplayer.storage.info");
+  assert.match(sdk, /markMigrated\(schemaVersion\?: number\): Promise<PluginStorageInfo>/, "SDK should expose storage migration acknowledgement");
+  assert.match(sdk, /interface PluginStorageContribution/, "SDK should type manifest storage contributions");
+  assert.match(validator, /validateStorageContribution/, "official manifest validation should validate contributes.storage");
+  assert.match(readme, /contributes\.storage[\s\S]*defaults[\s\S]*upgrade[\s\S]*storage\.info/, "SDK README should document storage defaults and upgrade-aware migrations");
+});
+
 test("SDK exposes generic current media segment primitives", () => {
   const sdk = readFileSync(resolve("packages/sdk/index.d.ts"), "utf8");
   const readme = readFileSync(resolve("packages/sdk/README.md"), "utf8");

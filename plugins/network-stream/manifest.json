@@ -29,6 +29,12 @@
         "permissions": ["media.openStream", "mpv.loadOptions"]
       }
     ],
+    "storage": {
+      "version": 1,
+      "defaults": {
+        "runtime.launchCount": 0
+      }
+    },
     "actions": [
       {
         "id": "open-network-stream",
