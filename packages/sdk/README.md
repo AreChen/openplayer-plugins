@@ -20,8 +20,10 @@ openplayer.commands.register("plugin.example", async () => {
 - `openplayer.host`, `openplayer.api`, and `openplayer.capabilities` - host
   version metadata, API compatibility metadata, supported host capability
   discovery, and the current plugin permission list.
-  Use these helpers before enabling optional 1.5.0 features in plugins that may
+  Use these helpers before enabling optional 1.5.1 features in plugins that may
   run on older OpenPlayer builds.
+- `openplayer.plugin` - plugin-owned metadata helpers, including a typed
+  `getSettings()` snapshot for values declared in `contributes.settings`.
 - `openplayer.events` - typed runtime event subscription for plugins that only
   want specific playback, media, track, theme, window, or custom view events.
 - `openplayer.player` - playback controls such as play, pause, seek, volume,
@@ -62,7 +64,7 @@ Runtime plugins should declare:
 ```json
 {
   "apiVersion": "1",
-  "minHostVersion": "1.5.0",
+  "minHostVersion": "1.5.1",
   "author": "Your Name",
   "updateUrl": "https://github.com/you/plugin/releases"
 }
@@ -97,3 +99,7 @@ if (openplayer.capabilities.hasPermission("mpv.osd")) {
   await openplayer.mpv.showText("Plugin ready", { durationMs: 1500 });
 }
 ```
+
+Custom `sidePanel` views can reference a bounded `number` setting with
+`frameOpacitySetting` so users tune how strongly the panel blends over the video
+surface.

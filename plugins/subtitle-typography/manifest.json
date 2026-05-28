@@ -1,9 +1,9 @@
 {
   "id": "dev.openplayer.subtitle.typography",
   "name": "Subtitle Typography",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "apiVersion": "1",
-  "minHostVersion": "1.5.0",
+  "minHostVersion": "1.5.1",
   "author": "OpenPlayer Team",
   "updateUrl": "https://github.com/AreChen/openplayer-plugins/releases",
   "description": "Subtitle font, size, spacing, placement, color, outline, and shadow controls.",

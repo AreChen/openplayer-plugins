@@ -6,7 +6,9 @@
 
 播放器主仓库负责插件宿主 API、运行时行为和安全模型；本仓库负责官方插件实现代码和可安装的插件发布资产。
 
-当前插件包面向 OpenPlayer SDK `1.5.0`。内置 SDK 类型覆盖宿主 API 兼容性检查、能力发现、运行时事件订阅、隔离存储、受校验网络请求、原生对话框、自定义视图、AB 循环控制，以及受权限控制的 mpv 播放、滤镜、OSD 和脚本消息 API。
+当前插件包面向 OpenPlayer SDK `1.5.1`。内置 SDK 类型覆盖宿主 API 兼容性检查、能力发现、运行时事件订阅、插件设置快照、隔离存储、受校验网络请求、原生对话框、支持设置调节侧边栏透明度的自定义视图、AB 循环控制，以及受权限控制的 mpv 播放、滤镜、OSD 和脚本消息 API。
+
+Action icon 支持 `tv`，适合 IPTV 这类电视式频道浏览插件；`stream` 仍用于通用网络流入口。
 
 ## 仓库结构
 
@@ -15,6 +17,14 @@ plugins/
   capture-tools/
     manifest.json
     README.md
+  iptv-channel-switcher/
+    manifest.json
+    README.md
+    runtime/
+      plugin.js
+    view/
+      index.html
+      iptv.js
   multi-stream-wall/
     manifest.json
     README.md
@@ -53,6 +63,7 @@ dist/
 - `Capture Tools`：截图和轻量录制工具，支持选择截图格式、录制封装和保存目录。
 - `Subtitle Typography`：字幕字体、字号、缩放、位置、颜色、描边和阴影控制。
 - `Network Stream`：RTSP、RTMP、HTTP(S) 和 HLS 网络流播放入口，通过插件自有运行时命令复用 OpenPlayer 原生网络流对话框和历史记录。
+- `IPTV Channel Switcher`：面向 best-fan IPTV M3U8 播放列表的电视式频道浏览器，支持频道图标、同名频道聚合、播放列表刷新、单频道多源切换和侧边面板透明度设置。
 - `Multi-Stream Wall`：支持 RTSP、RTMP、HTTP(S)、HLS 和 WebRTC/WHEP 的多路分屏监控墙，可选显示延迟和码率信息，支持原生圆角视口、浏览器 WebRTC 视口和弹窗时临时隐藏视频层。
 
 ## 构建

@@ -43,6 +43,7 @@ export interface NetworkRequestArgs {
   headers?: Record<string, string>;
   body?: string;
   timeoutMs?: number;
+  responseType?: "text" | "base64";
 }
 
 export interface NetworkResponse {
@@ -51,6 +52,7 @@ export interface NetworkResponse {
   ok: boolean;
   headers: Record<string, string>;
   text: string;
+  bodyBase64?: string;
 }
 
 export interface HostInfo {
@@ -71,6 +73,7 @@ export type HostCapability =
   | "events.subscribe"
   | "plugin.commands"
   | "plugin.logs"
+  | "plugin.settings"
   | "plugin.storage"
   | "plugin.views"
   | "player.playback"
@@ -267,6 +270,9 @@ export interface PluginRuntimeActionContext {
   args: Record<string, JsonValue>;
 }
 
+export type PluginSettingsSnapshotValue = boolean | number | string;
+export type PluginSettingsSnapshot = Record<string, PluginSettingsSnapshotValue>;
+
 export interface OpenPlayerPluginApi {
   readonly sdkVersion: string;
   readonly api: {
@@ -277,6 +283,9 @@ export interface OpenPlayerPluginApi {
   readonly locale?: string;
   readonly theme?: Record<string, string>;
   request<T = unknown>(command: string, args?: Record<string, unknown>): Promise<T>;
+  plugin: {
+    getSettings<T extends PluginSettingsSnapshot = PluginSettingsSnapshot>(): Promise<T>;
+  };
   onReady(handler: () => void | Promise<void>): void;
   onEvent(handler: (event: string, payload: unknown) => void): void;
   events: {

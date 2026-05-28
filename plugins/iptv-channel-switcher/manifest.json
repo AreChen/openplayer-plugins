@@ -1,0 +1,112 @@
+{
+  "id": "dev.openplayer.iptv.channel-switcher",
+  "name": "IPTV Channel Switcher",
+  "version": "1.5.1",
+  "apiVersion": "1",
+  "minHostVersion": "1.5.1",
+  "author": "OpenPlayer Team",
+  "updateUrl": "https://github.com/AreChen/openplayer-plugins/releases",
+  "description": "Browse, refresh, and play best-fan/iptv-sources TV channels with per-channel source switching.",
+  "entry": "manifest",
+  "runtime": {
+    "kind": "webviewJs",
+    "entry": "runtime/plugin.js",
+    "sandbox": "openplayer-worker"
+  },
+  "contributes": {
+    "capabilities": [
+      {
+        "id": "iptv-channel-switcher",
+        "name": "IPTV Channel Switcher",
+        "nameI18n": {
+          "zh-CN": "IPTV 频道切换器"
+        },
+        "kind": "streamSource",
+        "description": "Loads best-fan IPTV playlists, groups duplicate channel entries, and lets users switch stream sources.",
+        "descriptionI18n": {
+          "zh-CN": "加载 best-fan IPTV 播放列表，聚合同名频道，并允许用户切换同一频道的多个流源。"
+        },
+        "permissions": ["media.openStream", "mpv.loadOptions", "network.request"]
+      }
+    ],
+    "settings": [
+      {
+        "id": "panel-opacity",
+        "label": "Panel opacity",
+        "labelI18n": {
+          "zh-CN": "面板透明度"
+        },
+        "description": "Adjust how strongly the IPTV side panel blends with the playing video.",
+        "descriptionI18n": {
+          "zh-CN": "调节 IPTV 侧边面板与播放画面的混合透明度。"
+        },
+        "kind": "number",
+        "placement": "pluginSettings",
+        "defaultValue": 0.82,
+        "min": 0.45,
+        "max": 1,
+        "step": 0.05
+      }
+    ],
+    "actions": [
+      {
+        "id": "open-iptv-channel-switcher-controls",
+        "label": "IPTV",
+        "labelI18n": {
+          "zh-CN": "IPTV"
+        },
+        "description": "Open the IPTV channel switcher.",
+        "descriptionI18n": {
+          "zh-CN": "打开 IPTV 频道切换器。"
+        },
+        "placement": "controls.right",
+        "command": "plugin.open-iptv-channel-switcher",
+        "icon": "tv"
+      },
+      {
+        "id": "open-iptv-channel-switcher-playlist",
+        "label": "IPTV",
+        "labelI18n": {
+          "zh-CN": "IPTV"
+        },
+        "description": "Open the IPTV channel switcher.",
+        "descriptionI18n": {
+          "zh-CN": "打开 IPTV 频道切换器。"
+        },
+        "placement": "playlist.actions",
+        "command": "plugin.open-iptv-channel-switcher",
+        "icon": "tv"
+      },
+      {
+        "id": "open-iptv-channel-switcher-context",
+        "label": "IPTV",
+        "labelI18n": {
+          "zh-CN": "IPTV"
+        },
+        "description": "Open the IPTV channel switcher.",
+        "descriptionI18n": {
+          "zh-CN": "打开 IPTV 频道切换器。"
+        },
+        "placement": "contextMenu",
+        "command": "plugin.open-iptv-channel-switcher",
+        "icon": "tv"
+      }
+    ],
+    "views": [
+      {
+        "id": "channels",
+        "title": "IPTV Channel Switcher",
+        "titleI18n": {
+          "zh-CN": "IPTV 频道切换器"
+        },
+        "description": "A compact right-side TV-style channel browser for best-fan/iptv-sources playlists.",
+        "descriptionI18n": {
+          "zh-CN": "用于 best-fan/iptv-sources 播放列表的右侧紧凑电视式频道浏览器。"
+        },
+        "presentation": "sidePanel",
+        "frameOpacitySetting": "panel-opacity",
+        "entry": "view/index.html"
+      }
+    ]
+  }
+}

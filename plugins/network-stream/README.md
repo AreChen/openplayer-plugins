@@ -35,7 +35,7 @@ npm run build
 The package is written to:
 
 ```text
-dist/NetworkStream_1.5.0.opplugin
+dist/NetworkStream_1.5.1.opplugin
 ```
 
 ## Install

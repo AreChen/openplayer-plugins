@@ -9,11 +9,15 @@ The player repository owns the plugin host API, runtime behavior, and security
 model. This repository owns official plugin implementation code and packaged
 `.opplugin` release assets.
 
-The current plugin packages target OpenPlayer SDK `1.5.0`. The bundled SDK
+The current plugin packages target OpenPlayer SDK `1.5.1`. The bundled SDK
 types cover host API compatibility checks, capability discovery, runtime event
-subscriptions, scoped storage, validated network requests, native dialogs,
-custom views, AB loop controls, and permission-gated mpv playback, filter, OSD,
-and script-message APIs.
+subscriptions, setting snapshots, scoped storage, validated network requests,
+native dialogs, custom views with setting-backed side-panel opacity, AB loop
+controls, and permission-gated mpv playback, filter, OSD, and script-message
+APIs.
+
+Action icons include `tv` for TV-like channel browsers such as IPTV plugins,
+while `stream` remains the generic network-stream entry icon.
 
 ## Repository Layout
 
@@ -22,6 +26,14 @@ plugins/
   capture-tools/
     manifest.json
     README.md
+  iptv-channel-switcher/
+    manifest.json
+    README.md
+    runtime/
+      plugin.js
+    view/
+      index.html
+      iptv.js
   multi-stream-wall/
     manifest.json
     README.md
@@ -69,6 +81,9 @@ Plugin manifests include SDK compatibility and maintenance metadata:
 - `Network Stream` - RTSP, RTMP, HTTP(S), and HLS stream playback entry points
   backed by a plugin-owned runtime command, OpenPlayer's native stream dialog,
   and recent stream history.
+- `IPTV Channel Switcher` - TV-style channel browser for best-fan IPTV M3U8
+  playlists with channel logos, grouped duplicate entries, playlist refresh, and
+  per-channel source switching, plus a plugin setting for side-panel opacity.
 - `Multi-Stream Wall` - split-screen monitor wall for RTSP, RTMP, HTTP(S), HLS,
   and WebRTC/WHEP streams with optional latency and bitrate overlays, rounded
   native tiles, browser WebRTC tiles, and dialog-safe native wall visibility.

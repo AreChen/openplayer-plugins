@@ -19,6 +19,7 @@ const supportedPlacements = new Set([
   "settings",
 ]);
 const supportedSettingKinds = new Set(["text", "number", "boolean", "select", "color", "directory"]);
+const supportedViewPresentations = new Set(["overlay", "sidePanel"]);
 const supportedPermissions = new Set([
   "mpv.subtitleStyle",
   "mpv.loadOptions",
@@ -49,6 +50,25 @@ const supportedActionCommands = new Set([
   "window.toggleFullscreen",
   "window.toggleAlwaysOnTop",
   "app.openSettings",
+]);
+const supportedActionIcons = new Set([
+  "folder",
+  "folderAdd",
+  "play",
+  "pause",
+  "stop",
+  "restart",
+  "list",
+  "tracks",
+  "settings",
+  "fullscreen",
+  "pin",
+  "plugin",
+  "camera",
+  "record",
+  "stream",
+  "tv",
+  "info",
 ]);
 
 export async function discoverPluginDirectories() {
@@ -113,7 +133,8 @@ export function validateManifest(manifest, fallbackId) {
   validateArray(contributes.actions, (action) => validateAction(manifest.id, action));
   validateArray(contributes.themes, (theme) => validateTheme(manifest.id, theme));
   validateArray(contributes.capabilities, (capability) => validateCapability(manifest.id, capability));
-  validateArray(contributes.views, (view) => validateView(manifest.id, view));
+  const settingsById = new Map((contributes.settings ?? []).map((setting) => [setting.id, setting]));
+  validateArray(contributes.views, (view) => validateView(manifest.id, view, settingsById));
 }
 
 async function validatePackagePaths(pluginDir) {
@@ -153,6 +174,9 @@ function validateAction(pluginId, action) {
   if (!isSupportedActionCommand(action.command)) {
     throw new Error(`${pluginId}: unsupported action command ${action.command}`);
   }
+  if (action.icon !== undefined && !supportedActionIcons.has(action.icon)) {
+    throw new Error(`${pluginId}: unsupported action icon ${action.icon}`);
+  }
   if (action.args !== undefined && !isRecord(action.args)) {
     throw new Error(`${pluginId}: action ${action.id} args must be an object`);
   }
@@ -161,13 +185,31 @@ function validateAction(pluginId, action) {
   }
 }
 
-function validateView(pluginId, view) {
+function validateView(pluginId, view, settingsById) {
   validateRequiredStrings(pluginId, "view", view, ["id", "title", "entry"]);
   if (!/^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/.test(view.id)) {
     throw new Error(`${pluginId}: view ${view.id} has an invalid id`);
   }
   if (!isSafeRelativePath(view.entry)) {
     throw new Error(`${pluginId}: view ${view.id} entry must be a safe relative path`);
+  }
+  if (view.presentation !== undefined && !supportedViewPresentations.has(view.presentation)) {
+    throw new Error(`${pluginId}: view ${view.id} has an unsupported presentation ${view.presentation}`);
+  }
+  if (view.frameOpacitySetting !== undefined) {
+    if (!isNonEmptyString(view.frameOpacitySetting)) {
+      throw new Error(`${pluginId}: view ${view.id} frameOpacitySetting must be a non-empty string`);
+    }
+    if ((view.presentation ?? "overlay") !== "sidePanel") {
+      throw new Error(`${pluginId}: view ${view.id} frameOpacitySetting requires sidePanel presentation`);
+    }
+    const setting = settingsById.get(view.frameOpacitySetting);
+    if (!setting) {
+      throw new Error(`${pluginId}: view ${view.id} frameOpacitySetting references unknown setting ${view.frameOpacitySetting}`);
+    }
+    if (setting.kind !== "number") {
+      throw new Error(`${pluginId}: view ${view.id} frameOpacitySetting must reference a number setting`);
+    }
   }
   validateLocalizedMap(pluginId, view.id, "titleI18n", view.titleI18n);
   validateLocalizedMap(pluginId, view.id, "descriptionI18n", view.descriptionI18n);
