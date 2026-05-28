@@ -153,7 +153,12 @@ test("SDK documents theme-aware plugin UI component classes", () => {
   assert.match(sdk, /"op-button"/, "SDK should include the standard button class");
   assert.match(sdk, /"op-input"/, "SDK should include the standard input class");
   assert.match(sdk, /"op-list-item"/, "SDK should include the standard list item class");
+  assert.match(sdk, /"op-toolbar"/, "SDK should include the standard toolbar class");
+  assert.match(sdk, /"op-field"/, "SDK should include the standard field class");
+  assert.match(sdk, /"op-tab"/, "SDK should include the standard tab class");
+  assert.match(sdk, /"op-empty"/, "SDK should include the standard empty-state class");
   assert.match(readme, /\.op-button[\s\S]*--op-accent/, "SDK README should document theme-aware standard plugin controls");
+  assert.match(readme, /\.op-toolbar[\s\S]*\.op-field[\s\S]*\.op-tabs[\s\S]*\.op-empty/, "SDK README should document reusable plugin UI layout and state classes");
 });
 
 test("SDK exposes plugin storage schema metadata for upgrade-aware plugins", () => {

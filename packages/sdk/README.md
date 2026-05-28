@@ -136,6 +136,12 @@ consume host theme tokens such as `--op-accent`, `--op-control`, `--op-text`,
 and `--op-line`, so theme plugins and user accent overrides carry into plugin
 UI without every plugin recreating button and form CSS.
 
+Use `.op-toolbar` and `.op-spacer` for action rows, `.op-field`, `.op-label`,
+and `.op-help` for settings-like controls, `.op-tabs` with `.op-tab` for compact
+mode switches, and `.op-progress` plus `.op-empty` for task status and empty
+result states. These classes are injected by the host with the same theme
+tokens, so reusable plugin UI stays visually aligned with theme plugins.
+
 Plugins that persist state should declare `contributes.storage`. The host
 initializes missing `defaults` on install, preserves existing user/plugin values
 on upgrade, removes the plugin-private storage on uninstall, and exposes
