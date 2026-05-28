@@ -83,7 +83,9 @@ openplayer.commands.register("plugin.example", async () => {
 - `openplayer.storage` - plugin-private redb-backed JSON KV storage with
   manifest-declared defaults and schema metadata for plugin-owned migrations.
 - `openplayer.network` - host-mediated HTTP(S) requests gated by
-  `network.request`.
+  `network.request`. Use `requestJson` for AI provider, translation, OCR, and
+  metadata APIs that accept or return JSON; it still uses the same host-mediated
+  `network.request` permission and validation path.
 - `openplayer.filesystem` - user-mediated file/directory picking and reveal/open
   helpers gated by filesystem permissions.
 - `openplayer.ui` - host-rendered toasts, settings navigation, built-in panel

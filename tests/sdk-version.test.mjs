@@ -233,7 +233,12 @@ test("SDK exposes managed artifact uploads for network requests", () => {
 
   assert.match(sdk, /interface NetworkRequestBodyFile/, "SDK should type host-managed network body files");
   assert.match(sdk, /bodyFile\?: NetworkRequestBodyFile/, "network.request should accept bodyFile");
+  assert.match(sdk, /"network\.json"/, "SDK should type the JSON network helper capability");
+  assert.match(sdk, /interface NetworkJsonRequestArgs/, "SDK should type JSON network request args");
+  assert.match(sdk, /interface NetworkJsonResponse/, "SDK should type JSON network responses");
+  assert.match(sdk, /requestJson<T extends JsonValue = JsonValue>\(args: NetworkJsonRequestArgs\): Promise<NetworkJsonResponse<T>>/, "SDK should expose openplayer.network.requestJson");
   assert.match(readme, /bodyFile[\s\S]*audio\.extractClip/, "SDK README should document artifact upload from extracted audio clips");
+  assert.match(readme, /requestJson[\s\S]*AI provider/, "SDK README should document requestJson for JSON provider APIs");
 });
 
 test("SDK validation and docs expose the tv action icon", () => {

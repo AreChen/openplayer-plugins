@@ -61,6 +61,14 @@ export interface NetworkResponse {
   bodyBase64?: string;
 }
 
+export interface NetworkJsonRequestArgs extends Omit<NetworkRequestArgs, "body" | "responseType"> {
+  body?: JsonValue;
+}
+
+export interface NetworkJsonResponse<T extends JsonValue = JsonValue> extends NetworkResponse {
+  json: T | null;
+}
+
 export type GeneratedSubtitleFormat = "srt" | "vtt" | "ass" | "ssa" | "sub";
 
 export interface GeneratedSubtitleInput {
@@ -262,6 +270,7 @@ export type HostCapability =
   | "mpv.osd"
   | "mpv.scriptMessage"
   | "network.request"
+  | "network.json"
   | "filesystem.pick"
   | "filesystem.reveal"
   | "subtitle.external"
@@ -613,6 +622,7 @@ export interface OpenPlayerPluginApi {
   };
   network: {
     request(args: NetworkRequestArgs): Promise<NetworkResponse>;
+    requestJson<T extends JsonValue = JsonValue>(args: NetworkJsonRequestArgs): Promise<NetworkJsonResponse<T>>;
   };
   ui: {
     toast(message: string, options?: { icon?: "info" | "camera" | "record" }): Promise<null>;
