@@ -196,6 +196,27 @@ export interface MediaSegment {
   };
 }
 
+export interface MediaSegmentTimelineInput {
+  start?: number;
+  end?: number;
+  duration?: number;
+  overlap?: number;
+  maxSegments?: number;
+}
+
+export interface MediaSegmentTimeline {
+  media: MediaItem;
+  position: number;
+  mediaDuration: number;
+  start: number;
+  end: number;
+  duration: number;
+  segmentDuration: number;
+  overlap: number;
+  truncated: boolean;
+  segments: MediaSegment[];
+}
+
 export interface HostInfo {
   name: "OpenPlayer";
   version: string;
@@ -557,6 +578,7 @@ export interface OpenPlayerPluginApi {
     openStreamDialog(): Promise<null>;
     current(): Promise<{ media: MediaItem | null; queue: MediaItem[]; currentIndex: number | null }>;
     currentSegment(args?: MediaSegmentInput): Promise<MediaSegment>;
+    segmentTimeline(args?: MediaSegmentTimelineInput): Promise<MediaSegmentTimeline>;
     snapshot(): Promise<MpvSnapshot | null>;
   };
   player: {

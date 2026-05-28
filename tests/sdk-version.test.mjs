@@ -193,8 +193,12 @@ test("SDK exposes generic current media segment primitives", () => {
   assert.match(sdk, /"media\.segments"/, "SDK should type the media.segments host capability");
   assert.match(sdk, /interface MediaSegmentInput/, "SDK should type current media segment input");
   assert.match(sdk, /interface MediaSegment/, "SDK should type normalized current media segments");
+  assert.match(sdk, /interface MediaSegmentTimelineInput/, "SDK should type media timeline segmentation input");
+  assert.match(sdk, /interface MediaSegmentTimeline/, "SDK should type media timeline segmentation output");
   assert.match(sdk, /currentSegment\(args\?: MediaSegmentInput\): Promise<MediaSegment>/, "SDK should expose openplayer.media.currentSegment");
+  assert.match(sdk, /segmentTimeline\(args\?: MediaSegmentTimelineInput\): Promise<MediaSegmentTimeline>/, "SDK should expose openplayer.media.segmentTimeline");
   assert.match(readme, /media\.currentSegment[\s\S]*audio\.extractClip/, "SDK README should document current media segments as an audio extraction helper");
+  assert.match(readme, /segmentTimeline[\s\S]*batch transcription/, "SDK README should document segment timelines for batch transcription");
 });
 
 test("SDK does not expose provider-specific AI permissions", () => {

@@ -54,6 +54,8 @@ openplayer.commands.register("plugin.example", async () => {
   compose `openplayer.media.currentSegment`, `openplayer.audio.extractClip`,
   `openplayer.network.request`, and `openplayer.subtitle.loadGenerated`
   without provider-specific core code.
+  Use `openplayer.media.segmentTimeline` to split the current media into
+  bounded, optionally overlapping chunks for batch transcription or analysis.
   For larger clips, use `network.request` `bodyFile` with the artifact path
   returned by `openplayer.audio.extractClip` instead of using `includeBase64`.
 - `openplayer.capture` - screenshots, lightweight mpv recording, and managed
