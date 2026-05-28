@@ -443,6 +443,11 @@ export interface PluginStorageInfo {
   keys: string[];
 }
 
+export interface PluginStorageUpdate {
+  set?: Record<string, JsonValue>;
+  remove?: string[];
+}
+
 export interface PluginStorageContribution {
   version: number;
   defaults?: Record<string, JsonValue>;
@@ -574,6 +579,7 @@ export interface OpenPlayerPluginApi {
     list<T extends JsonValue = JsonValue>(): Promise<Record<string, T>>;
     info(): Promise<PluginStorageInfo>;
     markMigrated(schemaVersion?: number): Promise<PluginStorageInfo>;
+    update(patch: PluginStorageUpdate): Promise<PluginStorageInfo>;
     set(key: string, value: JsonValue): Promise<null>;
     remove(key: string): Promise<boolean>;
   };

@@ -162,11 +162,14 @@ test("SDK exposes plugin storage schema metadata for upgrade-aware plugins", () 
   const validator = readFileSync(resolve("scripts/validate-manifest.mjs"), "utf8");
 
   assert.match(sdk, /interface PluginStorageInfo/, "SDK should type plugin storage schema metadata");
+  assert.match(sdk, /interface PluginStorageUpdate/, "SDK should type atomic storage batch updates");
   assert.match(sdk, /info\(\): Promise<PluginStorageInfo>/, "SDK should expose openplayer.storage.info");
   assert.match(sdk, /markMigrated\(schemaVersion\?: number\): Promise<PluginStorageInfo>/, "SDK should expose storage migration acknowledgement");
+  assert.match(sdk, /update\(patch: PluginStorageUpdate\): Promise<PluginStorageInfo>/, "SDK should expose atomic storage batch updates");
   assert.match(sdk, /interface PluginStorageContribution/, "SDK should type manifest storage contributions");
   assert.match(validator, /validateStorageContribution/, "official manifest validation should validate contributes.storage");
   assert.match(readme, /contributes\.storage[\s\S]*defaults[\s\S]*upgrade[\s\S]*storage\.info/, "SDK README should document storage defaults and upgrade-aware migrations");
+  assert.match(readme, /storage\.update[\s\S]*set[\s\S]*remove/, "SDK README should document atomic storage batch updates");
 });
 
 test("SDK exposes generic current media segment primitives", () => {

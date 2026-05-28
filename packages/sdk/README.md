@@ -161,10 +161,21 @@ plugin-owned migration:
 const info = await openplayer.storage.info();
 if (info.schemaVersion < info.manifestVersion) {
   const queue = (await openplayer.storage.get("transcript.queue")) ?? [];
-  await openplayer.storage.set("transcript.queue", queue);
+  await openplayer.storage.update({
+    set: {
+      "transcript.queue": queue,
+      "transcript.lastMigration": Date.now(),
+    },
+    remove: ["transcript.legacyQueue"],
+  });
   await openplayer.storage.markMigrated();
 }
 ```
+
+Use `openplayer.storage.update({ set, remove })` for migrations, cache index
+refreshes, transcription queues, and other plugin-private state changes that
+should land as one redb transaction. The host validates all keys and values
+before writing, so an invalid entry leaves the existing storage untouched.
 
 There is no current provider-specific AI permission. Transcription,
 translation, subtitle cleanup, OCR subtitle extraction, and media-understanding
