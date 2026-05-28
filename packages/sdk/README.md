@@ -59,8 +59,9 @@ openplayer.commands.register("plugin.example", async () => {
   structured `SubtitleCue[]` to `openplayer.subtitle.loadGeneratedCues`, or
   generated SRT/VTT/ASS text to `openplayer.subtitle.loadGenerated`.
   Plugin-owned generated tracks can be inspected with `listGenerated`, updated
-  with `replaceGenerated`, and unloaded with `removeGenerated`; the host only
-  allows a plugin to manage subtitle files from its own managed directory.
+  with `replaceGenerated`, incrementally extended with `appendGeneratedCues`,
+  and unloaded with `removeGenerated`; the host only allows a plugin to manage
+  subtitle files from its own managed directory.
 - `openplayer.capture` - screenshots and lightweight mpv recording.
 - `openplayer.mpv` - permissioned mpv core controls for safe property writes,
   allowlisted commands, AB loop helpers, OSD text, script messages, and
@@ -144,3 +145,9 @@ await openplayer.subtitle.loadGeneratedCues({
   select: true,
 });
 ```
+
+For real-time transcription, create the track once with `loadGeneratedCues`,
+then call `appendGeneratedCues(trackId, { cues })` as new segments arrive. The
+host appends to the same plugin-owned subtitle file and reloads the mpv subtitle
+track, so the plugin does not need to rebuild the full transcript on every
+chunk.

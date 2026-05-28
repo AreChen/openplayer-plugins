@@ -85,6 +85,11 @@ export interface GeneratedSubtitleCuesInput {
   select?: boolean;
 }
 
+export interface AppendGeneratedSubtitleCuesInput {
+  cues: SubtitleCue[];
+  select?: boolean;
+}
+
 export interface GeneratedSubtitleResult {
   path: string;
   snapshot: MpvSnapshot;
@@ -538,6 +543,7 @@ export interface OpenPlayerPluginApi {
     removeGenerated(trackId: number): Promise<MpvSnapshot>;
     replaceGenerated(trackId: number, args: GeneratedSubtitleInput): Promise<GeneratedSubtitleResult>;
     replaceGeneratedCues(trackId: number, args: GeneratedSubtitleCuesInput): Promise<GeneratedSubtitleResult>;
+    appendGeneratedCues(trackId: number, args: AppendGeneratedSubtitleCuesInput): Promise<GeneratedSubtitleResult>;
     setDelay(delay: number): Promise<{ subtitleDelay: number }>;
     selectTrack(trackId: number | null): Promise<MpvSnapshot>;
   };
