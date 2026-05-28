@@ -104,6 +104,15 @@ export interface GeneratedSubtitleTrack {
   path: string;
 }
 
+export interface CurrentSubtitleCue {
+  trackId: number;
+  title: string | null;
+  language: string | null;
+  start: number | null;
+  end: number | null;
+  text: string;
+}
+
 export type AudioClipChannels = "mono" | "stereo";
 export type AudioClipSampleRate = 16000 | 24000 | 48000;
 
@@ -238,6 +247,7 @@ export type HostCapability =
   | "filesystem.pick"
   | "filesystem.reveal"
   | "subtitle.external"
+  | "subtitle.read"
   | "subtitle.generated"
   | "subtitle.cues"
   | "ui.toast"
@@ -259,6 +269,7 @@ export type PluginPermission =
   | "filesystem.reveal"
   | "network.request"
   | "audio.extract"
+  | "subtitle.read"
   | "subtitle.write";
 
 export interface HostCapabilities {
@@ -570,6 +581,7 @@ export interface OpenPlayerPluginApi {
   };
   subtitle: {
     pickExternal(): Promise<MpvSnapshot | null>;
+    currentCue(): Promise<CurrentSubtitleCue | null>;
     loadGenerated(args: GeneratedSubtitleInput): Promise<GeneratedSubtitleResult>;
     loadGeneratedCues(args: GeneratedSubtitleCuesInput): Promise<GeneratedSubtitleResult>;
     listGenerated(): Promise<GeneratedSubtitleTrack[]>;

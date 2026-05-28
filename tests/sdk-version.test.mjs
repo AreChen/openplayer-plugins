@@ -108,6 +108,18 @@ test("SDK exposes generic generated subtitle composition primitives", () => {
   assert.match(readme, /listGenerated[\s\S]*replaceGenerated[\s\S]*removeGenerated/, "SDK README should document generated subtitle lifecycle management");
 });
 
+test("SDK exposes generic current subtitle read primitives", () => {
+  const sdk = readFileSync(resolve("packages/sdk/index.d.ts"), "utf8");
+  const validator = readFileSync(resolve("scripts/validate-manifest.mjs"), "utf8");
+  const readme = readFileSync(resolve("packages/sdk/README.md"), "utf8");
+
+  assert.match(sdk, /"subtitle\.read"/, "SDK should type the subtitle.read permission");
+  assert.match(sdk, /interface CurrentSubtitleCue/, "SDK should type current subtitle cue snapshots");
+  assert.match(sdk, /currentCue\(\): Promise<CurrentSubtitleCue \| null>/, "SDK should expose openplayer.subtitle.currentCue");
+  assert.match(validator, /"subtitle\.read"/, "manifest validation should allow subtitle.read as a resource permission");
+  assert.match(readme, /subtitle\.currentCue[\s\S]*network\.request[\s\S]*subtitle\.loadGeneratedCues/, "SDK README should document translation as subtitle read, network, and generated cue composition");
+});
+
 test("SDK exposes generic audio clip extraction primitives", () => {
   const sdk = readFileSync(resolve("packages/sdk/index.d.ts"), "utf8");
   const validator = readFileSync(resolve("scripts/validate-manifest.mjs"), "utf8");

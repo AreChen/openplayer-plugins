@@ -38,6 +38,7 @@ const supportedPermissions = new Set([
   "filesystem.reveal",
   "network.request",
   "audio.extract",
+  "subtitle.read",
   "subtitle.write",
 ]);
 const supportedActionCommands = new Set([

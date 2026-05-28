@@ -58,11 +58,12 @@ openplayer.commands.register("plugin.example", async () => {
   filesystem upload access.
 - `openplayer.playlist` - playlist state, clear, play-by-index, and
   user-mediated media picking.
-- `openplayer.subtitle` - external subtitle picking, generated subtitle
-  loading, delay, and subtitle track selection. A transcription or translation
-  plugin can call `openplayer.network.request` for its provider and then pass a
-  structured `SubtitleCue[]` to `openplayer.subtitle.loadGeneratedCues`, or
-  generated SRT/VTT/ASS text to `openplayer.subtitle.loadGenerated`.
+- `openplayer.subtitle` - external subtitle picking, current cue reading,
+  generated subtitle loading, delay, and subtitle track selection. A
+  transcription or translation plugin can call `openplayer.network.request` for
+  its provider and then pass a structured `SubtitleCue[]` to
+  `openplayer.subtitle.loadGeneratedCues`, or generated SRT/VTT/ASS text to
+  `openplayer.subtitle.loadGenerated`.
   Plugin-owned generated tracks can be inspected with `listGenerated`, updated
   with `replaceGenerated`, incrementally extended with `appendGeneratedCues`,
   and unloaded with `removeGenerated`; the host only allows a plugin to manage
@@ -138,8 +139,30 @@ There is no current provider-specific AI permission. Transcription,
 translation, subtitle cleanup, OCR subtitle extraction, and media-understanding
 plugins should compose `openplayer.media.currentSegment`,
 `openplayer.audio.extractClip`, `openplayer.capture.frame`,
-`openplayer.network.request`, `openplayer.subtitle.loadGeneratedCues`, player
-state, and plugin storage instead of asking for provider-specific core support.
+`openplayer.subtitle.currentCue`, `openplayer.network.request`,
+`openplayer.subtitle.loadGeneratedCues`, player state, and plugin storage
+instead of asking for provider-specific core support.
+
+For current-subtitle translation, read only the cue currently selected and
+displayed by mpv, send that text through `network.request`, then write a
+generated cue track:
+
+```ts
+const cue = await openplayer.subtitle.currentCue();
+if (cue && cue.start !== null && cue.end !== null) {
+  const response = await openplayer.network.request({
+    url: "https://api.example.test/translate",
+    method: "POST",
+    body: JSON.stringify({ text: cue.text, language: "zh-CN" }),
+  });
+  await openplayer.subtitle.loadGeneratedCues({
+    name: "Translated subtitles",
+    format: "vtt",
+    cues: [{ start: cue.start, end: cue.end, text: response.text }],
+    select: true,
+  });
+}
+```
 
 Use managed artifacts when sending media bytes to a provider. The host only
 accepts `bodyFile` paths returned by artifact APIs such as
