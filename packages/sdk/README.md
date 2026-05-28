@@ -64,10 +64,10 @@ openplayer.commands.register("plugin.example", async () => {
   its provider and then pass a structured `SubtitleCue[]` to
   `openplayer.subtitle.loadGeneratedCues`, or generated SRT/VTT/ASS text to
   `openplayer.subtitle.loadGenerated`.
-  Plugin-owned generated tracks can be inspected with `listGenerated`, updated
-  with `replaceGenerated`, incrementally extended with `appendGeneratedCues`,
-  and unloaded with `removeGenerated`; the host only allows a plugin to manage
-  subtitle files from its own managed directory.
+  Plugin-owned generated tracks can be inspected with `listGenerated`, read back
+  with `readGenerated`, updated with `replaceGenerated`, incrementally extended
+  with `appendGeneratedCues`, and unloaded with `removeGenerated`; the host only
+  allows a plugin to manage subtitle files from its own managed directory.
 - `openplayer.mpv` - permissioned mpv core controls for safe property writes,
   allowlisted commands, AB loop helpers, OSD text, script messages, and
   plugin-scoped video/audio filters. Declare `mpv.core`, `mpv.osd`,
@@ -233,3 +233,19 @@ then call `appendGeneratedCues(trackId, { cues })` as new segments arrive. The
 host appends to the same plugin-owned subtitle file and reloads the mpv subtitle
 track, so the plugin does not need to rebuild the full transcript on every
 chunk.
+
+For review or translation passes, read back the plugin-owned generated track
+without storing a duplicate subtitle copy:
+
+```ts
+const tracks = await openplayer.subtitle.listGenerated();
+const transcript = tracks.find((track) => track.selected);
+if (transcript) {
+  const current = await openplayer.subtitle.readGenerated(transcript.id);
+  await openplayer.subtitle.replaceGeneratedCues(transcript.id, {
+    name: "Edited Transcript",
+    format: "vtt",
+    cues: (current.cues ?? []).map((cue) => ({ ...cue, text: cue.text.trim() })),
+  });
+}
+```

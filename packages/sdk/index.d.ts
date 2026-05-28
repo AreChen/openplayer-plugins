@@ -104,6 +104,13 @@ export interface GeneratedSubtitleTrack {
   path: string;
 }
 
+export interface GeneratedSubtitleReadResult {
+  track: GeneratedSubtitleTrack;
+  format: GeneratedSubtitleFormat;
+  content: string;
+  cues: SubtitleCue[] | null;
+}
+
 export interface CurrentSubtitleCue {
   trackId: number;
   title: string | null;
@@ -599,6 +606,7 @@ export interface OpenPlayerPluginApi {
     loadGenerated(args: GeneratedSubtitleInput): Promise<GeneratedSubtitleResult>;
     loadGeneratedCues(args: GeneratedSubtitleCuesInput): Promise<GeneratedSubtitleResult>;
     listGenerated(): Promise<GeneratedSubtitleTrack[]>;
+    readGenerated(trackId: number): Promise<GeneratedSubtitleReadResult>;
     removeGenerated(trackId: number): Promise<MpvSnapshot>;
     replaceGenerated(trackId: number, args: GeneratedSubtitleInput): Promise<GeneratedSubtitleResult>;
     replaceGeneratedCues(trackId: number, args: GeneratedSubtitleCuesInput): Promise<GeneratedSubtitleResult>;
