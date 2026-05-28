@@ -24,6 +24,10 @@ openplayer.commands.register("plugin.example", async () => {
   run on older OpenPlayer builds.
 - `openplayer.plugin` - plugin-owned metadata helpers, including a typed
   `getSettings()` snapshot for values declared in `contributes.settings`.
+- `openplayer.tasks` - host-managed task lifecycle state for long-running
+  transcription, translation, analysis, and batch operations. Plugins can start
+  tasks, update progress, complete or fail them, react to `cancel` requests, and
+  call `markCancelled` after cooperative cancellation.
 - `openplayer.events` - typed runtime event subscription for plugins that only
   want specific playback, media, track, theme, window, or custom view events.
 - `openplayer.player` - playback controls such as play, pause, seek, volume,
@@ -38,12 +42,24 @@ openplayer.commands.register("plugin.example", async () => {
   view and use `openplayer.network.request` for WHEP HTTP signaling.
   `WallTile.playback` lets wall plugins opt into RTSP latency modes and choose
   TCP or UDP transport with a bounded target buffer.
-- `openplayer.media` - media opening hooks, current media state, snapshots, and
-  network stream entry points.
+- `openplayer.media` - media opening hooks, current media state, normalized
+  current playback segments, snapshots, and network stream entry points.
+- `openplayer.audio` - short managed WAV clip extraction for transcription,
+  analysis, and other media-understanding plugins. AI transcription plugins can
+  compose `openplayer.media.currentSegment`, `openplayer.audio.extractClip`,
+  `openplayer.network.request`, and `openplayer.subtitle.loadGenerated`
+  without provider-specific core code.
+  For larger clips, use `network.request` `bodyFile` with the artifact path
+  returned by `openplayer.audio.extractClip` instead of using `includeBase64`.
 - `openplayer.playlist` - playlist state, clear, play-by-index, and
   user-mediated media picking.
-- `openplayer.subtitle` - external subtitle picking, delay, and subtitle track
-  selection.
+- `openplayer.subtitle` - external subtitle picking, generated subtitle
+  loading, delay, and subtitle track selection. A transcription or translation
+  plugin can call `openplayer.network.request` for its provider and then pass
+  generated SRT/VTT/ASS text to `openplayer.subtitle.loadGenerated`.
+  Plugin-owned generated tracks can be inspected with `listGenerated`, updated
+  with `replaceGenerated`, and unloaded with `removeGenerated`; the host only
+  allows a plugin to manage subtitle files from its own managed directory.
 - `openplayer.capture` - screenshots and lightweight mpv recording.
 - `openplayer.mpv` - permissioned mpv core controls for safe property writes,
   allowlisted commands, AB loop helpers, OSD text, script messages, and
@@ -103,3 +119,10 @@ if (openplayer.capabilities.hasPermission("mpv.osd")) {
 Custom `sidePanel` views can reference a bounded `number` setting with
 `frameOpacitySetting` so users tune how strongly the panel blends over the video
 surface.
+
+There is no current provider-specific AI permission. Transcription,
+translation, subtitle cleanup, OCR subtitle extraction, and media-understanding
+plugins should compose `openplayer.media.currentSegment`,
+`openplayer.audio.extractClip`, `openplayer.network.request`,
+`openplayer.subtitle.loadGenerated`, player state, and plugin storage instead
+of asking for provider-specific core support.

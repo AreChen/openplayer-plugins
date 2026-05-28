@@ -20,6 +20,14 @@ const supportedPlacements = new Set([
 ]);
 const supportedSettingKinds = new Set(["text", "number", "boolean", "select", "color", "directory"]);
 const supportedViewPresentations = new Set(["overlay", "sidePanel"]);
+const supportedCapabilityKinds = new Set([
+  "subtitleStyle",
+  "capture",
+  "streamSource",
+  "audioTool",
+  "subtitleTool",
+  "mpvControl",
+]);
 const supportedPermissions = new Set([
   "mpv.subtitleStyle",
   "mpv.loadOptions",
@@ -29,8 +37,8 @@ const supportedPermissions = new Set([
   "filesystem.pick",
   "filesystem.reveal",
   "network.request",
-  "ai.transcribe",
-  "ai.translate",
+  "audio.extract",
+  "subtitle.write",
 ]);
 const supportedActionCommands = new Set([
   "player.openMedia",
@@ -217,6 +225,9 @@ function validateView(pluginId, view, settingsById) {
 
 function validateCapability(pluginId, capability) {
   validateRequiredStrings(pluginId, "capability", capability, ["id", "name", "kind"]);
+  if (!supportedCapabilityKinds.has(capability.kind)) {
+    throw new Error(`${pluginId}: unsupported capability kind ${capability.kind}`);
+  }
   if (capability.permissions === undefined) {
     return;
   }

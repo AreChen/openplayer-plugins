@@ -42,8 +42,14 @@ export interface NetworkRequestArgs {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS";
   headers?: Record<string, string>;
   body?: string;
+  bodyFile?: NetworkRequestBodyFile;
   timeoutMs?: number;
   responseType?: "text" | "base64";
+}
+
+export interface NetworkRequestBodyFile {
+  path: string;
+  contentType?: string;
 }
 
 export interface NetworkResponse {
@@ -55,9 +61,107 @@ export interface NetworkResponse {
   bodyBase64?: string;
 }
 
+export type GeneratedSubtitleFormat = "srt" | "vtt" | "ass" | "ssa" | "sub";
+
+export interface GeneratedSubtitleInput {
+  name?: string;
+  format: GeneratedSubtitleFormat;
+  content: string;
+  select?: boolean;
+}
+
+export interface GeneratedSubtitleResult {
+  path: string;
+  snapshot: MpvSnapshot;
+}
+
+export interface GeneratedSubtitleTrack {
+  id: number;
+  title: string | null;
+  language: string | null;
+  codec: string | null;
+  selected: boolean;
+  path: string;
+}
+
+export type AudioClipChannels = "mono" | "stereo";
+export type AudioClipSampleRate = 16000 | 24000 | 48000;
+
+export interface AudioClipExtractInput {
+  start?: number;
+  duration?: number;
+  sampleRate?: AudioClipSampleRate;
+  channels?: AudioClipChannels;
+  includeBase64?: boolean;
+}
+
+export interface AudioClipArtifact {
+  path: string;
+  format: "wav";
+  mimeType: "audio/wav";
+  start: number;
+  duration: number;
+  sampleRate: AudioClipSampleRate;
+  channels: AudioClipChannels;
+  sizeBytes: number;
+  bodyBase64?: string;
+}
+
+export interface MediaSegmentInput {
+  start?: number;
+  before?: number;
+  duration?: number;
+}
+
+export interface MediaSegment {
+  media: MediaItem;
+  position: number;
+  mediaDuration: number;
+  start: number;
+  end: number;
+  duration: number;
+  clip: {
+    start: number;
+    duration: number;
+  };
+}
+
 export interface HostInfo {
   name: "OpenPlayer";
   version: string;
+}
+
+export type PluginTaskStatus = "running" | "cancelRequested" | "completed" | "failed" | "cancelled";
+
+export interface PluginTaskStartInput {
+  title: string;
+  detail?: string | null;
+  progress?: number | null;
+  cancellable?: boolean;
+  metadata?: JsonValue;
+}
+
+export interface PluginTaskUpdateInput {
+  title?: string;
+  detail?: string | null;
+  progress?: number | null;
+  cancellable?: boolean;
+  metadata?: JsonValue;
+}
+
+export interface PluginTaskSnapshot {
+  id: string;
+  pluginId: string;
+  title: string;
+  detail: string | null;
+  status: PluginTaskStatus;
+  progress: number | null;
+  cancellable: boolean;
+  createdAtMs: number;
+  updatedAtMs: number;
+  metadata: JsonValue | null;
+  result: JsonValue | null;
+  error: string | null;
 }
 
 export interface ApiCompatibility {
@@ -75,6 +179,7 @@ export type HostCapability =
   | "plugin.logs"
   | "plugin.settings"
   | "plugin.storage"
+  | "plugin.tasks"
   | "plugin.views"
   | "player.playback"
   | "player.tracks"
@@ -82,6 +187,8 @@ export type HostCapability =
   | "playlist.read"
   | "playlist.write"
   | "media.openStream"
+  | "media.segments"
+  | "audio.extractClip"
   | "mpv.loadOptions"
   | "mpv.capture"
   | "mpv.wall"
@@ -95,6 +202,7 @@ export type HostCapability =
   | "filesystem.pick"
   | "filesystem.reveal"
   | "subtitle.external"
+  | "subtitle.generated"
   | "ui.toast"
   | "ui.panels"
   | "ui.permissionRisk"
@@ -113,8 +221,8 @@ export type PluginPermission =
   | "filesystem.pick"
   | "filesystem.reveal"
   | "network.request"
-  | "ai.transcribe"
-  | "ai.translate";
+  | "audio.extract"
+  | "subtitle.write";
 
 export interface HostCapabilities {
   list(): HostCapability[];
@@ -286,6 +394,15 @@ export interface OpenPlayerPluginApi {
   plugin: {
     getSettings<T extends PluginSettingsSnapshot = PluginSettingsSnapshot>(): Promise<T>;
   };
+  tasks: {
+    start(input: PluginTaskStartInput): Promise<PluginTaskSnapshot>;
+    update(taskId: string, patch: PluginTaskUpdateInput): Promise<PluginTaskSnapshot>;
+    complete(taskId: string, result?: JsonValue): Promise<PluginTaskSnapshot>;
+    fail(taskId: string, error: string): Promise<PluginTaskSnapshot>;
+    cancel(taskId: string): Promise<PluginTaskSnapshot>;
+    markCancelled(taskId: string): Promise<PluginTaskSnapshot>;
+    list(): Promise<PluginTaskSnapshot[]>;
+  };
   onReady(handler: () => void | Promise<void>): void;
   onEvent(handler: (event: string, payload: unknown) => void): void;
   events: {
@@ -314,6 +431,7 @@ export interface OpenPlayerPluginApi {
     openStream(url: string, options?: { name?: string; loadOptions?: Record<string, string> }): Promise<{ path: string }>;
     openStreamDialog(): Promise<null>;
     current(): Promise<{ media: MediaItem | null; queue: MediaItem[]; currentIndex: number | null }>;
+    currentSegment(args?: MediaSegmentInput): Promise<MediaSegment>;
     snapshot(): Promise<MpvSnapshot | null>;
   };
   player: {
@@ -344,6 +462,9 @@ export interface OpenPlayerPluginApi {
     stopRecording(args?: { openFolder?: boolean }): Promise<unknown>;
     toggleRecording(args?: { format?: "mkv" | "mp4" | "ts"; openFolder?: boolean }): Promise<unknown>;
     recordingState(): Promise<unknown>;
+  };
+  audio: {
+    extractClip(args?: AudioClipExtractInput): Promise<AudioClipArtifact>;
   };
   mpv: {
     getProperty<T extends MpvCorePropertyValue = MpvCorePropertyValue>(
@@ -395,6 +516,10 @@ export interface OpenPlayerPluginApi {
   };
   subtitle: {
     pickExternal(): Promise<MpvSnapshot | null>;
+    loadGenerated(args: GeneratedSubtitleInput): Promise<GeneratedSubtitleResult>;
+    listGenerated(): Promise<GeneratedSubtitleTrack[]>;
+    removeGenerated(trackId: number): Promise<MpvSnapshot>;
+    replaceGenerated(trackId: number, args: GeneratedSubtitleInput): Promise<GeneratedSubtitleResult>;
     setDelay(delay: number): Promise<{ subtitleDelay: number }>;
     selectTrack(trackId: number | null): Promise<MpvSnapshot>;
   };

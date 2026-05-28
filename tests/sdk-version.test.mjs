@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
+import { validateManifest } from "../scripts/validate-manifest.mjs";
 
 function readJson(path) {
   return JSON.parse(readFileSync(resolve(path), "utf8"));
@@ -64,6 +65,100 @@ test("SDK exposes API metadata and runtime event subscriptions", () => {
   assert.match(sdk, /PluginRuntimeEventName/, "SDK should type runtime event names");
   assert.match(sdk, /events:\s*\{[\s\S]*subscribe/, "SDK should expose openplayer.events.subscribe");
   assert.match(sdk, /events:\s*\{[\s\S]*unsubscribe/, "SDK should expose openplayer.events.unsubscribe");
+});
+
+test("SDK exposes host-managed plugin task lifecycle primitives", () => {
+  const sdk = readFileSync(resolve("packages/sdk/index.d.ts"), "utf8");
+  const readme = readFileSync(resolve("packages/sdk/README.md"), "utf8");
+
+  assert.match(sdk, /"plugin\.tasks"/, "SDK should type the plugin.tasks host capability");
+  assert.match(sdk, /type PluginTaskStatus/, "SDK should type plugin task statuses");
+  assert.match(sdk, /interface PluginTaskStartInput/, "SDK should type task start input");
+  assert.match(sdk, /interface PluginTaskSnapshot/, "SDK should type task snapshots");
+  assert.match(sdk, /tasks:\s*\{[\s\S]*start\(input: PluginTaskStartInput\)/, "SDK should expose openplayer.tasks.start");
+  assert.match(sdk, /tasks:\s*\{[\s\S]*update\(taskId: string, patch: PluginTaskUpdateInput\)/, "SDK should expose openplayer.tasks.update");
+  assert.match(sdk, /tasks:\s*\{[\s\S]*cancel\(taskId: string\)/, "SDK should expose openplayer.tasks.cancel");
+  assert.match(sdk, /markCancelled\(taskId: string\)/, "SDK should expose cancellation acknowledgement");
+  assert.match(readme, /openplayer\.tasks[\s\S]*transcription[\s\S]*cancel/, "SDK README should document tasks as a generic transcription-friendly lifecycle primitive");
+});
+
+test("SDK exposes generic generated subtitle composition primitives", () => {
+  const sdk = readFileSync(resolve("packages/sdk/index.d.ts"), "utf8");
+  const validator = readFileSync(resolve("scripts/validate-manifest.mjs"), "utf8");
+  const readme = readFileSync(resolve("packages/sdk/README.md"), "utf8");
+
+  assert.match(sdk, /"subtitle\.generated"/, "SDK should type the generated subtitle host capability");
+  assert.match(sdk, /"subtitle\.write"/, "SDK should type the subtitle.write permission");
+  assert.match(sdk, /loadGenerated\(args: GeneratedSubtitleInput\)/, "SDK should expose openplayer.subtitle.loadGenerated");
+  assert.match(sdk, /interface GeneratedSubtitleTrack/, "SDK should type plugin-owned generated subtitle tracks");
+  assert.match(sdk, /listGenerated\(\): Promise<GeneratedSubtitleTrack\[\]>/, "SDK should expose generated subtitle listing");
+  assert.match(sdk, /removeGenerated\(trackId: number\): Promise<MpvSnapshot>/, "SDK should expose generated subtitle removal");
+  assert.match(sdk, /replaceGenerated\(trackId: number, args: GeneratedSubtitleInput\)/, "SDK should expose generated subtitle replacement");
+  assert.match(validator, /"subtitle\.write"/, "manifest validation should allow subtitle.write as a resource permission");
+  assert.match(readme, /network\.request[\s\S]*subtitle\.loadGenerated/, "SDK README should document AI-like subtitle plugins as network plus subtitle composition");
+  assert.match(readme, /listGenerated[\s\S]*replaceGenerated[\s\S]*removeGenerated/, "SDK README should document generated subtitle lifecycle management");
+});
+
+test("SDK exposes generic audio clip extraction primitives", () => {
+  const sdk = readFileSync(resolve("packages/sdk/index.d.ts"), "utf8");
+  const validator = readFileSync(resolve("scripts/validate-manifest.mjs"), "utf8");
+  const readme = readFileSync(resolve("packages/sdk/README.md"), "utf8");
+
+  assert.match(sdk, /"audio\.extractClip"/, "SDK should type the audio clip extraction host capability");
+  assert.match(sdk, /"audio\.extract"/, "SDK should type the audio.extract permission");
+  assert.match(sdk, /extractClip\(args\?: AudioClipExtractInput\)/, "SDK should expose openplayer.audio.extractClip");
+  assert.match(validator, /"audio\.extract"/, "manifest validation should allow audio.extract as a resource permission");
+  assert.match(readme, /audio\.extractClip[\s\S]*network\.request[\s\S]*subtitle\.loadGenerated/, "SDK README should document AI transcription as audio, network, and subtitle composition");
+});
+
+test("SDK exposes generic current media segment primitives", () => {
+  const sdk = readFileSync(resolve("packages/sdk/index.d.ts"), "utf8");
+  const readme = readFileSync(resolve("packages/sdk/README.md"), "utf8");
+
+  assert.match(sdk, /"media\.segments"/, "SDK should type the media.segments host capability");
+  assert.match(sdk, /interface MediaSegmentInput/, "SDK should type current media segment input");
+  assert.match(sdk, /interface MediaSegment/, "SDK should type normalized current media segments");
+  assert.match(sdk, /currentSegment\(args\?: MediaSegmentInput\): Promise<MediaSegment>/, "SDK should expose openplayer.media.currentSegment");
+  assert.match(readme, /media\.currentSegment[\s\S]*audio\.extractClip/, "SDK README should document current media segments as an audio extraction helper");
+});
+
+test("SDK does not expose provider-specific AI permissions", () => {
+  const sdk = readFileSync(resolve("packages/sdk/index.d.ts"), "utf8");
+  const validator = readFileSync(resolve("scripts/validate-manifest.mjs"), "utf8");
+  const readme = readFileSync(resolve("packages/sdk/README.md"), "utf8");
+
+  assert.doesNotMatch(sdk, /"ai\.transcribe"|"ai\.translate"/, "SDK should not type AI-specific permissions without a real host AI API");
+  assert.doesNotMatch(validator, /"ai\.transcribe"|"ai\.translate"/, "manifest validation should reject reserved AI-specific permissions");
+  assert.doesNotMatch(readme, /`ai\.transcribe`|`ai\.translate`/, "SDK README should not tell plugin authors to request reserved AI permissions");
+});
+
+test("official manifest validation rejects provider-specific AI capability kinds", () => {
+  const manifest = {
+    id: "dev.example.ai-plugin",
+    name: "Example AI Plugin",
+    version: "1.5.1",
+    entry: "manifest",
+    contributes: {
+      capabilities: [
+        {
+          id: "ai-transcription",
+          name: "AI Transcription",
+          kind: "aiTranscription",
+        },
+      ],
+    },
+  };
+
+  assert.throws(() => validateManifest(manifest, manifest.id), /unsupported capability kind/);
+});
+
+test("SDK exposes managed artifact uploads for network requests", () => {
+  const sdk = readFileSync(resolve("packages/sdk/index.d.ts"), "utf8");
+  const readme = readFileSync(resolve("packages/sdk/README.md"), "utf8");
+
+  assert.match(sdk, /interface NetworkRequestBodyFile/, "SDK should type host-managed network body files");
+  assert.match(sdk, /bodyFile\?: NetworkRequestBodyFile/, "network.request should accept bodyFile");
+  assert.match(readme, /bodyFile[\s\S]*audio\.extractClip/, "SDK README should document artifact upload from extracted audio clips");
 });
 
 test("SDK validation and docs expose the tv action icon", () => {
