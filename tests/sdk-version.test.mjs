@@ -120,6 +120,17 @@ test("SDK exposes generic audio clip extraction primitives", () => {
   assert.match(readme, /audio\.extractClip[\s\S]*network\.request[\s\S]*subtitle\.loadGenerated/, "SDK README should document AI transcription as audio, network, and subtitle composition");
 });
 
+test("SDK exposes generic frame capture artifact primitives", () => {
+  const sdk = readFileSync(resolve("packages/sdk/index.d.ts"), "utf8");
+  const readme = readFileSync(resolve("packages/sdk/README.md"), "utf8");
+
+  assert.match(sdk, /"capture\.frame"/, "SDK should type the capture.frame host capability");
+  assert.match(sdk, /interface CaptureFrameInput/, "SDK should type frame capture input");
+  assert.match(sdk, /interface CaptureFrameArtifact/, "SDK should type managed frame capture artifacts");
+  assert.match(sdk, /frame\(args\?: CaptureFrameInput\): Promise<CaptureFrameArtifact>/, "SDK should expose openplayer.capture.frame");
+  assert.match(readme, /capture\.frame[\s\S]*network\.request[\s\S]*bodyFile/, "SDK README should document frame artifacts as network-uploadable inputs");
+});
+
 test("SDK exposes generic current media segment primitives", () => {
   const sdk = readFileSync(resolve("packages/sdk/index.d.ts"), "utf8");
   const readme = readFileSync(resolve("packages/sdk/README.md"), "utf8");

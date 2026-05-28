@@ -51,6 +51,11 @@ openplayer.commands.register("plugin.example", async () => {
   without provider-specific core code.
   For larger clips, use `network.request` `bodyFile` with the artifact path
   returned by `openplayer.audio.extractClip` instead of using `includeBase64`.
+- `openplayer.capture` - screenshots, lightweight mpv recording, and managed
+  current-frame image artifacts for OCR, visual search, scene tagging, or video
+  summary plugins. Frame artifacts returned by `openplayer.capture.frame` can
+  be passed to `network.request` as `bodyFile` without granting arbitrary
+  filesystem upload access.
 - `openplayer.playlist` - playlist state, clear, play-by-index, and
   user-mediated media picking.
 - `openplayer.subtitle` - external subtitle picking, generated subtitle
@@ -62,7 +67,6 @@ openplayer.commands.register("plugin.example", async () => {
   with `replaceGenerated`, incrementally extended with `appendGeneratedCues`,
   and unloaded with `removeGenerated`; the host only allows a plugin to manage
   subtitle files from its own managed directory.
-- `openplayer.capture` - screenshots and lightweight mpv recording.
 - `openplayer.mpv` - permissioned mpv core controls for safe property writes,
   allowlisted commands, AB loop helpers, OSD text, script messages, and
   plugin-scoped video/audio filters. Declare `mpv.core`, `mpv.osd`,
@@ -125,9 +129,25 @@ surface.
 There is no current provider-specific AI permission. Transcription,
 translation, subtitle cleanup, OCR subtitle extraction, and media-understanding
 plugins should compose `openplayer.media.currentSegment`,
-`openplayer.audio.extractClip`, `openplayer.network.request`,
-`openplayer.subtitle.loadGeneratedCues`, player state, and plugin storage
-instead of asking for provider-specific core support.
+`openplayer.audio.extractClip`, `openplayer.capture.frame`,
+`openplayer.network.request`, `openplayer.subtitle.loadGeneratedCues`, player
+state, and plugin storage instead of asking for provider-specific core support.
+
+Use managed artifacts when sending media bytes to a provider. The host only
+accepts `bodyFile` paths returned by artifact APIs such as
+`openplayer.audio.extractClip` and `openplayer.capture.frame`:
+
+```ts
+const frame = await openplayer.capture.frame({ format: "webp" });
+const response = await openplayer.network.request({
+  url: "https://api.example.test/vision",
+  method: "POST",
+  bodyFile: {
+    path: frame.path,
+    contentType: frame.mimeType,
+  },
+});
+```
 
 Use `SubtitleCue[]` when a provider returns timestamped segments:
 

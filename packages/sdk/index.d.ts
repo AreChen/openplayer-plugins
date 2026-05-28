@@ -127,6 +127,21 @@ export interface AudioClipArtifact {
   bodyBase64?: string;
 }
 
+export type CaptureImageFormat = "png" | "jpg" | "webp";
+
+export interface CaptureFrameInput {
+  format?: CaptureImageFormat;
+  includeBase64?: boolean;
+}
+
+export interface CaptureFrameArtifact {
+  path: string;
+  format: CaptureImageFormat;
+  mimeType: "image/png" | "image/jpeg" | "image/webp";
+  sizeBytes: number;
+  bodyBase64?: string;
+}
+
 export interface MediaSegmentInput {
   start?: number;
   before?: number;
@@ -209,6 +224,7 @@ export type HostCapability =
   | "media.openStream"
   | "media.segments"
   | "audio.extractClip"
+  | "capture.frame"
   | "mpv.loadOptions"
   | "mpv.capture"
   | "mpv.wall"
@@ -478,7 +494,8 @@ export interface OpenPlayerPluginApi {
     };
   };
   capture: {
-    screenshot(args?: { format?: "png" | "jpg" | "webp"; openFolder?: boolean }): Promise<unknown>;
+    screenshot(args?: { format?: CaptureImageFormat; openFolder?: boolean }): Promise<unknown>;
+    frame(args?: CaptureFrameInput): Promise<CaptureFrameArtifact>;
     startRecording(args?: { format?: "mkv" | "mp4" | "ts" }): Promise<unknown>;
     stopRecording(args?: { openFolder?: boolean }): Promise<unknown>;
     toggleRecording(args?: { format?: "mkv" | "mp4" | "ts"; openFolder?: boolean }): Promise<unknown>;
