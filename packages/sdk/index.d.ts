@@ -98,6 +98,27 @@ export interface AppendGeneratedSubtitleCuesInput {
   select?: boolean;
 }
 
+export type SubtitleDocumentWriteInput =
+  | {
+      name?: string;
+      format: GeneratedSubtitleFormat;
+      content: string;
+      cues?: never;
+      select?: boolean;
+    }
+  | {
+      name?: string;
+      format: GeneratedSubtitleCueFormat;
+      cues: SubtitleCue[];
+      content?: never;
+      select?: boolean;
+    };
+
+export interface SubtitleDocumentAppendInput {
+  cues: SubtitleCue[];
+  select?: boolean;
+}
+
 export interface GeneratedSubtitleResult {
   path: string;
   snapshot: MpvSnapshot;
@@ -118,6 +139,10 @@ export interface GeneratedSubtitleReadResult {
   content: string;
   cues: SubtitleCue[] | null;
 }
+
+export type SubtitleDocumentResult = GeneratedSubtitleResult;
+export type SubtitleDocumentTrack = GeneratedSubtitleTrack;
+export type SubtitleDocumentReadResult = GeneratedSubtitleReadResult;
 
 export interface CurrentSubtitleCue {
   trackId: number;
@@ -328,6 +353,7 @@ export type HostCapability =
   | "subtitle.external"
   | "subtitle.read"
   | "subtitle.style"
+  | "subtitle.documents"
   | "subtitle.generated"
   | "subtitle.cues"
   | "ui.toast"
@@ -707,6 +733,14 @@ export interface OpenPlayerPluginApi {
     pickExternal(): Promise<MpvSnapshot | null>;
     currentCue(): Promise<CurrentSubtitleCue | null>;
     setStyle(style: SubtitleStylePatch): Promise<MpvSnapshot>;
+    documents: {
+      create(args: SubtitleDocumentWriteInput): Promise<SubtitleDocumentResult>;
+      list(): Promise<SubtitleDocumentTrack[]>;
+      read(trackId: number): Promise<SubtitleDocumentReadResult>;
+      remove(trackId: number): Promise<MpvSnapshot>;
+      replace(trackId: number, args: SubtitleDocumentWriteInput): Promise<SubtitleDocumentResult>;
+      appendCues(trackId: number, args: SubtitleDocumentAppendInput): Promise<SubtitleDocumentResult>;
+    };
     loadGenerated(args: GeneratedSubtitleInput): Promise<GeneratedSubtitleResult>;
     loadGeneratedCues(args: GeneratedSubtitleCuesInput): Promise<GeneratedSubtitleResult>;
     listGenerated(): Promise<GeneratedSubtitleTrack[]>;

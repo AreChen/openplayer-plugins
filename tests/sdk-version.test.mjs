@@ -95,8 +95,15 @@ test("SDK exposes generic generated subtitle composition primitives", () => {
   assert.match(sdk, /"subtitle\.generated"/, "SDK should type the generated subtitle host capability");
   assert.match(sdk, /"subtitle\.cues"/, "SDK should type the structured subtitle cue host capability");
   assert.match(sdk, /"subtitle\.style"/, "SDK should type the high-level subtitle style host capability");
+  assert.match(sdk, /"subtitle\.documents"/, "SDK should type the unified subtitle document host capability");
   assert.match(sdk, /"subtitle\.write"/, "SDK should type the subtitle.write permission");
   assert.match(sdk, /interface SubtitleStylePatch/, "SDK should type high-level subtitle style patches");
+  assert.match(sdk, /type SubtitleDocumentWriteInput/, "SDK should type unified subtitle document writes");
+  assert.match(sdk, /interface SubtitleDocumentAppendInput/, "SDK should type unified subtitle document appends");
+  assert.match(sdk, /type SubtitleDocumentResult = GeneratedSubtitleResult/, "SDK should alias subtitle document results to generated subtitle results");
+  assert.match(sdk, /documents:\s*\{[\s\S]*create\(args: SubtitleDocumentWriteInput\): Promise<SubtitleDocumentResult>/, "SDK should expose subtitle document creation");
+  assert.match(sdk, /documents:\s*\{[\s\S]*appendCues\(trackId: number, args: SubtitleDocumentAppendInput\): Promise<SubtitleDocumentResult>/, "SDK should expose subtitle document cue append");
+  assert.match(sdk, /documents:\s*\{[\s\S]*remove\(trackId: number\): Promise<MpvSnapshot>/, "SDK should expose subtitle document removal");
   assert.match(sdk, /loadGenerated\(args: GeneratedSubtitleInput\)/, "SDK should expose openplayer.subtitle.loadGenerated");
   assert.match(sdk, /interface SubtitleCue/, "SDK should type structured subtitle cues");
   assert.match(sdk, /interface GeneratedSubtitleCuesInput/, "SDK should type generated subtitle cue input");
@@ -112,11 +119,12 @@ test("SDK exposes generic generated subtitle composition primitives", () => {
   assert.match(sdk, /appendGeneratedCues\(trackId: number, args: AppendGeneratedSubtitleCuesInput\)/, "SDK should expose structured cue subtitle append");
   assert.match(sdk, /setStyle\(style: SubtitleStylePatch\): Promise<MpvSnapshot>/, "SDK should expose openplayer.subtitle.setStyle");
   assert.match(validator, /"subtitle\.write"/, "manifest validation should allow subtitle.write as a resource permission");
-  assert.match(readme, /network\.request[\s\S]*subtitle\.loadGenerated/, "SDK README should document AI-like subtitle plugins as network plus subtitle composition");
+  assert.match(readme, /network\.request[\s\S]*subtitle\.documents\.create/, "SDK README should document AI-like subtitle plugins as network plus subtitle document composition");
   assert.match(readme, /subtitle\.setStyle[\s\S]*mpv\.subtitleStyle/, "SDK README should document subtitle style updates as part of the subtitle API");
-  assert.match(readme, /SubtitleCue\[\][\s\S]*loadGeneratedCues/, "SDK README should document structured cue subtitle generation");
-  assert.match(readme, /appendGeneratedCues[\s\S]*real-time transcription/, "SDK README should document incremental cue append for real-time transcription");
-  assert.match(readme, /listGenerated[\s\S]*readGenerated[\s\S]*replaceGenerated[\s\S]*removeGenerated/, "SDK README should document generated subtitle lifecycle management");
+  assert.match(readme, /openplayer\.subtitle\.documents[\s\S]*creation[\s\S]*readback[\s\S]*replacement[\s\S]*append[\s\S]*removal/, "SDK README should document unified subtitle document lifecycle management");
+  assert.match(readme, /SubtitleCue\[\][\s\S]*subtitle\.documents\.create/, "SDK README should document structured cue subtitle generation through documents");
+  assert.match(readme, /real-time transcription[\s\S]*subtitle\.documents\.appendCues/, "SDK README should document incremental cue append for real-time transcription");
+  assert.match(readme, /loadGeneratedCues[\s\S]*appendGeneratedCues[\s\S]*compatibility aliases/, "SDK README should keep old generated subtitle helpers as compatibility aliases");
 });
 
 test("SDK exposes generic current subtitle read primitives", () => {
@@ -128,7 +136,7 @@ test("SDK exposes generic current subtitle read primitives", () => {
   assert.match(sdk, /interface CurrentSubtitleCue/, "SDK should type current subtitle cue snapshots");
   assert.match(sdk, /currentCue\(\): Promise<CurrentSubtitleCue \| null>/, "SDK should expose openplayer.subtitle.currentCue");
   assert.match(validator, /"subtitle\.read"/, "manifest validation should allow subtitle.read as a resource permission");
-  assert.match(readme, /subtitle\.currentCue[\s\S]*network\.request[\s\S]*subtitle\.loadGeneratedCues/, "SDK README should document translation as subtitle read, network, and generated cue composition");
+  assert.match(readme, /subtitle\.currentCue[\s\S]*network\.request[\s\S]*subtitle\.documents\.create/, "SDK README should document translation as subtitle read, network, and subtitle document composition");
 });
 
 test("SDK exposes generic audio clip extraction primitives", () => {
@@ -140,7 +148,7 @@ test("SDK exposes generic audio clip extraction primitives", () => {
   assert.match(sdk, /"audio\.extract"/, "SDK should type the audio.extract permission");
   assert.match(sdk, /extractClip\(args\?: AudioClipExtractInput\)/, "SDK should expose openplayer.audio.extractClip");
   assert.match(validator, /"audio\.extract"/, "manifest validation should allow audio.extract as a resource permission");
-  assert.match(readme, /audio\.extractClip[\s\S]*network\.request[\s\S]*subtitle\.loadGenerated/, "SDK README should document AI transcription as audio, network, and subtitle composition");
+  assert.match(readme, /audio\.extractClip[\s\S]*network\.request[\s\S]*subtitle\.documents\.create/, "SDK README should document AI transcription as audio, network, and subtitle document composition");
 });
 
 test("SDK exposes generic frame capture artifact primitives", () => {

@@ -57,7 +57,7 @@ openplayer.commands.register("plugin.example", async () => {
 - `openplayer.audio` - short managed WAV clip extraction for transcription,
   analysis, and other media-understanding plugins. AI transcription plugins can
   compose `openplayer.media.currentSegment`, `openplayer.audio.extractClip`,
-  `openplayer.network.request`, and `openplayer.subtitle.loadGenerated`
+  `openplayer.network.request`, and `openplayer.subtitle.documents.create`
   without provider-specific core code.
   Use `openplayer.media.segmentTimeline` to split the current media into
   bounded, optionally overlapping chunks for batch transcription or analysis.
@@ -71,18 +71,20 @@ openplayer.commands.register("plugin.example", async () => {
 - `openplayer.playlist` - playlist state, clear, play-by-index, and
   user-mediated media picking.
 - `openplayer.subtitle` - external subtitle picking, current cue reading,
-  generated subtitle loading, high-level subtitle style updates, delay, and
-  subtitle track selection. `openplayer.subtitle.setStyle` is gated by
-  `mpv.subtitleStyle` and maps friendly style fields to the same safe subtitle
-  mpv property allowlist used by manifest settings. A
-  transcription or translation plugin can call `openplayer.network.request` for
-  its provider and then pass a structured `SubtitleCue[]` to
-  `openplayer.subtitle.loadGeneratedCues`, or generated SRT/VTT/ASS text to
-  `openplayer.subtitle.loadGenerated`.
-  Plugin-owned generated tracks can be inspected with `listGenerated`, read back
-  with `readGenerated`, updated with `replaceGenerated`, incrementally extended
-  with `appendGeneratedCues`, and unloaded with `removeGenerated`; the host only
-  allows a plugin to manage subtitle files from its own managed directory.
+  generated subtitle document management, high-level subtitle style updates,
+  delay, and subtitle track selection. `openplayer.subtitle.setStyle` is gated
+  by `mpv.subtitleStyle` and maps friendly style fields to the same safe
+  subtitle mpv property allowlist used by manifest settings. A transcription or
+  translation plugin can call `openplayer.network.request` for its provider and
+  then pass a structured `SubtitleCue[]` or generated SRT/VTT/ASS text to
+  `openplayer.subtitle.documents.create`.
+  Plugin-owned generated documents can be inspected with `documents.list`, read
+  back with `documents.read`, updated with `documents.replace`, incrementally
+  extended with `documents.appendCues`, and unloaded with `documents.remove`;
+  the host only allows a plugin to manage subtitle files from its own managed
+  directory. The older `loadGenerated*`, `listGenerated`, `readGenerated`,
+  `replaceGenerated*`, `appendGeneratedCues`, and `removeGenerated` helpers
+  remain compatibility aliases.
 - `openplayer.mpv` - permissioned mpv core controls for safe property writes,
   allowlisted commands, AB loop helpers, OSD text, script messages, and
   plugin-scoped video/audio filters. Declare `mpv.core`, `mpv.osd`,
@@ -205,7 +207,7 @@ translation, subtitle cleanup, OCR subtitle extraction, and media-understanding
 plugins should compose `openplayer.media.currentSegment`,
 `openplayer.audio.extractClip`, `openplayer.capture.frame`,
 `openplayer.subtitle.currentCue`, `openplayer.network.request`,
-`openplayer.subtitle.loadGeneratedCues`, player state, and plugin storage
+`openplayer.subtitle.documents.create`, player state, and plugin storage
 instead of asking for provider-specific core support.
 
 For current-subtitle translation, read only the cue currently selected and
@@ -220,7 +222,7 @@ if (cue && cue.start !== null && cue.end !== null) {
     method: "POST",
     body: JSON.stringify({ text: cue.text, language: "zh-CN" }),
   });
-  await openplayer.subtitle.loadGeneratedCues({
+  await openplayer.subtitle.documents.create({
     name: "Translated subtitles",
     format: "vtt",
     cues: [{ start: cue.start, end: cue.end, text: response.text }],
@@ -258,6 +260,11 @@ const cleanup = await openplayer.artifacts.clear({ kind: "audioClip" });
 await openplayer.log.info(`Removed ${cleanup.removedCount} audio artifacts`);
 ```
 
+Use `openplayer.subtitle.documents` as the default document lifecycle API for
+generated subtitles. It accepts either standard subtitle text or structured
+`SubtitleCue[]` segments and keeps creation, readback, replacement, incremental
+append, and removal under one namespace.
+
 Use `SubtitleCue[]` when a provider returns timestamped segments:
 
 ```ts
@@ -267,7 +274,7 @@ const cues = transcript.segments.map((segment) => ({
   text: segment.text,
 }));
 
-await openplayer.subtitle.loadGeneratedCues({
+await openplayer.subtitle.documents.create({
   name: "AI Transcript",
   format: "vtt",
   cues,
@@ -275,24 +282,30 @@ await openplayer.subtitle.loadGeneratedCues({
 });
 ```
 
-For real-time transcription, create the track once with `loadGeneratedCues`,
-then call `appendGeneratedCues(trackId, { cues })` as new segments arrive. The
+For real-time transcription, create the track once with
+`subtitle.documents.create`, then call
+`subtitle.documents.appendCues(trackId, { cues })` as new segments arrive. The
 host appends to the same plugin-owned subtitle file and reloads the mpv subtitle
 track, so the plugin does not need to rebuild the full transcript on every
-chunk.
+chunk. The older `loadGeneratedCues` and `appendGeneratedCues` helpers remain as
+compatibility aliases.
 
 For review or translation passes, read back the plugin-owned generated track
 without storing a duplicate subtitle copy:
 
 ```ts
-const tracks = await openplayer.subtitle.listGenerated();
+const tracks = await openplayer.subtitle.documents.list();
 const transcript = tracks.find((track) => track.selected);
 if (transcript) {
-  const current = await openplayer.subtitle.readGenerated(transcript.id);
-  await openplayer.subtitle.replaceGeneratedCues(transcript.id, {
+  const current = await openplayer.subtitle.documents.read(transcript.id);
+  await openplayer.subtitle.documents.replace(transcript.id, {
     name: "Edited Transcript",
     format: "vtt",
     cues: (current.cues ?? []).map((cue) => ({ ...cue, text: cue.text.trim() })),
   });
 }
 ```
+
+Document `trackId` values are the current mpv subtitle track ids returned by
+`documents.list`, not stable database ids. Store semantic workflow state in
+`openplayer.storage` when a plugin needs resumable queues or migration metadata.
