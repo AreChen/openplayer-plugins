@@ -33,6 +33,11 @@ openplayer.commands.register("plugin.example", async () => {
   transcription, translation, analysis, and batch operations. Plugins can start
   tasks, update progress, complete or fail them, react to `cancel` requests, and
   call `markCancelled` after cooperative cancellation.
+- `openplayer.artifacts` - plugin-scoped lifecycle helpers for host-managed
+  audio clips and frame captures. Use `list`, `info`, `remove`, and `clear` to
+  inspect or clean artifacts returned by `openplayer.audio.extractClip` and
+  `openplayer.capture.frame` without raw filesystem access. Audio artifacts are
+  gated by `audio.extract`; frame artifacts are gated by `mpv.capture`.
 - `openplayer.events` - typed runtime event subscription for plugins that only
   want specific playback, media, track, theme, window, or custom view events.
 - `openplayer.player` - playback controls such as play, pause, seek, volume,
@@ -238,6 +243,19 @@ const response = await openplayer.network.request({
     contentType: frame.mimeType,
   },
 });
+```
+
+Clean up generated media artifacts after uploads or failed jobs so app data
+does not accumulate indefinitely:
+
+```ts
+const artifacts = await openplayer.artifacts.list({ kind: "frameCapture" });
+for (const artifact of artifacts) {
+  await openplayer.artifacts.remove(artifact.path);
+}
+
+const cleanup = await openplayer.artifacts.clear({ kind: "audioClip" });
+await openplayer.log.info(`Removed ${cleanup.removedCount} audio artifacts`);
 ```
 
 Use `SubtitleCue[]` when a provider returns timestamped segments:

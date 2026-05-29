@@ -154,6 +154,20 @@ test("SDK exposes generic frame capture artifact primitives", () => {
   assert.match(readme, /capture\.frame[\s\S]*network\.request[\s\S]*bodyFile/, "SDK README should document frame artifacts as network-uploadable inputs");
 });
 
+test("SDK exposes managed artifact lifecycle primitives", () => {
+  const sdk = readFileSync(resolve("packages/sdk/index.d.ts"), "utf8");
+  const readme = readFileSync(resolve("packages/sdk/README.md"), "utf8");
+
+  assert.match(sdk, /"plugin\.artifacts"/, "SDK should type the plugin.artifacts host capability");
+  assert.match(sdk, /type PluginArtifactKind = "audioClip" \| "frameCapture"/, "SDK should type artifact kinds");
+  assert.match(sdk, /interface PluginArtifactInfo/, "SDK should type plugin artifact metadata");
+  assert.match(sdk, /list\(args\?: PluginArtifactListInput\): Promise<PluginArtifactInfo\[]>/, "SDK should expose artifact listing");
+  assert.match(sdk, /remove\(path: string\): Promise<PluginArtifactRemoveResult>/, "SDK should expose artifact removal");
+  assert.match(sdk, /clear\(args\?: PluginArtifactClearInput\): Promise<PluginArtifactClearResult>/, "SDK should expose artifact cleanup");
+  assert.match(readme, /openplayer\.artifacts[\s\S]*list[\s\S]*remove[\s\S]*clear/, "SDK README should document artifact lifecycle helpers");
+  assert.match(readme, /audio\.extract[\s\S]*mpv\.capture/, "SDK README should document artifact permission gating");
+});
+
 test("SDK documents theme-aware plugin UI component classes", () => {
   const sdk = readFileSync(resolve("packages/sdk/index.d.ts"), "utf8");
   const readme = readFileSync(resolve("packages/sdk/README.md"), "utf8");

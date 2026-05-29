@@ -177,6 +177,36 @@ export interface CaptureFrameArtifact {
   bodyBase64?: string;
 }
 
+export type PluginArtifactKind = "audioClip" | "frameCapture";
+
+export interface PluginArtifactInfo {
+  kind: PluginArtifactKind;
+  path: string;
+  fileName: string;
+  mimeType: "audio/wav" | "image/png" | "image/jpeg" | "image/webp";
+  sizeBytes: number;
+  createdAtMs: number | null;
+  modifiedAtMs: number | null;
+}
+
+export interface PluginArtifactListInput {
+  kind?: PluginArtifactKind;
+}
+
+export interface PluginArtifactClearInput {
+  kind?: PluginArtifactKind;
+}
+
+export interface PluginArtifactRemoveResult {
+  removed: boolean;
+  bytesFreed: number;
+}
+
+export interface PluginArtifactClearResult {
+  removedCount: number;
+  bytesFreed: number;
+}
+
 export interface MediaSegmentInput {
   start?: number;
   before?: number;
@@ -269,6 +299,7 @@ export type HostCapability =
   | "plugin.commands"
   | "plugin.logs"
   | "plugin.settings"
+  | "plugin.artifacts"
   | "plugin.storage"
   | "plugin.tasks"
   | "plugin.views"
@@ -548,6 +579,12 @@ export interface OpenPlayerPluginApi {
     cancel(taskId: string): Promise<PluginTaskSnapshot>;
     markCancelled(taskId: string): Promise<PluginTaskSnapshot>;
     list(): Promise<PluginTaskSnapshot[]>;
+  };
+  artifacts: {
+    list(args?: PluginArtifactListInput): Promise<PluginArtifactInfo[]>;
+    info(path: string): Promise<PluginArtifactInfo | null>;
+    remove(path: string): Promise<PluginArtifactRemoveResult>;
+    clear(args?: PluginArtifactClearInput): Promise<PluginArtifactClearResult>;
   };
   onReady(handler: () => void | Promise<void>): void;
   onEvent(handler: (event: string, payload: unknown) => void): void;
