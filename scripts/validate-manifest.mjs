@@ -4,8 +4,29 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pluginsDir = path.join(rootDir, "plugins");
-const supportedRuntimeKinds = new Set(["manifest", "webviewJs", "wasm"]);
-const supportedPlacements = new Set([
+const maxPluginStorageDefaultKeys = 256;
+const supportedRuntimeKinds = new Set(["manifest", "webviewJs"]);
+const supportedRuntimeEvents = new Set([
+  "app.ready",
+  "media.opening",
+  "media.loaded",
+  "playback.snapshot",
+  "playback.started",
+  "playback.paused",
+  "playback.ended",
+  "playback.stopped",
+  "playback.seeked",
+  "playback.volumeChanged",
+  "playback.speedChanged",
+  "tracks.changed",
+  "playlist.changed",
+  "recording.changed",
+  "theme.changed",
+  "window.fullscreenChanged",
+  "plugin.view.opened",
+  "plugin.view.closed",
+]);
+const supportedSettingPlacements = new Set([
   "pluginSettings",
   "subtitleSettings",
   "captureSettings",
@@ -16,7 +37,14 @@ const supportedPlacements = new Set([
   "contextMenu",
   "overlay.status",
   "playlist.actions",
-  "settings",
+]);
+const supportedActionPlacements = new Set([
+  "controls.left",
+  "controls.center",
+  "controls.right",
+  "contextMenu",
+  "overlay.status",
+  "playlist.actions",
 ]);
 const supportedSettingKinds = new Set(["text", "number", "boolean", "select", "color", "directory"]);
 const supportedViewPresentations = new Set(["overlay", "sidePanel"]);
@@ -33,7 +61,12 @@ const supportedPermissions = new Set([
   "mpv.loadOptions",
   "mpv.capture",
   "mpv.wall",
+  "mpv.core",
+  "mpv.filters",
+  "mpv.osd",
+  "mpv.scriptMessage",
   "media.openStream",
+  "media.export",
   "filesystem.pick",
   "filesystem.reveal",
   "network.request",
@@ -136,6 +169,7 @@ export function validateManifest(manifest, fallbackId) {
   if (runtimeKind === "webviewJs" && !isSafeRelativePath(manifest.runtime?.entry)) {
     throw new Error(`${manifest.id}: webviewJs runtime entry must be a safe relative path`);
   }
+  validateRuntimeEvents(manifest.id, manifest.runtime?.events);
 
   const contributes = isRecord(manifest.contributes) ? manifest.contributes : {};
   validateArray(contributes.settings, (setting) => validateSetting(manifest.id, setting));
@@ -157,12 +191,26 @@ async function validatePackagePaths(pluginDir) {
   }
 }
 
+function validateRuntimeEvents(pluginId, events) {
+  if (events === undefined) {
+    return;
+  }
+  if (!Array.isArray(events)) {
+    throw new Error(`${pluginId}: runtime.events must be an array`);
+  }
+  for (const event of events) {
+    if (!supportedRuntimeEvents.has(event)) {
+      throw new Error(`${pluginId}: unsupported runtime event ${event}`);
+    }
+  }
+}
+
 function validateSetting(pluginId, setting) {
   validateRequiredStrings(pluginId, "setting", setting, ["id", "label", "kind", "placement"]);
   if (!supportedSettingKinds.has(setting.kind)) {
     throw new Error(`${pluginId}: unsupported setting kind ${setting.kind}`);
   }
-  if (!supportedPlacements.has(setting.placement)) {
+  if (!supportedSettingPlacements.has(setting.placement)) {
     throw new Error(`${pluginId}: unsupported setting placement ${setting.placement}`);
   }
   if (setting.kind === "number") {
@@ -178,7 +226,7 @@ function validateSetting(pluginId, setting) {
 
 function validateAction(pluginId, action) {
   validateRequiredStrings(pluginId, "action", action, ["id", "label", "placement", "command"]);
-  if (!supportedPlacements.has(action.placement)) {
+  if (!supportedActionPlacements.has(action.placement)) {
     throw new Error(`${pluginId}: unsupported action placement ${action.placement}`);
   }
   if (!isSupportedActionCommand(action.command)) {
@@ -258,6 +306,9 @@ function validateStorageContribution(pluginId, storage) {
   }
   if (!isRecord(storage.defaults)) {
     throw new Error(`${pluginId}: contributes.storage defaults must be an object`);
+  }
+  if (Object.keys(storage.defaults).length > maxPluginStorageDefaultKeys) {
+    throw new Error(`${pluginId}: plugin storage defaults define too many keys`);
   }
   for (const [key, value] of Object.entries(storage.defaults)) {
     if (!isValidStorageKey(key)) {

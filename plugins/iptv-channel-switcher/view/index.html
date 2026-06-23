@@ -493,22 +493,22 @@
     </style>
   </head>
   <body>
-    <main class="app">
-      <header class="toolbar">
+    <main class="app op-view">
+      <header class="toolbar op-toolbar">
         <div class="title">
           <h1 data-i18n="title">IPTV Channel Switcher</h1>
           <p id="summary">0 channels</p>
         </div>
         <div class="toolbar-actions">
           <div class="combo" id="sourceCombo">
-            <button class="select combo-button" id="sourceButton" type="button" aria-haspopup="listbox" aria-expanded="false">
+            <button class="select combo-button op-select" id="sourceButton" type="button" aria-haspopup="listbox" aria-expanded="false">
               <span class="combo-label" id="sourceButtonLabel">All channels</span>
             </button>
             <div class="combo-menu" id="sourceMenu" role="listbox" aria-label="Playlist source"></div>
             <select class="native-select-hidden" id="sourceSelect" aria-label="Playlist source" tabindex="-1"></select>
           </div>
-          <button class="button button--primary" id="refreshButton" type="button" data-i18n="refresh">Refresh</button>
-          <button class="button" id="closeButton" type="button" data-i18n="close">Close</button>
+          <button class="button button--primary op-button op-button--primary" id="refreshButton" type="button" data-i18n="refresh">Refresh</button>
+          <button class="button op-button" id="closeButton" type="button" data-i18n="close">Close</button>
         </div>
       </header>
 
@@ -516,9 +516,9 @@
         <aside class="sidebar">
           <div class="filters">
             <div class="filter-row">
-              <input class="input" id="channelSearch" type="search" autocomplete="off" data-i18n-placeholder="search" />
+              <input class="input op-input" id="channelSearch" type="search" autocomplete="off" data-i18n-placeholder="search" />
               <div class="combo combo--filter" id="groupCombo">
-                <button class="select combo-button" id="groupButton" type="button" aria-haspopup="listbox" aria-expanded="false">
+                <button class="select combo-button op-select" id="groupButton" type="button" aria-haspopup="listbox" aria-expanded="false">
                   <span class="combo-label" id="groupButtonLabel">全部</span>
                 </button>
                 <div class="combo-menu" id="groupMenu" role="listbox" aria-label="Channel group"></div>
@@ -1368,7 +1368,7 @@
           channelList.innerHTML = "";
           if (!channels.length) {
             const empty = document.createElement("div");
-            empty.className = "empty";
+            empty.className = "empty op-empty";
             empty.textContent = state.text.noChannels;
             channelList.appendChild(empty);
             return;
@@ -1394,7 +1394,7 @@
         function renderDetail() {
           const channel = selectedChannel();
           if (!channel) {
-            detail.innerHTML = `<div class="empty"><h2>${escapeHtml(state.text.noSelection)}</h2></div>`;
+            detail.innerHTML = `<div class="empty op-empty"><h2>${escapeHtml(state.text.noSelection)}</h2></div>`;
             return;
           }
           const streamIndex = selectedStreamIndex(channel);
@@ -1407,10 +1407,10 @@
                 <p>${escapeHtml(channel.group)} · ${escapeHtml(state.text.sourceIndex(streamIndex + 1, channel.streams.length))}</p>
               </div>
               <div class="hero-actions">
-                <button class="button" id="prevChannelButton" type="button">${escapeHtml(state.text.prevChannel)}</button>
-                <button class="button" id="nextChannelButton" type="button">${escapeHtml(state.text.nextChannel)}</button>
-                <button class="button" id="nextSourceButton" type="button">${escapeHtml(state.text.nextSource)}</button>
-                <button class="button button--primary" id="playButton" type="button">${escapeHtml(state.text.play)}</button>
+                <button class="button op-button" id="prevChannelButton" type="button">${escapeHtml(state.text.prevChannel)}</button>
+                <button class="button op-button" id="nextChannelButton" type="button">${escapeHtml(state.text.nextChannel)}</button>
+                <button class="button op-button" id="nextSourceButton" type="button">${escapeHtml(state.text.nextSource)}</button>
+                <button class="button button--primary op-button op-button--primary" id="playButton" type="button">${escapeHtml(state.text.play)}</button>
               </div>
             </header>
             <div class="streams" id="streamList"></div>

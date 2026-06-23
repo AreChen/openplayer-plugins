@@ -20,7 +20,7 @@ openplayer.commands.register("plugin.example", async () => {
 - `openplayer.host`, `openplayer.api`, and `openplayer.capabilities` - host
   version metadata, API compatibility metadata, supported host capability
   discovery, and the current plugin permission list.
-  Use these helpers before enabling optional 1.5.1 features in plugins that may
+  Use these helpers before enabling optional 1.6.0 features in plugins that may
   run on older OpenPlayer builds.
 - `openplayer.plugin` - plugin-owned metadata helpers, including a typed
   `getSettings()` snapshot for values declared in `contributes.settings`.
@@ -39,7 +39,8 @@ openplayer.commands.register("plugin.example", async () => {
   `openplayer.capture.frame` without raw filesystem access. Audio artifacts are
   gated by `audio.extract`; frame artifacts are gated by `mpv.capture`.
 - `openplayer.events` - typed runtime event subscription for plugins that only
-  want specific playback, media, track, theme, window, or custom view events.
+  want specific playback, media, playlist, recording, track, theme, window, or
+  custom view events.
 - `openplayer.player` - playback controls such as play, pause, seek, volume,
   speed, loop mode, video fill, subtitle delay, and track selection.
   `openplayer.player.wall` exposes native mpv multi-stream wall tiles for
@@ -53,12 +54,18 @@ openplayer.commands.register("plugin.example", async () => {
   `WallTile.playback` lets wall plugins opt into RTSP latency modes and choose
   TCP or UDP transport with a bounded target buffer.
 - `openplayer.media` - media opening hooks, current media state, normalized
-  current playback segments, snapshots, and network stream entry points.
+  current playback segments, host-mediated segment export, snapshots, and
+  network stream entry points. `media.exportSegment` writes bounded audio or
+  video clips to the user's Downloads/OpenPlayer/Exports folder after the host
+  validates `start`, `duration`, `kind`, `format`, and `fileName`. Audio exports
+  support `wav`, `mp3`, `m4a`, and `flac`; video exports support `mp4` and
+  `mkv`. This requires `media.export` and keeps plugin code away from raw
+  filesystem writes.
 - `openplayer.audio` - short managed WAV clip extraction for transcription,
-  analysis, and other media-understanding plugins. AI transcription plugins can
-  compose `openplayer.media.currentSegment`, `openplayer.audio.extractClip`,
-  `openplayer.network.request`, and `openplayer.subtitle.documents.create`
-  without provider-specific core code.
+  analysis, and other media-understanding plugins. Transcription plugins,
+  including provider-backed ones, can compose `openplayer.media.currentSegment`,
+  `openplayer.audio.extractClip`, `openplayer.network.request`, and
+  `openplayer.subtitle.documents.create` without provider-specific core code.
   Use `openplayer.media.segmentTimeline` to split the current media into
   bounded, optionally overlapping chunks for batch transcription or analysis.
   For larger clips, use `network.request` `bodyFile` with the artifact path
@@ -92,9 +99,9 @@ openplayer.commands.register("plugin.example", async () => {
 - `openplayer.storage` - plugin-private redb-backed JSON KV storage with
   manifest-declared defaults and schema metadata for plugin-owned migrations.
 - `openplayer.network` - host-mediated HTTP(S) requests gated by
-  `network.request`. Use `requestJson` for AI provider, translation, OCR, and
-  metadata APIs that accept or return JSON; it still uses the same host-mediated
-  `network.request` permission and validation path.
+  `network.request`. Use `requestJson` for provider-backed JSON APIs such as
+  transcription, translation, OCR, and metadata; it still uses the same
+  host-mediated `network.request` permission and validation path.
 - `openplayer.filesystem` - user-mediated file/directory picking and reveal/open
   helpers gated by filesystem permissions.
 - `openplayer.ui` - host-rendered toasts, settings navigation, built-in panel
@@ -107,7 +114,7 @@ Runtime plugins should declare:
 ```json
 {
   "apiVersion": "1",
-  "minHostVersion": "1.5.1",
+  "minHostVersion": "1.6.0",
   "author": "Your Name",
   "updateUrl": "https://github.com/you/plugin/releases"
 }
@@ -123,10 +130,15 @@ start receiving them:
     "kind": "webviewJs",
     "entry": "runtime/plugin.js",
     "sandbox": "openplayer-worker",
-    "events": ["media.loaded", "playback.snapshot"]
+    "events": ["media.loaded", "playback.snapshot", "playlist.changed", "recording.changed"]
   }
 }
 ```
+
+Use `playlist.changed` for queue-aware panels that need to refresh when media is
+added, removed, cleared, or when the active index changes. Use
+`recording.changed` for capture panels that need to reflect start/stop state
+without polling `openplayer.capture.recordingState()`.
 
 Example mpv control capability:
 
@@ -148,18 +160,27 @@ Custom `sidePanel` views can reference a bounded `number` setting with
 surface.
 
 Custom views also receive a small theme-aware UI class layer. Use `.op-view` on
-the root, `.op-surface` for the main panel, `.op-button` or
-`.op-button--primary` for commands, `.op-input` and `.op-select` for fields,
-and `.op-list-item` plus `.op-badge` for compact selectable lists. These classes
-consume host theme tokens such as `--op-accent`, `--op-control`, `--op-text`,
-and `--op-line`, so theme plugins and user accent overrides carry into plugin
-UI without every plugin recreating button and form CSS.
+the root, `.op-surface` for the main panel, `.op-button`,
+`.op-button--primary`, `.op-button--ghost`, or `.op-button--danger` for
+commands, `.op-input` and `.op-select` for fields, and `.op-list-item` plus
+`.op-badge` for compact selectable lists. These classes consume host theme
+tokens such as `--op-accent`, `--op-danger`, `--op-control`, `--op-text`, and
+`--op-line`, so theme plugins and user accent overrides carry into plugin UI
+without every plugin recreating button and form CSS.
 
 Use `.op-toolbar` and `.op-spacer` for action rows, `.op-field`, `.op-label`,
 and `.op-help` for settings-like controls, `.op-tabs` with `.op-tab` for compact
 mode switches, and `.op-progress` plus `.op-empty` for task status and empty
-result states. These classes are injected by the host with the same theme
-tokens, so reusable plugin UI stays visually aligned with theme plugins.
+result states. Use `.op-switch` with `.op-switch__thumb` for binary controls,
+`.op-slider` for range input styling, `.op-table` for dense metadata, and
+`.op-kbd` for shortcut hints. These classes are injected by the host with the
+same theme tokens, so reusable plugin UI stays visually aligned with theme
+plugins.
+The host documentation is the source of truth for standardized `.op-*` UI
+classes and custom-view review rules:
+[OpenPlayer plugin overview](https://github.com/AreChen/OpenPlayer/blob/main/docs/plugins/README.md)
+and
+[SDK 1.6 developer guide](https://github.com/AreChen/OpenPlayer/blob/main/docs/plugins/sdk-1.6-developer-guide.md).
 
 Plugins that persist state should declare `contributes.storage`. The host
 initializes missing `defaults` on install, preserves existing user/plugin values
@@ -197,10 +218,26 @@ if (info.schemaVersion < info.manifestVersion) {
 }
 ```
 
+For large plugin-owned caches, list only the key family you need instead of
+pulling the entire store into a view. `storage.info()` reports `totalBytes` and
+`maxValueBytes`, so plugins can trim caches before hitting host limits:
+
+```ts
+const cachedChannels = await openplayer.storage.list({ prefix: "cache.channels.", limit: 20 });
+const usage = await openplayer.storage.info();
+if (usage.totalBytes > usage.maxValueBytes * 40) {
+  await openplayer.log.warn("Channel cache is large; pruning old chunks.");
+}
+```
+
 Use `openplayer.storage.update({ set, remove })` for migrations, cache index
 refreshes, transcription queues, and other plugin-private state changes that
 should land as one redb transaction. The host validates all keys and values
 before writing, so an invalid entry leaves the existing storage untouched.
+The same host SDK guide is the storage lifecycle contract for
+`contributes.storage`, install defaults, upgrade migrations, and uninstall
+cleanup:
+[SDK 1.6 developer guide](https://github.com/AreChen/OpenPlayer/blob/main/docs/plugins/sdk-1.6-developer-guide.md).
 
 There is no current provider-specific AI permission. Transcription,
 translation, subtitle cleanup, OCR subtitle extraction, and media-understanding
@@ -275,7 +312,7 @@ const cues = transcript.segments.map((segment) => ({
 }));
 
 await openplayer.subtitle.documents.create({
-  name: "AI Transcript",
+  name: "Generated Transcript",
   format: "vtt",
   cues,
   select: true,

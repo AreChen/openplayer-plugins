@@ -41,3 +41,16 @@ test("computes WebRTC frame latency only from frame callback capture metadata", 
   assert.equal(telemetry.formatWebRtcFrameLatency({ expectedDisplayTime: 1500.2 }, text), "");
   assert.equal(telemetry.formatWebRtcFrameLatency({ captureTime: 1488.6 }, text), "");
 });
+
+test("custom view uses standardized theme-aware OpenPlayer UI classes", () => {
+  const view = readFileSync(resolve("plugins/multi-stream-wall/view/index.html"), "utf8");
+
+  assert.match(view, /<main class="[^"]*\bop-view\b[^"]*"/);
+  assert.match(view, /<header class="[^"]*\bop-toolbar\b[^"]*"/);
+  assert.match(view, /<button class="[^"]*\bop-button\b[^"]*"/);
+  assert.match(view, /<button class="[^"]*\bop-button--primary\b[^"]*"/);
+  assert.match(view, /<label class="[^"]*\bop-field\b[^"]*"/);
+  assert.match(view, /class="[^"]*\bop-empty\b[^"]*"/);
+  assert.doesNotMatch(view, /class="button( button--primary)?"/);
+  assert.doesNotMatch(view, /class="field"/);
+});

@@ -195,7 +195,7 @@ test("plugin manifest exposes an IPTV channel switcher view with stream permissi
   const manifest = JSON.parse(readFileSync(resolve("plugins/iptv-channel-switcher/manifest.json"), "utf8"));
 
   assert.equal(manifest.id, "dev.openplayer.iptv.channel-switcher");
-  assert.equal(manifest.version, "1.5.1");
+  assert.equal(manifest.version, "1.6.0");
   assert.deepEqual(manifest.contributes.capabilities[0].permissions, [
     "media.openStream",
     "mpv.loadOptions",
@@ -260,6 +260,21 @@ test("custom view renders as a compact right-side panel", () => {
   assert.match(view, /syncGroupPicker/);
   assert.doesNotMatch(view, /<select class="select" id="groupSelect"/);
   assert.match(view, /\.combo-button\s*\{[\s\S]*display:\s*flex[\s\S]*align-items:\s*center/);
+});
+
+test("custom view uses standardized theme-aware OpenPlayer UI classes", () => {
+  const view = readFileSync(resolve("plugins/iptv-channel-switcher/view/index.html"), "utf8");
+
+  assert.match(view, /<main class="[^"]*\bop-view\b[^"]*"/);
+  assert.match(view, /<header class="[^"]*\bop-toolbar\b[^"]*"/);
+  assert.match(view, /<button class="[^"]*\bop-button\b[^"]*"/);
+  assert.match(view, /<button class="[^"]*\bop-button--primary\b[^"]*"/);
+  assert.match(view, /<input class="[^"]*\bop-input\b[^"]*"/);
+  assert.match(view, /<button class="[^"]*\bop-select\b[^"]*"/);
+  assert.match(view, /class="[^"]*\bop-empty\b[^"]*"/);
+  assert.doesNotMatch(view, /class="button( button--primary)?"/);
+  assert.doesNotMatch(view, /class="input"/);
+  assert.doesNotMatch(view, /class="select combo-button"/);
 });
 
 test("custom view colors are driven by OpenPlayer theme tokens", () => {

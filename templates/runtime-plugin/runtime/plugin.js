@@ -12,6 +12,6 @@ openplayer.onReady(async () => {
     return;
   }
 
-  const launchCount = (await openplayer.storage.get("launch.count")) ?? 0;
-  await openplayer.storage.set("launch.count", Number(launchCount) + 1);
+  const launchCount = (await openplayer.storage.get("runtime.launchCount")) ?? 0;
+  await openplayer.storage.set("runtime.launchCount", Number(launchCount) + 1);
 });

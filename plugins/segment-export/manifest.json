@@ -1,0 +1,80 @@
+{
+  "id": "dev.openplayer.segment.export",
+  "name": "Segment Export",
+  "version": "1.6.0",
+  "apiVersion": "1",
+  "minHostVersion": "1.6.0",
+  "author": "OpenPlayer Team",
+  "updateUrl": "https://github.com/AreChen/openplayer-plugins/releases",
+  "description": "Export selected audio or video segments through OpenPlayer's host-managed media export bridge.",
+  "entry": "manifest",
+  "runtime": {
+    "kind": "webviewJs",
+    "entry": "runtime/plugin.js",
+    "sandbox": "openplayer-worker"
+  },
+  "contributes": {
+    "capabilities": [
+      {
+        "id": "segment-export",
+        "name": "Segment Export",
+        "nameI18n": {
+          "zh-CN": "片段导出"
+        },
+        "kind": "audioTool",
+        "description": "Exports bounded audio or video segments to OpenPlayer's user-visible export folder.",
+        "descriptionI18n": {
+          "zh-CN": "把指定音频或视频片段导出到 OpenPlayer 的用户可见导出目录。"
+        },
+        "permissions": ["media.export"]
+      }
+    ],
+    "actions": [
+      {
+        "id": "open-segment-export-controls",
+        "label": "Export",
+        "labelI18n": {
+          "zh-CN": "导出"
+        },
+        "description": "Export a selected audio or video segment.",
+        "descriptionI18n": {
+          "zh-CN": "导出指定音频或视频片段。"
+        },
+        "placement": "controls.right",
+        "command": "plugin.open-segment-export",
+        "icon": "record",
+        "requiresMedia": true
+      },
+      {
+        "id": "open-segment-export-context",
+        "label": "Export Segment",
+        "labelI18n": {
+          "zh-CN": "导出片段"
+        },
+        "description": "Export a selected audio or video segment.",
+        "descriptionI18n": {
+          "zh-CN": "导出指定音频或视频片段。"
+        },
+        "placement": "contextMenu",
+        "command": "plugin.open-segment-export",
+        "icon": "record",
+        "requiresMedia": true
+      }
+    ],
+    "views": [
+      {
+        "id": "export",
+        "title": "Segment Export",
+        "titleI18n": {
+          "zh-CN": "片段导出"
+        },
+        "description": "Choose a time range, output kind, and format for host-managed media export.",
+        "descriptionI18n": {
+          "zh-CN": "选择时间范围、导出类型和格式，由宿主完成媒体导出。"
+        },
+        "presentation": "sidePanel",
+        "entry": "view/index.html"
+      }
+    ]
+  }
+}

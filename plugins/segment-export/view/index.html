@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Segment Export</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --accent: var(--op-accent, #78d5b3);
+        --surface: color-mix(in srgb, var(--op-surface, #111418) 88%, transparent);
+        --panel: color-mix(in srgb, var(--op-panel, #181d22) 86%, transparent);
+        --text: var(--op-text, #f4f0e8);
+        --muted: var(--op-muted, #aaa49a);
+        --faint: var(--op-faint, #706d66);
+        --line: rgba(244, 240, 232, 0.13);
+        font-family:
+          Inter, "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Microsoft YaHei UI",
+          sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: transparent;
+        color: var(--text);
+      }
+
+      button,
+      input,
+      select {
+        font: inherit;
+      }
+
+      .app {
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        min-height: 0;
+        background: var(--surface);
+      }
+
+      .toolbar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 10px;
+        border-bottom: 1px solid var(--line);
+        background:
+          linear-gradient(135deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent 58%),
+          rgba(5, 6, 7, 0.58);
+        padding: 12px 14px;
+      }
+
+      .title {
+        min-width: 0;
+      }
+
+      .title h1 {
+        overflow: hidden;
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 760;
+        letter-spacing: 0;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .title p {
+        overflow: hidden;
+        margin: 3px 0 0;
+        color: var(--muted);
+        font-size: 0.78rem;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .content {
+        display: grid;
+        align-content: start;
+        gap: 14px;
+        min-height: 0;
+        overflow: auto;
+        padding: 14px;
+      }
+
+      .section {
+        display: grid;
+        gap: 12px;
+      }
+
+      .tabs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .tab {
+        min-height: 36px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.055);
+        color: var(--text);
+        cursor: pointer;
+      }
+
+      .tab[aria-selected="true"] {
+        border-color: color-mix(in srgb, var(--accent) 58%, transparent);
+        background: color-mix(in srgb, var(--accent) 20%, transparent);
+        color: var(--accent);
+        font-weight: 720;
+      }
+
+      .field {
+        display: grid;
+        min-width: 0;
+        gap: 6px;
+      }
+
+      .field-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .label {
+        overflow: hidden;
+        color: var(--muted);
+        font-size: 0.75rem;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .input,
+      .select {
+        width: 100%;
+        min-width: 0;
+        min-height: 36px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        outline: none;
+        background: rgba(0, 0, 0, 0.28);
+        color: var(--text);
+        padding: 7px 9px;
+      }
+
+      .input:focus,
+      .select:focus {
+        border-color: color-mix(in srgb, var(--accent) 62%, transparent);
+      }
+
+      .checkbox {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+
+      .checkbox input {
+        width: 16px;
+        height: 16px;
+        accent-color: var(--accent);
+      }
+
+      .divider {
+        height: 1px;
+        background: var(--line);
+      }
+
+      .footer {
+        display: grid;
+        gap: 10px;
+        border-top: 1px solid var(--line);
+        background: rgba(5, 6, 7, 0.48);
+        padding: 12px 14px 14px;
+      }
+
+      .actions {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 8px;
+      }
+
+      .button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 0;
+        min-height: 36px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.055);
+        color: var(--text);
+        cursor: pointer;
+        gap: 7px;
+        padding: 7px 10px;
+      }
+
+      .button:hover:not(:disabled) {
+        border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
+        background: color-mix(in srgb, var(--accent) 15%, rgba(255, 255, 255, 0.055));
+        color: var(--accent);
+      }
+
+      .button--primary {
+        border-color: color-mix(in srgb, var(--accent) 58%, transparent);
+        background: color-mix(in srgb, var(--accent) 22%, transparent);
+        color: var(--accent);
+        font-weight: 720;
+      }
+
+      .button:disabled {
+        cursor: default;
+        opacity: 0.55;
+      }
+
+      .status {
+        min-height: 18px;
+        overflow-wrap: anywhere;
+        color: var(--faint);
+        font-size: 0.78rem;
+        line-height: 1.35;
+      }
+
+      .status[data-tone="ok"] {
+        color: var(--accent);
+      }
+
+      .status[data-tone="error"] {
+        color: #ff9a9a;
+      }
+
+      @media (max-width: 360px) {
+        .field-row,
+        .actions {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app op-view">
+      <header class="toolbar op-toolbar">
+        <div class="title">
+          <h1 data-i18n="title">Segment Export</h1>
+          <p id="summary" class="op-muted">--</p>
+        </div>
+        <button class="button op-button" id="closeButton" type="button" data-i18n="close">Close</button>
+      </header>
+
+      <section class="content">
+        <div class="section">
+          <div class="tabs op-tabs" role="tablist">
+            <button class="tab op-tab" id="audioTab" type="button" role="tab" aria-selected="true" data-kind="audio" data-i18n="audio">
+              Audio
+            </button>
+            <button class="tab op-tab" id="videoTab" type="button" role="tab" aria-selected="false" data-kind="video" data-i18n="video">
+              Video
+            </button>
+          </div>
+
+          <label class="field op-field">
+            <span class="label op-label" data-i18n="format">Format</span>
+            <select class="select op-select" id="formatSelect"></select>
+          </label>
+        </div>
+
+        <div class="divider op-divider"></div>
+
+        <div class="section">
+          <div class="field-row">
+            <label class="field op-field">
+              <span class="label op-label" data-i18n="start">Start</span>
+              <input class="input op-input" id="startInput" type="number" min="0" step="0.001" inputmode="decimal" />
+            </label>
+            <label class="field op-field">
+              <span class="label op-label" data-i18n="duration">Duration</span>
+              <input class="input op-input" id="durationInput" type="number" min="0.25" max="600" step="0.001" inputmode="decimal" />
+            </label>
+          </div>
+
+          <button class="button op-button" id="currentButton" type="button" data-i18n="useCurrent">Use Current</button>
+
+          <label class="field op-field">
+            <span class="label op-label" data-i18n="fileName">File Name</span>
+            <input class="input op-input" id="fileNameInput" type="text" maxlength="96" autocomplete="off" />
+          </label>
+
+          <label class="checkbox">
+            <input id="openFolderInput" type="checkbox" checked />
+            <span data-i18n="openFolder">Reveal exported file</span>
+          </label>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <div class="status op-help" id="status"></div>
+        <div class="actions">
+          <button class="button op-button" id="refreshButton" type="button" data-i18n="refresh">Refresh</button>
+          <button class="button button--primary op-button op-button--primary" id="exportButton" type="button" data-i18n="export">Export</button>
+        </div>
+      </footer>
+    </main>
+
+    <script>
+      (() => {
+        "use strict";
+
+        const strings = {
+          en: {
+            title: "Segment Export",
+            close: "Close",
+            audio: "Audio",
+            video: "Video",
+            format: "Format",
+            start: "Start",
+            duration: "Duration",
+            useCurrent: "Use Current",
+            fileName: "File Name",
+            openFolder: "Reveal exported file",
+            refresh: "Refresh",
+            export: "Export",
+            noMedia: "No media loaded",
+            ready: "Ready",
+            current: (position, duration) => `${position} / ${duration}`,
+            exporting: "Exporting...",
+            exported: (path) => `Saved: ${path}`,
+            invalidStart: "Start must be zero or greater.",
+            invalidDuration: "Duration must be between 0.25 and 600 seconds.",
+          },
+          "zh-CN": {
+            title: "片段导出",
+            close: "关闭",
+            audio: "音频",
+            video: "视频",
+            format: "格式",
+            start: "开始",
+            duration: "时长",
+            useCurrent: "使用当前",
+            fileName: "文件名",
+            openFolder: "导出后显示文件",
+            refresh: "刷新",
+            export: "导出",
+            noMedia: "未加载媒体",
+            ready: "就绪",
+            current: (position, duration) => `${position} / ${duration}`,
+            exporting: "导出中...",
+            exported: (path) => `已保存：${path}`,
+            invalidStart: "开始时间必须大于或等于 0。",
+            invalidDuration: "时长必须在 0.25 到 600 秒之间。",
+          },
+        };
+
+        const formats = {
+          audio: [
+            ["mp3", "MP3"],
+            ["wav", "WAV"],
+            ["m4a", "M4A"],
+            ["flac", "FLAC"],
+          ],
+          video: [
+            ["mp4", "MP4"],
+            ["mkv", "MKV"],
+          ],
+        };
+
+        const state = {
+          api: null,
+          kind: "audio",
+          text: strings.en,
+          busy: false,
+        };
+
+        const summary = document.getElementById("summary");
+        const status = document.getElementById("status");
+        const formatSelect = document.getElementById("formatSelect");
+        const startInput = document.getElementById("startInput");
+        const durationInput = document.getElementById("durationInput");
+        const fileNameInput = document.getElementById("fileNameInput");
+        const openFolderInput = document.getElementById("openFolderInput");
+        const exportButton = document.getElementById("exportButton");
+        const refreshButton = document.getElementById("refreshButton");
+        const currentButton = document.getElementById("currentButton");
+        const closeButton = document.getElementById("closeButton");
+        const kindTabs = Array.from(document.querySelectorAll("[data-kind]"));
+
+        function ready(callback) {
+          if (window.openplayer) {
+            callback(window.openplayer);
+            return;
+          }
+          window.addEventListener("openplayer:ready", (event) => callback(event.detail), { once: true });
+        }
+
+        function applyLocale(api) {
+          const locale = typeof api.locale === "string" ? api.locale : navigator.language;
+          state.text = String(locale).toLowerCase().startsWith("zh") ? strings["zh-CN"] : strings.en;
+          document.documentElement.lang = state.text === strings["zh-CN"] ? "zh-CN" : "en";
+          document.querySelectorAll("[data-i18n]").forEach((element) => {
+            const key = element.getAttribute("data-i18n");
+            const value = state.text[key];
+            if (typeof value === "string") {
+              element.textContent = value;
+            }
+          });
+        }
+
+        function setStatus(message, tone = "") {
+          status.textContent = message;
+          if (tone) {
+            status.dataset.tone = tone;
+          } else {
+            delete status.dataset.tone;
+          }
+        }
+
+        function setBusy(busy) {
+          state.busy = busy;
+          exportButton.disabled = busy;
+          refreshButton.disabled = busy;
+          currentButton.disabled = busy;
+        }
+
+        function renderFormats() {
+          formatSelect.replaceChildren();
+          for (const [value, label] of formats[state.kind]) {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent = label;
+            formatSelect.append(option);
+          }
+        }
+
+        function setKind(kind) {
+          state.kind = kind === "video" ? "video" : "audio";
+          kindTabs.forEach((tab) => {
+            tab.setAttribute("aria-selected", tab.dataset.kind === state.kind ? "true" : "false");
+          });
+          renderFormats();
+        }
+
+        function finiteNumber(value) {
+          const parsed = Number(value);
+          return Number.isFinite(parsed) ? parsed : null;
+        }
+
+        function formatSeconds(value) {
+          if (!Number.isFinite(value)) {
+            return "--";
+          }
+          const total = Math.max(0, value);
+          const minutes = Math.floor(total / 60);
+          const seconds = total - minutes * 60;
+          return `${minutes}:${seconds.toFixed(3).padStart(6, "0")}`;
+        }
+
+        function setSegment(segment) {
+          startInput.value = Number(segment.start).toFixed(3);
+          durationInput.value = Number(segment.duration).toFixed(3);
+          const mediaDuration = Number.isFinite(segment.mediaDuration) ? segment.mediaDuration : 0;
+          summary.textContent = state.text.current(formatSeconds(segment.position), formatSeconds(mediaDuration));
+          setStatus(state.text.ready);
+        }
+
+        async function loadCurrentSegment() {
+          setBusy(true);
+          try {
+            const segment = await window.openplayer.media.currentSegment({ before: 0, duration: 10 });
+            setSegment(segment);
+          } catch (error) {
+            summary.textContent = state.text.noMedia;
+            setStatus(error instanceof Error ? error.message : state.text.noMedia, "error");
+          } finally {
+            setBusy(false);
+          }
+        }
+
+        async function useCurrentStart() {
+          setBusy(true);
+          try {
+            const segment = await window.openplayer.media.currentSegment({ before: 0, duration: finiteNumber(durationInput.value) || 10 });
+            setSegment(segment);
+          } catch (error) {
+            setStatus(error instanceof Error ? error.message : state.text.noMedia, "error");
+          } finally {
+            setBusy(false);
+          }
+        }
+
+        function validateInputs() {
+          const start = finiteNumber(startInput.value);
+          const duration = finiteNumber(durationInput.value);
+          if (start === null || start < 0) {
+            throw new Error(state.text.invalidStart);
+          }
+          if (duration === null || duration < 0.25 || duration > 600) {
+            throw new Error(state.text.invalidDuration);
+          }
+          return { start, duration };
+        }
+
+        async function exportSegment() {
+          try {
+            const { start, duration } = validateInputs();
+            setBusy(true);
+            setStatus(state.text.exporting);
+            const fileName = fileNameInput.value.trim();
+            const artifact = await window.openplayer.media.exportSegment({
+              kind: state.kind,
+              format: formatSelect.value,
+              start,
+              duration,
+              fileName: fileName || undefined,
+              openFolder: openFolderInput.checked,
+            });
+            setStatus(state.text.exported(artifact.path), "ok");
+            await window.openplayer.ui.toast(state.text.exported(artifact.path));
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            setStatus(message, "error");
+            if (state.api) {
+              await state.api.ui.toast(message).catch(() => undefined);
+            }
+          } finally {
+            setBusy(false);
+          }
+        }
+
+        function bindEvents() {
+          kindTabs.forEach((tab) => {
+            tab.addEventListener("click", () => setKind(tab.dataset.kind));
+          });
+          refreshButton.addEventListener("click", () => void loadCurrentSegment());
+          currentButton.addEventListener("click", () => void useCurrentStart());
+          exportButton.addEventListener("click", () => void exportSegment());
+          closeButton.addEventListener("click", () => void state.api.ui.closeView());
+          window.addEventListener("keydown", (event) => {
+            if (event.key === "Escape") {
+              void state.api.ui.closeView();
+            }
+          });
+        }
+
+        ready(async (api) => {
+          state.api = api;
+          applyLocale(api);
+          setKind("audio");
+          bindEvents();
+          await loadCurrentSegment();
+        });
+      })();
+    </script>
+  </body>
+</html>

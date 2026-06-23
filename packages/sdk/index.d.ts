@@ -272,6 +272,30 @@ export interface MediaSegmentTimeline {
   segments: MediaSegment[];
 }
 
+export type MediaSegmentExportKind = "audio" | "video";
+export type AudioSegmentExportFormat = "wav" | "mp3" | "m4a" | "flac";
+export type VideoSegmentExportFormat = "mp4" | "mkv";
+export type MediaSegmentExportFormat = AudioSegmentExportFormat | VideoSegmentExportFormat;
+
+export interface MediaSegmentExportInput {
+  kind: MediaSegmentExportKind;
+  format?: MediaSegmentExportFormat;
+  start: number;
+  duration: number;
+  fileName?: string;
+  openFolder?: boolean;
+}
+
+export interface MediaSegmentExportResult {
+  path: string;
+  kind: MediaSegmentExportKind;
+  format: MediaSegmentExportFormat;
+  mimeType: string;
+  start: number;
+  duration: number;
+  sizeBytes: number;
+}
+
 export interface HostInfo {
   name: "OpenPlayer";
   version: string;
@@ -335,6 +359,7 @@ export type HostCapability =
   | "playlist.write"
   | "media.openStream"
   | "media.segments"
+  | "media.segmentExport"
   | "audio.extractClip"
   | "capture.frame"
   | "mpv.loadOptions"
@@ -371,6 +396,7 @@ export type PluginPermission =
   | "mpv.osd"
   | "mpv.scriptMessage"
   | "media.openStream"
+  | "media.export"
   | "filesystem.pick"
   | "filesystem.reveal"
   | "network.request"
@@ -441,6 +467,8 @@ export type PluginRuntimeEventName =
   | "playback.volumeChanged"
   | "playback.speedChanged"
   | "tracks.changed"
+  | "playlist.changed"
+  | "recording.changed"
   | "theme.changed"
   | "window.fullscreenChanged"
   | "plugin.view.opened"
@@ -539,7 +567,14 @@ export interface PluginStorageInfo {
   pluginId: string;
   schemaVersion: number;
   manifestVersion: number;
+  totalBytes: number;
+  maxValueBytes: number;
   keys: string[];
+}
+
+export interface PluginStorageListInput {
+  prefix?: string;
+  limit?: number;
 }
 
 export interface PluginStorageUpdate {
@@ -562,10 +597,15 @@ export type PluginUiClassName =
   | "op-spacer"
   | "op-button"
   | "op-button--primary"
+  | "op-button--ghost"
+  | "op-button--danger"
   | "op-icon-button"
   | "op-input"
   | "op-select"
   | "op-textarea"
+  | "op-slider"
+  | "op-switch"
+  | "op-switch__thumb"
   | "op-field"
   | "op-label"
   | "op-help"
@@ -577,6 +617,8 @@ export type PluginUiClassName =
   | "op-list-item"
   | "op-badge"
   | "op-empty"
+  | "op-table"
+  | "op-kbd"
   | "op-muted";
 
 export interface OpenPlayerPluginApi {
@@ -642,6 +684,7 @@ export interface OpenPlayerPluginApi {
     current(): Promise<{ media: MediaItem | null; queue: MediaItem[]; currentIndex: number | null }>;
     currentSegment(args?: MediaSegmentInput): Promise<MediaSegment>;
     segmentTimeline(args?: MediaSegmentTimelineInput): Promise<MediaSegmentTimeline>;
+    exportSegment(args: MediaSegmentExportInput): Promise<MediaSegmentExportResult>;
     snapshot(): Promise<MpvSnapshot | null>;
   };
   player: {
@@ -698,7 +741,7 @@ export interface OpenPlayerPluginApi {
   };
   storage: {
     get<T extends JsonValue = JsonValue>(key: string): Promise<T | null>;
-    list<T extends JsonValue = JsonValue>(): Promise<Record<string, T>>;
+    list<T extends JsonValue = JsonValue>(args?: PluginStorageListInput): Promise<Record<string, T>>;
     info(): Promise<PluginStorageInfo>;
     markMigrated(schemaVersion?: number): Promise<PluginStorageInfo>;
     update(patch: PluginStorageUpdate): Promise<PluginStorageInfo>;

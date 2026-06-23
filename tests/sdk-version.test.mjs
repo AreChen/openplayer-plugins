@@ -8,33 +8,35 @@ function readJson(path) {
   return JSON.parse(readFileSync(resolve(path), "utf8"));
 }
 
-test("official plugin repository publishes the 1.5.1 SDK generation", () => {
-  assert.equal(readJson("package.json").version, "1.5.1");
-  assert.equal(readJson("packages/sdk/package.json").version, "1.5.1");
+test("official plugin repository publishes the 1.6.0 SDK generation", () => {
+  assert.equal(readJson("package.json").version, "1.6.0");
+  assert.equal(readJson("packages/sdk/package.json").version, "1.6.0");
 });
 
-test("runtime examples and new wall SDK features require OpenPlayer 1.5.1", () => {
+test("runtime examples and new wall SDK features require OpenPlayer 1.6.0", () => {
   const manifests = [
     "plugins/capture-tools/manifest.json",
     "plugins/iptv-channel-switcher/manifest.json",
     "plugins/multi-stream-wall/manifest.json",
     "plugins/network-stream/manifest.json",
+    "plugins/segment-export/manifest.json",
     "plugins/subtitle-typography/manifest.json",
     "templates/runtime-plugin/manifest.json",
   ].map(readJson);
 
   for (const manifest of manifests) {
-    assert.equal(manifest.version, "1.5.1", `${manifest.id} should publish the 1.5.1 package generation`);
-    assert.equal(manifest.minHostVersion, "1.5.1", `${manifest.id} should target the 1.5.1 host contract`);
+    assert.equal(manifest.version, "1.6.0", `${manifest.id} should publish the 1.6.0 package generation`);
+    assert.equal(manifest.minHostVersion, "1.6.0", `${manifest.id} should target the 1.6.0 host contract`);
   }
 });
 
-test("official plugin READMEs reference 1.5.1 package artifacts", () => {
+test("official plugin READMEs reference 1.6.0 package artifacts", () => {
   const readmes = [
-    ["plugins/capture-tools/README.md", "CaptureTools_1.5.1.opplugin"],
-    ["plugins/iptv-channel-switcher/README.md", "IPTVChannelSwitcher_1.5.1.opplugin"],
-    ["plugins/network-stream/README.md", "NetworkStream_1.5.1.opplugin"],
-    ["plugins/subtitle-typography/README.md", "SubtitleTypography_1.5.1.opplugin"],
+    ["plugins/capture-tools/README.md", "CaptureTools_1.6.0.opplugin"],
+    ["plugins/iptv-channel-switcher/README.md", "IPTVChannelSwitcher_1.6.0.opplugin"],
+    ["plugins/network-stream/README.md", "NetworkStream_1.6.0.opplugin"],
+    ["plugins/segment-export/README.md", "SegmentExport_1.6.0.opplugin"],
+    ["plugins/subtitle-typography/README.md", "SubtitleTypography_1.6.0.opplugin"],
   ];
 
   for (const [readmePath, packageName] of readmes) {
@@ -56,6 +58,112 @@ test("SDK exposes permissioned mpv core controls", () => {
   assert.match(sdk, /setAbLoop/, "SDK should expose AB loop controls");
 });
 
+test("official manifest validation accepts host-supported runtime permissions", () => {
+  const manifest = {
+    id: "dev.openplayer.test.mpv-control",
+    name: "MPV Control Test",
+    version: "1.6.0",
+    apiVersion: "1",
+    entry: "manifest",
+    runtime: {
+      kind: "manifest",
+    },
+    contributes: {
+      capabilities: [
+        {
+          id: "mpv-control",
+          name: "MPV Control",
+          kind: "mpvControl",
+          permissions: ["mpv.core", "mpv.filters", "mpv.osd", "mpv.scriptMessage"],
+        },
+        {
+          id: "segment-export",
+          name: "Segment Export",
+          kind: "audioTool",
+          permissions: ["media.export"],
+        },
+      ],
+    },
+  };
+
+  assert.doesNotThrow(() => validateManifest(manifest, manifest.id));
+});
+
+test("official manifest validation rejects host-unsupported runtime and placements", () => {
+  const wasmRuntime = {
+    id: "dev.openplayer.test.wasm",
+    name: "WASM Test",
+    version: "1.6.0",
+    apiVersion: "1",
+    entry: "manifest",
+    runtime: {
+      kind: "wasm",
+    },
+    contributes: {
+      capabilities: [
+        {
+          id: "capture",
+          name: "Capture",
+          kind: "capture",
+          permissions: ["mpv.capture"],
+        },
+      ],
+    },
+  };
+  const unsupportedSettingPlacement = {
+    id: "dev.openplayer.test.setting-placement",
+    name: "Setting Placement Test",
+    version: "1.6.0",
+    apiVersion: "1",
+    entry: "manifest",
+    runtime: {
+      kind: "manifest",
+    },
+    contributes: {
+      settings: [
+        {
+          id: "inline",
+          label: "Inline",
+          kind: "boolean",
+          placement: "settings",
+          defaultValue: true,
+        },
+      ],
+    },
+  };
+  const unsupportedActionPlacement = {
+    id: "dev.openplayer.test.action-placement",
+    name: "Action Placement Test",
+    version: "1.6.0",
+    apiVersion: "1",
+    entry: "manifest",
+    runtime: {
+      kind: "manifest",
+    },
+    contributes: {
+      actions: [
+        {
+          id: "settings-action",
+          label: "Settings",
+          placement: "settings",
+          command: "app.openSettings",
+          icon: "settings",
+        },
+      ],
+    },
+  };
+
+  assert.throws(() => validateManifest(wasmRuntime, wasmRuntime.id), /unsupported runtime kind wasm/);
+  assert.throws(
+    () => validateManifest(unsupportedSettingPlacement, unsupportedSettingPlacement.id),
+    /unsupported setting placement settings/,
+  );
+  assert.throws(
+    () => validateManifest(unsupportedActionPlacement, unsupportedActionPlacement.id),
+    /unsupported action placement settings/,
+  );
+});
+
 test("SDK exposes API metadata and runtime event subscriptions", () => {
   const sdk = readFileSync(resolve("packages/sdk/index.d.ts"), "utf8");
   const readme = readFileSync(resolve("packages/sdk/README.md"), "utf8");
@@ -66,10 +174,51 @@ test("SDK exposes API metadata and runtime event subscriptions", () => {
   assert.match(sdk, /PluginRuntimeEventName/, "SDK should type runtime event names");
   assert.match(sdk, /events:\s*\{[\s\S]*subscribe/, "SDK should expose openplayer.events.subscribe");
   assert.match(sdk, /events:\s*\{[\s\S]*unsubscribe/, "SDK should expose openplayer.events.unsubscribe");
+  assert.match(sdk, /"playlist\.changed"/, "SDK should type playlist changed events");
+  assert.match(sdk, /"recording\.changed"/, "SDK should type recording changed events");
   assert.match(sdk, /log:\s*\{[\s\S]*info\(message: string\): Promise<null>/, "SDK should expose plugin log info");
   assert.match(sdk, /warn\(message: string\): Promise<null>/, "SDK should expose plugin log warning");
   assert.match(sdk, /error\(message: string\): Promise<null>/, "SDK should expose plugin log error");
+  assert.match(readme, /playlist\.changed[\s\S]*recording\.changed/, "SDK README should document queue and recording change events");
   assert.match(readme, /openplayer\.log\.info[\s\S]*plugin runtime log panel/, "SDK README should document host-visible plugin logs");
+});
+
+test("official manifest validation mirrors host runtime event allowlist", () => {
+  const manifest = {
+    id: "dev.openplayer.test.events",
+    name: "Runtime Events Test",
+    version: "1.6.0",
+    apiVersion: "1",
+    entry: "manifest",
+    runtime: {
+      kind: "webviewJs",
+      entry: "runtime/plugin.js",
+      sandbox: "openplayer-worker",
+      events: ["playlist.changed", "recording.changed"],
+    },
+    contributes: {
+      capabilities: [
+        {
+          id: "events",
+          name: "Events",
+          kind: "mpvControl",
+        },
+      ],
+    },
+  };
+
+  assert.doesNotThrow(() => validateManifest(manifest, manifest.id));
+  assert.throws(
+    () =>
+      validateManifest(
+        {
+          ...manifest,
+          runtime: { ...manifest.runtime, events: ["playlist.changed", "unsafe.event"] },
+        },
+        manifest.id,
+      ),
+    /unsupported runtime event unsafe\.event/,
+  );
 });
 
 test("SDK exposes host-managed plugin task lifecycle primitives", () => {
@@ -188,8 +337,14 @@ test("SDK documents theme-aware plugin UI component classes", () => {
   assert.match(sdk, /"op-field"/, "SDK should include the standard field class");
   assert.match(sdk, /"op-tab"/, "SDK should include the standard tab class");
   assert.match(sdk, /"op-empty"/, "SDK should include the standard empty-state class");
+  assert.match(sdk, /"op-button--danger"/, "SDK should include the standard danger button variant");
+  assert.match(sdk, /"op-switch"/, "SDK should include the standard switch class");
+  assert.match(sdk, /"op-slider"/, "SDK should include the standard slider class");
+  assert.match(sdk, /"op-table"/, "SDK should include the standard table class");
+  assert.match(sdk, /"op-kbd"/, "SDK should include the standard keyboard hint class");
   assert.match(readme, /\.op-button[\s\S]*--op-accent/, "SDK README should document theme-aware standard plugin controls");
   assert.match(readme, /\.op-toolbar[\s\S]*\.op-field[\s\S]*\.op-tabs[\s\S]*\.op-empty/, "SDK README should document reusable plugin UI layout and state classes");
+  assert.match(readme, /\.op-switch[\s\S]*\.op-slider[\s\S]*\.op-table[\s\S]*\.op-kbd/, "SDK README should document interactive and dense-data plugin UI classes");
 });
 
 test("SDK exposes plugin storage schema metadata for upgrade-aware plugins", () => {
@@ -198,14 +353,51 @@ test("SDK exposes plugin storage schema metadata for upgrade-aware plugins", () 
   const validator = readFileSync(resolve("scripts/validate-manifest.mjs"), "utf8");
 
   assert.match(sdk, /interface PluginStorageInfo/, "SDK should type plugin storage schema metadata");
+  assert.match(sdk, /totalBytes: number/, "SDK should type plugin storage byte usage");
+  assert.match(sdk, /maxValueBytes: number/, "SDK should type plugin storage value limits");
+  assert.match(sdk, /interface PluginStorageListInput/, "SDK should type filtered plugin storage listing");
   assert.match(sdk, /interface PluginStorageUpdate/, "SDK should type atomic storage batch updates");
+  assert.match(sdk, /list<T extends JsonValue = JsonValue>\(args\?: PluginStorageListInput\)/, "SDK should expose filtered openplayer.storage.list");
   assert.match(sdk, /info\(\): Promise<PluginStorageInfo>/, "SDK should expose openplayer.storage.info");
   assert.match(sdk, /markMigrated\(schemaVersion\?: number\): Promise<PluginStorageInfo>/, "SDK should expose storage migration acknowledgement");
   assert.match(sdk, /update\(patch: PluginStorageUpdate\): Promise<PluginStorageInfo>/, "SDK should expose atomic storage batch updates");
   assert.match(sdk, /interface PluginStorageContribution/, "SDK should type manifest storage contributions");
   assert.match(validator, /validateStorageContribution/, "official manifest validation should validate contributes.storage");
   assert.match(readme, /contributes\.storage[\s\S]*defaults[\s\S]*upgrade[\s\S]*storage\.info/, "SDK README should document storage defaults and upgrade-aware migrations");
+  assert.match(readme, /storage\.list\(\{ prefix[\s\S]*totalBytes[\s\S]*maxValueBytes/, "SDK README should document filtered storage scans and quota metadata");
   assert.match(readme, /storage\.update[\s\S]*set[\s\S]*remove/, "SDK README should document atomic storage batch updates");
+});
+
+test("runtime plugin template uses its manifest-declared storage defaults", () => {
+  const manifest = readJson("templates/runtime-plugin/manifest.json");
+  const runtime = readFileSync(resolve("templates/runtime-plugin/runtime/plugin.js"), "utf8");
+  const defaultKeys = Object.keys(manifest.contributes.storage.defaults).sort();
+  const runtimeKeys = [
+    ...new Set([...runtime.matchAll(/openplayer\.storage\.(?:get|set)\("([^"]+)"/g)].map((match) => match[1])),
+  ].sort();
+
+  assert.deepEqual(runtimeKeys, defaultKeys);
+});
+
+test("official manifest validation mirrors host storage default limits", () => {
+  const manifest = {
+    id: "dev.openplayer.test.too-many-storage-defaults",
+    name: "Too Many Storage Defaults",
+    version: "1.6.0",
+    apiVersion: "1",
+    entry: "manifest",
+    runtime: {
+      kind: "manifest",
+    },
+    contributes: {
+      storage: {
+        version: 1,
+        defaults: Object.fromEntries(Array.from({ length: 257 }, (_, index) => [`key.${index}`, index])),
+      },
+    },
+  };
+
+  assert.throws(() => validateManifest(manifest, manifest.id), /storage defaults define too many keys/);
 });
 
 test("SDK exposes generic current media segment primitives", () => {
@@ -223,6 +415,23 @@ test("SDK exposes generic current media segment primitives", () => {
   assert.match(readme, /segmentTimeline[\s\S]*batch transcription/, "SDK README should document segment timelines for batch transcription");
 });
 
+test("SDK exposes host-mediated media segment export primitives", () => {
+  const sdk = readFileSync(resolve("packages/sdk/index.d.ts"), "utf8");
+  const validator = readFileSync(resolve("scripts/validate-manifest.mjs"), "utf8");
+  const readme = readFileSync(resolve("packages/sdk/README.md"), "utf8");
+
+  assert.match(sdk, /"media\.segmentExport"/, "SDK should type media segment export as a host capability");
+  assert.match(sdk, /"media\.export"/, "SDK should type the media.export permission");
+  assert.match(sdk, /type MediaSegmentExportKind = "audio" \| "video"/, "SDK should type audio and video segment export kinds");
+  assert.match(sdk, /type AudioSegmentExportFormat = "wav" \| "mp3" \| "m4a" \| "flac"/, "SDK should type audio export formats");
+  assert.match(sdk, /type VideoSegmentExportFormat = "mp4" \| "mkv"/, "SDK should type video export formats");
+  assert.match(sdk, /interface MediaSegmentExportInput/, "SDK should type segment export input");
+  assert.match(sdk, /interface MediaSegmentExportResult/, "SDK should type segment export results");
+  assert.match(sdk, /exportSegment\(args: MediaSegmentExportInput\): Promise<MediaSegmentExportResult>/, "SDK should expose openplayer.media.exportSegment");
+  assert.match(validator, /"media\.export"/, "official manifest validation should allow media.export as a resource permission");
+  assert.match(readme, /media\.exportSegment[\s\S]*Downloads[\s\S]*mp3[\s\S]*mp4/, "SDK README should document host-mediated audio and video segment export");
+});
+
 test("SDK does not expose provider-specific AI permissions", () => {
   const sdk = readFileSync(resolve("packages/sdk/index.d.ts"), "utf8");
   const validator = readFileSync(resolve("scripts/validate-manifest.mjs"), "utf8");
@@ -237,7 +446,7 @@ test("official manifest validation rejects provider-specific AI capability kinds
   const manifest = {
     id: "dev.example.ai-plugin",
     name: "Example AI Plugin",
-    version: "1.5.1",
+    version: "1.6.0",
     entry: "manifest",
     contributes: {
       capabilities: [
@@ -264,7 +473,11 @@ test("SDK exposes managed artifact uploads for network requests", () => {
   assert.match(sdk, /interface NetworkJsonResponse/, "SDK should type JSON network responses");
   assert.match(sdk, /requestJson<T extends JsonValue = JsonValue>\(args: NetworkJsonRequestArgs\): Promise<NetworkJsonResponse<T>>/, "SDK should expose openplayer.network.requestJson");
   assert.match(readme, /bodyFile[\s\S]*audio\.extractClip/, "SDK README should document artifact upload from extracted audio clips");
-  assert.match(readme, /requestJson[\s\S]*AI provider/, "SDK README should document requestJson for JSON provider APIs");
+  assert.match(
+    readme,
+    /requestJson[\s\S]*provider-backed JSON APIs/,
+    "SDK README should document requestJson for provider-backed JSON APIs",
+  );
 });
 
 test("SDK validation and docs expose the tv action icon", () => {
@@ -286,7 +499,7 @@ test("manifest validation supports setting-backed side panel opacity", () => {
   assert.equal(manifest.contributes.settings.find((setting) => setting.id === "panel-opacity").kind, "number");
 });
 
-test("network stream runtime uses 1.5.1 host capability metadata before opening streams", () => {
+test("network stream runtime uses 1.6.0 host capability metadata before opening streams", () => {
   const runtime = readFileSync(resolve("plugins/network-stream/runtime/plugin.js"), "utf8");
 
   assert.match(runtime, /openplayer\.api\.compatibility/, "network stream should read SDK compatibility metadata");

@@ -33,7 +33,7 @@ npm run build
 The package is written to:
 
 ```text
-dist/IPTVChannelSwitcher_1.5.1.opplugin
+dist/IPTVChannelSwitcher_1.6.0.opplugin
 ```
 
 ## Install

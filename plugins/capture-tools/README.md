@@ -30,7 +30,7 @@ npm run build
 The package is written to:
 
 ```text
-dist/CaptureTools_1.5.1.opplugin
+dist/CaptureTools_1.6.0.opplugin
 ```
 
 ## Install

@@ -389,8 +389,8 @@
     </style>
   </head>
   <body>
-    <main class="app">
-      <header class="toolbar">
+    <main class="app op-view">
+      <header class="toolbar op-toolbar">
         <div class="title">
           <h1 data-i18n="title">Multi-Stream Wall</h1>
           <p id="summary">0 streams</p>
@@ -398,22 +398,22 @@
         <div class="actions">
           <span class="status" id="limitLabel"></span>
           <button class="toggle" id="statsToggle" type="button" aria-pressed="true" title="Toggle stats"></button>
-          <button class="button" id="clearButton" type="button" data-i18n="clear">Clear</button>
-          <button class="button button--primary" id="editButton" type="button" data-i18n="edit">Streams</button>
-          <button class="button" id="closeButton" type="button" data-i18n="close">Close</button>
+          <button class="button op-button" id="clearButton" type="button" data-i18n="clear">Clear</button>
+          <button class="button button--primary op-button op-button--primary" id="editButton" type="button" data-i18n="edit">Streams</button>
+          <button class="button op-button" id="closeButton" type="button" data-i18n="close">Close</button>
         </div>
       </header>
 
       <section class="wall-wrap" id="wallWrap">
         <div class="grid" id="grid"></div>
-        <div class="empty" id="emptyState">
+        <div class="empty op-empty" id="emptyState">
           <div class="empty-card">
             <h2 data-i18n="emptyTitle">Add network streams</h2>
             <p data-i18n="emptyBody">
               Paste one RTSP, RTMP, HTTP(S), HLS, or WebRTC/WHEP URL per line.
               OpenPlayer uses native mpv viewports and browser WebRTC tiles together.
             </p>
-            <button class="button button--primary" id="emptyEditButton" type="button" data-i18n="edit">
+            <button class="button button--primary op-button op-button--primary" id="emptyEditButton" type="button" data-i18n="edit">
               Streams
             </button>
           </div>
@@ -424,7 +424,7 @@
             <p data-i18n="dialogBody">One URL per line. Supported protocols: RTSP, RTMP, HTTP(S), HLS .m3u8, and WebRTC/WHEP.</p>
             <textarea id="streamInput" spellcheck="false"></textarea>
             <div class="stream-options">
-              <label class="field">
+              <label class="field op-field">
                 <span data-i18n="latencyModeLabel">RTSP latency</span>
                 <select id="latencyModeSelect">
                   <option value="off" data-i18n="latencyModeOff">Off</option>
@@ -433,21 +433,21 @@
                   <option value="aggressive" data-i18n="latencyModeAggressive">Aggressive</option>
                 </select>
               </label>
-              <label class="field">
+              <label class="field op-field">
                 <span data-i18n="rtspTransportLabel">RTSP transport</span>
                 <select id="rtspTransportSelect">
                   <option value="tcp">TCP</option>
                   <option value="udp">UDP</option>
                 </select>
               </label>
-              <label class="field">
+              <label class="field op-field">
                 <span data-i18n="bufferMsLabel">Buffer ms</span>
                 <input id="bufferMsInput" type="number" min="50" max="2000" step="50" />
               </label>
             </div>
             <div class="dialog-actions">
-              <button class="button" id="cancelButton" type="button" data-i18n="cancel">Cancel</button>
-              <button class="button button--primary" id="saveButton" type="button" data-i18n="save">Apply</button>
+              <button class="button op-button" id="cancelButton" type="button" data-i18n="cancel">Cancel</button>
+              <button class="button button--primary op-button op-button--primary" id="saveButton" type="button" data-i18n="save">Apply</button>
             </div>
           </div>
         </section>

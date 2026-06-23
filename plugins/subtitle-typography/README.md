@@ -27,7 +27,7 @@ npm run build
 The package is written to:
 
 ```text
-dist/SubtitleTypography_1.5.1.opplugin
+dist/SubtitleTypography_1.6.0.opplugin
 ```
 
 ## Install

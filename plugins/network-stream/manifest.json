@@ -1,9 +1,9 @@
 {
   "id": "dev.openplayer.network.stream",
   "name": "Network Stream",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "apiVersion": "1",
-  "minHostVersion": "1.5.1",
+  "minHostVersion": "1.6.0",
   "author": "OpenPlayer Team",
   "updateUrl": "https://github.com/AreChen/openplayer-plugins/releases",
   "description": "Open RTSP, RTMP, and HTTP(S) streams through OpenPlayer's native stream dialog.",

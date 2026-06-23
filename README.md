@@ -9,12 +9,13 @@ The player repository owns the plugin host API, runtime behavior, and security
 model. This repository owns official plugin implementation code and packaged
 `.opplugin` release assets.
 
-The current plugin packages target OpenPlayer SDK `1.5.1`. The bundled SDK
+The current plugin packages target OpenPlayer SDK `1.6.0`. The bundled SDK
 types cover host API compatibility checks, capability discovery, runtime event
-subscriptions, setting snapshots, scoped storage, validated network requests,
-native dialogs, custom views with setting-backed side-panel opacity, AB loop
-controls, and permission-gated mpv playback, filter, OSD, and script-message
-APIs.
+subscriptions, setting snapshots, scoped storage with bounded prefix scans and
+quota metadata, validated network requests, native dialogs, host-mediated
+audio/video segment export, custom views with setting-backed side-panel opacity
+and a theme-aware `.op-*` UI Kit, AB loop controls, and permission-gated mpv
+playback, filter, OSD, and script-message APIs.
 
 Action icons include `tv` for TV-like channel browsers such as IPTV plugins,
 while `stream` remains the generic network-stream entry icon.
@@ -46,6 +47,13 @@ plugins/
     README.md
     runtime/
       plugin.js
+  segment-export/
+    manifest.json
+    README.md
+    runtime/
+      plugin.js
+    view/
+      index.html
   subtitle-typography/
     manifest.json
     README.md
@@ -72,6 +80,16 @@ worker-based plugins.
 Plugin manifests include SDK compatibility and maintenance metadata:
 `apiVersion`, `minHostVersion`, `author`, and `updateUrl`.
 
+Authoring references:
+
+- [Host plugin overview](https://github.com/AreChen/OpenPlayer/blob/main/docs/plugins/README.md)
+  is the source of truth for manifest behavior, custom views, standardized
+  `.op-*` UI classes, permissions, and validation rules.
+- [SDK 1.6 developer guide](https://github.com/AreChen/OpenPlayer/blob/main/docs/plugins/sdk-1.6-developer-guide.md)
+  is the source of truth for the runtime bridge, generic composable media
+  workflows, and storage lifecycle rules including `contributes.storage`, install
+  defaults, upgrade migrations, and uninstall cleanup.
+
 ## Official Plugins
 
 - `Capture Tools` - screenshots and lightweight mpv stream recording with
@@ -87,6 +105,9 @@ Plugin manifests include SDK compatibility and maintenance metadata:
 - `Multi-Stream Wall` - split-screen monitor wall for RTSP, RTMP, HTTP(S), HLS,
   and WebRTC/WHEP streams with optional latency and bitrate overlays, rounded
   native tiles, browser WebRTC tiles, and dialog-safe native wall visibility.
+- `Segment Export` - side-panel controls for exporting selected audio segments
+  as `wav`, `mp3`, `m4a`, or `flac`, and selected video segments as `mp4` or
+  `mkv` through OpenPlayer's host-managed export bridge.
 
 ## Build
 
@@ -102,7 +123,10 @@ plugin-private schema version and small JSON defaults. OpenPlayer initializes
 missing defaults during install/upgrade, exposes `openplayer.storage.info()` for
 plugin-owned migrations, accepts `openplayer.storage.markMigrated()` after the
 plugin finishes migration, and removes that storage when the plugin is
-uninstalled.
+uninstalled. Cache-heavy plugins can use
+`openplayer.storage.list({ prefix, limit })` plus `totalBytes` and
+`maxValueBytes` from `storage.info()` to prune private cache chunks without raw
+redb access.
 
 ## Install
 
