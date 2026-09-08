@@ -1,6 +1,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { validateNativeModules, validateNativeFiles } from "./validate-native.mjs";
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pluginsDir = path.join(rootDir, "plugins");
@@ -49,6 +50,7 @@ const supportedActionPlacements = new Set([
 const supportedSettingKinds = new Set(["text", "number", "boolean", "select", "color", "directory"]);
 const supportedViewPresentations = new Set(["overlay", "sidePanel"]);
 const supportedCapabilityKinds = new Set([
+  "nativeTool",
   "subtitleStyle",
   "capture",
   "streamSource",
@@ -57,6 +59,7 @@ const supportedCapabilityKinds = new Set([
   "mpvControl",
 ]);
 const supportedPermissions = new Set([
+  "native.process",
   "mpv.subtitleStyle",
   "mpv.loadOptions",
   "mpv.capture",
@@ -135,6 +138,7 @@ export async function validatePluginDirectory(pluginDir) {
   const manifest = JSON.parse(await fs.readFile(manifestPath, "utf8"));
   validateManifest(manifest, path.basename(pluginDir));
   await validatePackagePaths(pluginDir);
+  await validateNativeFiles(pluginDir, manifest.contributes?.nativeModules ?? []);
   return { manifest, manifestPath, pluginDir };
 }
 
@@ -177,6 +181,7 @@ export function validateManifest(manifest, fallbackId) {
   validateArray(contributes.themes, (theme) => validateTheme(manifest.id, theme));
   validateArray(contributes.capabilities, (capability) => validateCapability(manifest.id, capability));
   validateStorageContribution(manifest.id, contributes.storage);
+  validateNativeModules(contributes.nativeModules, (contributes.capabilities ?? []).flatMap((c) => c.permissions ?? []));
   const settingsById = new Map((contributes.settings ?? []).map((setting) => [setting.id, setting]));
   validateArray(contributes.views, (view) => validateView(manifest.id, view, settingsById));
 }

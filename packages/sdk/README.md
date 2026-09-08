@@ -17,6 +17,13 @@ openplayer.commands.register("plugin.example", async () => {
 
 ## API Groups
 
+- `openplayer.native` - development-only trusted native module discovery,
+  confirmed startup, bounded control RPC, and process cleanup. Requires
+  `native.process`; this is not an OS sandbox. `native.video.validatePlan`
+  checks composable format/rate contracts but always returns `executable: false`
+  and does not enable live video effects. Published 1.6.3 binaries do not include
+  this extension. See the [native helper and example](../native-sdk/README.md).
+
 - `openplayer.host`, `openplayer.api`, and `openplayer.capabilities` - host
   version metadata, API compatibility metadata, supported host capability
   discovery, and the current plugin permission list.

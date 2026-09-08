@@ -384,9 +384,12 @@ export type HostCapability =
   | "ui.toast"
   | "ui.panels"
   | "ui.permissionRisk"
+  | "native.process"
+  | "native.videoPlan"
   | "ui.settings";
 
 export type PluginPermission =
+  | "native.process"
   | "mpv.subtitleStyle"
   | "mpv.loadOptions"
   | "mpv.capture"
@@ -621,7 +624,59 @@ export type PluginUiClassName =
   | "op-kbd"
   | "op-muted";
 
+export type NativeTargetPlatform = "windows-x86_64" | "windows-aarch64" | "linux-x86_64" | "linux-aarch64" | "macos-x86_64" | "macos-aarch64";
+export interface NativeModuleContribution {
+  id: string;
+  protocol: "openplayer-native-v1";
+  methods: string[];
+  targets: Partial<Record<NativeTargetPlatform, { entry: string; sha256: string; args?: string[] }>>;
+}
+export interface NativeModuleInfo {
+  id: string;
+  protocol: "openplayer-native-v1";
+  methods: string[];
+  supported: boolean;
+  running: boolean;
+}
+export interface NativeVideoFormat {
+  width: number;
+  height: number;
+  frameRate: { numerator: number; denominator: number };
+  pixelFormat: "rgba8" | "rgba16f";
+  colorSpace: "srgb" | "linear-srgb" | "bt2020-pq";
+}
+export interface NativeVideoPlan {
+  input: NativeVideoFormat;
+  stages: Array<{
+    moduleId: string;
+    input: NativeVideoFormat;
+    output: NativeVideoFormat;
+    lookaheadFrames: number;
+    maxOutputFrames: number;
+  }>;
+}
+export interface NativePluginApi {
+  list(): Promise<NativeModuleInfo[]>;
+  /** Prompts for each new process. Native software is NOT sandboxed. */
+  start(moduleId: string): Promise<void>;
+  /** Sequential 64 KiB control RPC, timeout 1..5000 ms; errors terminate the session. */
+  call<T = unknown>(moduleId: string, method: string, params?: unknown, options?: { timeoutMs?: number }): Promise<T>;
+  stop(moduleId: string): Promise<void>;
+  stopAll(): Promise<void>;
+  video: {
+    /** Validation only. Does NOT attach processing to mpv or execute any stage. */
+    validatePlan(plan: NativeVideoPlan): Promise<{
+      plan: NativeVideoPlan;
+      output: NativeVideoFormat;
+      lookaheadMs: number;
+      executable: false;
+    }>;
+  };
+}
+
 export interface OpenPlayerPluginApi {
+  /** Development host extension; check capabilities.has("native.process") first. */
+  native: NativePluginApi;
   readonly sdkVersion: string;
   readonly api: {
     readonly compatibility: ApiCompatibility;
