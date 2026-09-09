@@ -668,8 +668,11 @@ export interface NativePluginApi {
   stop(moduleId: string): Promise<void>;
   stopAll(): Promise<void>;
   video: {
-    /** Single-stage SDR <=3840x2160. Optional HDR/DV-to-SDR conversion preserves resolution, not HDR. */
-    attach(moduleId: string, options?: { inputConversion?: "none" | "sdr-bt709"; settings?: Record<string, unknown> }): Promise<NativeVideoStatus>;
+    /** Single-stage SDR <=3840x2160. HDR/DV-to-SDR preserves resolution, not HDR.
+     * Optional frameRateLimit (finite 1..120) reduces cadence before processing,
+     * without slowing audio. Omit to preserve source cadence. Set before attachment.
+     */
+    attach(moduleId: string, options?: { inputConversion?: "none" | "sdr-bt709"; frameRateLimit?: number; settings?: Record<string, unknown> }): Promise<NativeVideoStatus>;
     /** Remove the owned filter and close frames, leaving the control module running. */
     detach(moduleId: string): Promise<NativeVideoStatus>;
     status(moduleId: string): Promise<NativeVideoStatus>;

@@ -21,7 +21,7 @@ async function verify() {
   const cannotExecute: false = validated.executable;
   await api.log.info(`${result.name} ${cannotExecute}`);
   if (api.capabilities.has("native.video") && api.capabilities.hasPermission("native.video")) {
-    const attached = await api.native.video.attach(module.id, { inputConversion: "sdr-bt709", settings: { gpu_uuid: "GPU-example" } });
+    const attached = await api.native.video.attach(module.id, { inputConversion: "sdr-bt709", frameRateLimit: 15, settings: { gpu_uuid: "GPU-example" } });
     // @ts-expect-error host conversion is a bounded option, not an arbitrary filter graph
     await api.native.video.attach(module.id, { inputConversion: "lavfi=arbitrary" });
     const enabled: boolean = attached.filterEnabled;
