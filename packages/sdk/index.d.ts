@@ -661,15 +661,15 @@ export interface NativeVideoPlan {
 }
 export interface NativePluginApi {
   list(): Promise<NativeModuleInfo[]>;
-  /** Prompts for each new process. Native software is NOT sandboxed. */
+  /** Uses installed declared permissions without repeat prompts. Native software is NOT sandboxed. */
   start(moduleId: string): Promise<void>;
   /** Sequential 64 KiB control RPC, timeout 1..5000 ms; errors terminate the session. */
   call<T = unknown>(moduleId: string, method: string, params?: unknown, options?: { timeoutMs?: number }): Promise<T>;
   stop(moduleId: string): Promise<void>;
   stopAll(): Promise<void>;
   video: {
-    /** Single-stage, 8-bit limited BT.709 SDR <=1080p. Call start and configure the module first. */
-    attach(moduleId: string, options?: { settings?: Record<string, unknown> }): Promise<NativeVideoStatus>;
+    /** Single-stage SDR <=3840x2160. Optional HDR/DV-to-SDR conversion preserves resolution, not HDR. */
+    attach(moduleId: string, options?: { inputConversion?: "none" | "sdr-bt709"; settings?: Record<string, unknown> }): Promise<NativeVideoStatus>;
     /** Remove the owned filter and close frames, leaving the control module running. */
     detach(moduleId: string): Promise<NativeVideoStatus>;
     status(moduleId: string): Promise<NativeVideoStatus>;
