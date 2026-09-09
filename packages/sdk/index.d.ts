@@ -386,10 +386,12 @@ export type HostCapability =
   | "ui.permissionRisk"
   | "native.process"
   | "native.videoPlan"
+  | "native.video"
   | "ui.settings";
 
 export type PluginPermission =
   | "native.process"
+  | "native.video"
   | "mpv.subtitleStyle"
   | "mpv.loadOptions"
   | "mpv.capture"
@@ -629,6 +631,8 @@ export interface NativeModuleContribution {
   id: string;
   protocol: "openplayer-native-v1";
   methods: string[];
+  /** Windows x64, native.video permission; verified package-root runtime inventory. */
+  videoAdapter?: "vapoursynth-rgb-v1";
   targets: Partial<Record<NativeTargetPlatform, { entry: string; sha256: string; args?: string[] }>>;
 }
 export interface NativeModuleInfo {
@@ -664,6 +668,11 @@ export interface NativePluginApi {
   stop(moduleId: string): Promise<void>;
   stopAll(): Promise<void>;
   video: {
+    /** Single-stage, 8-bit limited BT.709 SDR <=1080p. Call start and configure the module first. */
+    attach(moduleId: string, options?: { settings?: Record<string, unknown> }): Promise<NativeVideoStatus>;
+    /** Remove the owned filter and close frames, leaving the control module running. */
+    detach(moduleId: string): Promise<NativeVideoStatus>;
+    status(moduleId: string): Promise<NativeVideoStatus>;
     /** Validation only. Does NOT attach processing to mpv or execute any stage. */
     validatePlan(plan: NativeVideoPlan): Promise<{
       plan: NativeVideoPlan;
@@ -672,6 +681,14 @@ export interface NativePluginApi {
       executable: false;
     }>;
   };
+}
+
+export interface NativeVideoStatus {
+  supported: boolean;
+  running: boolean;
+  /** Cleanup lease exists; check filterEnabled and module diagnostics for actual processing. */
+  attached: boolean;
+  filterEnabled: boolean;
 }
 
 export interface OpenPlayerPluginApi {

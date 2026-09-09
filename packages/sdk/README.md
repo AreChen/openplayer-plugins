@@ -23,6 +23,11 @@ openplayer.commands.register("plugin.example", async () => {
   checks composable format/rate contracts but always returns `executable: false`
   and does not enable live video effects. Published 1.6.3 binaries do not include
   this extension. See the [native helper and example](../native-sdk/README.md).
+- `openplayer.native.video.attach/detach/status` - development Windows x64
+  single-stage SDR attachment, requiring `native.video` plus a declared
+  `vapoursynth-rgb-v1` adapter. The runtime is trusted in-process code; starting
+  its native module requires confirmation. It is distinct from plan validation.
+  See the [host video contract](https://github.com/AreChen/OpenPlayer/blob/main/docs/plugins/native-video.md).
 
 - `openplayer.host`, `openplayer.api`, and `openplayer.capabilities` - host
   version metadata, API compatibility metadata, supported host capability

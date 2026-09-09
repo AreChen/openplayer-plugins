@@ -20,6 +20,13 @@ async function verify() {
   const validated = await api.native.video.validatePlan(plan);
   const cannotExecute: false = validated.executable;
   await api.log.info(`${result.name} ${cannotExecute}`);
+  if (api.capabilities.has("native.video") && api.capabilities.hasPermission("native.video")) {
+    const attached = await api.native.video.attach(module.id, { settings: { gpu_uuid: "GPU-example" } });
+    const enabled: boolean = attached.filterEnabled;
+    await api.native.video.status(module.id);
+    await api.native.video.detach(module.id);
+    void enabled;
+  }
   await api.native.stopAll();
 }
 void verify;

@@ -35,3 +35,13 @@ test("packaging verifies the actual native executable digest", async () => {
     await assert.rejects(validateNativeFiles(dir, [m]), /sha256 mismatch/);
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
+
+test("video attachment requires a declared adapter, permission and frame methods", () => {
+  const m = { ...module(), videoAdapter: "vapoursynth-rgb-v1", methods: ["frames.open", "frames.status", "frames.close"] };
+  const permissions = ["native.process", "native.video"];
+  assert.doesNotThrow(() => validateNativeModules([m], permissions));
+  assert.throws(() => validateNativeModules([m], ["native.process"]));
+  for (const patch of [{ videoAdapter: "arbitrary.py" }, { methods: ["frames.open"] }, { targets: { "linux-x86_64": m.targets["windows-x86_64"] } }]) {
+    assert.throws(() => validateNativeModules([{ ...m, ...patch }], permissions));
+  }
+});

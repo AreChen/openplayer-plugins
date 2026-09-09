@@ -60,6 +60,7 @@ const supportedCapabilityKinds = new Set([
 ]);
 const supportedPermissions = new Set([
   "native.process",
+  "native.video",
   "mpv.subtitleStyle",
   "mpv.loadOptions",
   "mpv.capture",

@@ -13,13 +13,17 @@ export function validateNativeModules(modules, permissions) {
   if (modules.length && !permissions.includes("native.process")) throw new Error("nativeModules requires native.process");
   const ids = new Set();
   for (const module of modules) {
-    if (!fields(module, ["id", "protocol", "methods", "targets"]) || !identifier(module.id) || ids.has(module.id)
+    if (!fields(module, ["id", "protocol", "methods", "targets", "videoAdapter"]) || !identifier(module.id) || ids.has(module.id)
       || module.protocol !== "openplayer-native-v1") throw new Error("invalid native module identity or protocol");
     ids.add(module.id);
     if (!Array.isArray(module.methods) || module.methods.length < 1 || module.methods.length > 64
       || new Set(module.methods).size !== module.methods.length
       || module.methods.some((m) => !identifier(m) || m.startsWith("host."))) throw new Error("invalid native methods");
     if (!record(module.targets) || Object.keys(module.targets).length < 1 || Object.keys(module.targets).length > 6) throw new Error("invalid native targets");
+    if (module.videoAdapter !== undefined && (module.videoAdapter !== "vapoursynth-rgb-v1"
+      || !permissions.includes("native.video")
+      || !["frames.open", "frames.status", "frames.close"].every((m) => module.methods.includes(m))
+      || Object.keys(module.targets).some((p) => p !== "windows-x86_64"))) throw new Error("invalid native video adapter declaration");
     for (const [platform, target] of Object.entries(module.targets)) {
       if (!platforms.has(platform) || !fields(target, ["entry", "sha256", "args"])) throw new Error("invalid native target");
       if (typeof target.entry !== "string" || Buffer.byteLength(target.entry) > 240 || /[\\:\0]/.test(target.entry)
