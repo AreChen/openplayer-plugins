@@ -673,6 +673,10 @@ export interface NativePluginApi {
     /** Remove the owned filter and close frames, leaving the control module running. */
     detach(moduleId: string): Promise<NativeVideoStatus>;
     status(moduleId: string): Promise<NativeVideoStatus>;
+    /** Re-filter the paused position via exact seek. Returns true when queued, false during playback.
+     * Requires an active owned attachment and seekable media; does not resume playback.
+     */
+    refreshPaused(moduleId: string): Promise<boolean>;
     /** Validation only. Does NOT attach processing to mpv or execute any stage. */
     validatePlan(plan: NativeVideoPlan): Promise<{
       plan: NativeVideoPlan;

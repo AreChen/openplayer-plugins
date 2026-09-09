@@ -26,6 +26,8 @@ async function verify() {
     await api.native.video.attach(module.id, { inputConversion: "lavfi=arbitrary" });
     const enabled: boolean = attached.filterEnabled;
     await api.native.video.status(module.id);
+    const refreshQueued: boolean = await api.native.video.refreshPaused(module.id);
+    void refreshQueued;
     await api.native.video.detach(module.id);
     void enabled;
   }
