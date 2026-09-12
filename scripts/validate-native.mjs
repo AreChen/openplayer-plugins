@@ -20,7 +20,7 @@ export function validateNativeModules(modules, permissions) {
       || new Set(module.methods).size !== module.methods.length
       || module.methods.some((m) => !identifier(m) || m.startsWith("host."))) throw new Error("invalid native methods");
     if (!record(module.targets) || Object.keys(module.targets).length < 1 || Object.keys(module.targets).length > 6) throw new Error("invalid native targets");
-    if (module.videoAdapter !== undefined && (module.videoAdapter !== "vapoursynth-rgb-v1"
+    if (module.videoAdapter !== undefined && (!["vapoursynth-rgb-v1", "present-rgba-v1"].includes(module.videoAdapter)
       || !permissions.includes("native.video")
       || !["frames.open", "frames.status", "frames.close"].every((m) => module.methods.includes(m))
       || Object.keys(module.targets).some((p) => p !== "windows-x86_64"))) throw new Error("invalid native video adapter declaration");

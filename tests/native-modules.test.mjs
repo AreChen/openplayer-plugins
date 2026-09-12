@@ -36,12 +36,22 @@ test("packaging verifies the actual native executable digest", async () => {
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
 
-test("video attachment requires a declared adapter, permission and frame methods", () => {
-  const m = { ...module(), videoAdapter: "vapoursynth-rgb-v1", methods: ["frames.open", "frames.status", "frames.close"] };
+for (const videoAdapter of ["vapoursynth-rgb-v1", "present-rgba-v1"]) test(`${videoAdapter} requires permissions, frame methods and Windows x64`, () => {
+  const m = { ...module(), videoAdapter, methods: ["frames.open", "frames.status", "frames.close"] };
   const permissions = ["native.process", "native.video"];
   assert.doesNotThrow(() => validateNativeModules([m], permissions));
-  assert.throws(() => validateNativeModules([m], ["native.process"]));
-  for (const patch of [{ videoAdapter: "arbitrary.py" }, { methods: ["frames.open"] }, { targets: { "linux-x86_64": m.targets["windows-x86_64"] } }]) {
-    assert.throws(() => validateNativeModules([{ ...m, ...patch }], permissions));
+  for (const permission of permissions) {
+    assert.throws(() => validateNativeModules([m], [permission]));
+  }
+  for (const missing of m.methods) {
+    assert.throws(() => validateNativeModules([{ ...m, methods: m.methods.filter((method) => method !== missing) }], permissions));
+  }
+  for (const platform of ["windows-aarch64", "linux-x86_64", "macos-x86_64"]) {
+    const targets = { [platform]: m.targets["windows-x86_64"] };
+    assert.throws(() => validateNativeModules([{ ...m, targets }], permissions));
+    assert.throws(() => validateNativeModules([{ ...m, targets: { ...m.targets, ...targets } }], permissions));
+  }
+  for (const videoAdapter of ["arbitrary.py", "present-rgba-v2", "", null, true]) {
+    assert.throws(() => validateNativeModules([{ ...m, videoAdapter }], permissions));
   }
 });

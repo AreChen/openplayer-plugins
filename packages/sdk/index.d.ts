@@ -631,8 +631,11 @@ export interface NativeModuleContribution {
   id: string;
   protocol: "openplayer-native-v1";
   methods: string[];
-  /** Windows x64, native.video permission; verified package-root runtime inventory. */
-  videoAdapter?: "vapoursynth-rgb-v1";
+  /** Windows x64; requires native.process, native.video and frames.open/status/close.
+   * vapoursynth-rgb-v1 owns a filter; experimental present-rgba-v1 owns the exclusive
+   * presenter and consumes post-filter CPU RGBA. No vendor-specific permission.
+   */
+  videoAdapter?: "vapoursynth-rgb-v1" | "present-rgba-v1";
   targets: Partial<Record<NativeTargetPlatform, { entry: string; sha256: string; args?: string[] }>>;
 }
 export interface NativeModuleInfo {
@@ -659,6 +662,19 @@ export interface NativeVideoPlan {
     maxOutputFrames: number;
   }>;
 }
+export interface NativeVideoAttachOptions {
+  /** VapourSynth input conversion; presentation requires SDR BT.709 output upstream. */
+  inputConversion?: "none" | "sdr-bt709";
+  /** Finite 1..120 source FPS cap; presentation applies it after existing filters. */
+  frameRateLimit?: number;
+  settings?: Record<string, unknown>;
+  /** Presentation capacity width: integer 128..3840, default 1920. */
+  width?: number;
+  /** Presentation capacity height: integer 128..2160, default 1080. */
+  height?: number;
+  /** Module-specific top-level options; host-reserved fields remain validated. */
+  [option: string]: unknown;
+}
 export interface NativePluginApi {
   list(): Promise<NativeModuleInfo[]>;
   /** Uses installed declared permissions without repeat prompts. Native software is NOT sandboxed. */
@@ -668,12 +684,15 @@ export interface NativePluginApi {
   stop(moduleId: string): Promise<void>;
   stopAll(): Promise<void>;
   video: {
-    /** Single-stage SDR <=3840x2160. HDR/DV-to-SDR preserves resolution, not HDR.
-     * Optional frameRateLimit (finite 1..120) reduces cadence before processing,
-     * without slowing audio. Omit to preserve source cadence. Set before attachment.
+    /** Attach the declared filter or exclusive presenter to seekable SDR media.
+     * Presentation consumes post-filter CPU RGBA, requires known cadence and SDR BT.709,
+     * and fits dynamic viewport frames within the opening width*height*4 byte capacity.
+     * SW brightness/GPU VO options and full GPU-output color equivalence are unsupported.
      */
-    attach(moduleId: string, options?: { inputConversion?: "none" | "sdr-bt709"; frameRateLimit?: number; settings?: Record<string, unknown> }): Promise<NativeVideoStatus>;
-    /** Remove the owned filter and close frames, leaving the control module running. */
+    attach(moduleId: string, options?: NativeVideoAttachOptions): Promise<NativeVideoStatus>;
+    /** Remove the owned filter or restore saved output/decode settings and stop
+     * the presentation source, then close frames; the control module may remain running.
+     */
     detach(moduleId: string): Promise<NativeVideoStatus>;
     status(moduleId: string): Promise<NativeVideoStatus>;
     /** Re-filter the paused position via exact seek. Returns true when queued, false during playback.
@@ -693,9 +712,17 @@ export interface NativePluginApi {
 export interface NativeVideoStatus {
   supported: boolean;
   running: boolean;
-  /** Cleanup lease exists; check filterEnabled and module diagnostics for actual processing. */
+  /** Cleanup lease exists; check adapter activity and module diagnostics for actual processing. */
   attached: boolean;
+  /** This module's vapoursynth-rgb-v1 filter is enabled, not the whole mpv filter list.
+   * False for a present-rgba-v1 module even when a separate NR filter is upstream.
+   */
   filterEnabled: boolean;
+  /** This module owns an active host presentation source with an open transport.
+   * Not proof of generated frames, physical output or color fidelity.
+   * Absent on older hosts; inspect the native module's diagnostics for processing results.
+   */
+  presentationActive?: boolean;
 }
 
 export interface OpenPlayerPluginApi {
