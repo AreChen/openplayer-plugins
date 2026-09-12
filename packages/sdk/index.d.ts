@@ -663,9 +663,9 @@ export interface NativeVideoPlan {
   }>;
 }
 export interface NativeVideoAttachOptions {
-  /** VapourSynth input conversion; presentation requires SDR BT.709 output upstream. */
+    /** Optional SDR normalization; also supported by presentation from host 1.6.6. Not HDR passthrough. */
   inputConversion?: "none" | "sdr-bt709";
-  /** Finite 1..120 source FPS cap; presentation applies it after existing filters. */
+    /** Finite 1..120 source FPS cap; presentation drops only, after existing filters. Not an FG multiplier. */
   frameRateLimit?: number;
   settings?: Record<string, unknown>;
   /** Presentation capacity width: integer 128..3840, default 1920. */
