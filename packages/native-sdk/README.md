@@ -34,6 +34,21 @@ This library does not load GPU runtimes, render frames, allocate shared textures
 or implement interpolation/upscaling. It can be reused by separate native
 implementations without making the player core vendor-specific.
 
+## Experimental presentation transport
+
+The optional `presentation` feature adds a Windows CPU RGBA shared-memory
+transport. It is an SDK building block, **not yet an attachable player video
+adapter**. It does not change the current `vapoursynth-rgb-v1` adapter or grant
+plugins additional host access. See [transport contract](presentation.md) for
+ownership, timing, limits, and shutdown behavior.
+
+```powershell
+rtk proxy cargo test --locked --manifest-path packages/native-sdk/Cargo.toml --features presentation
+```
+
+These tests include actual child-process transfer and a receiver killed while
+holding the frame slot. They require Windows but do not initialize a GPU.
+
 ## Build and test
 
 From the plugin repository root:

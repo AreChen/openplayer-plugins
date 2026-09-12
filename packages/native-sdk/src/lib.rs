@@ -3,6 +3,9 @@ use serde::Deserialize;
 pub use serde_json::{Value, json};
 use std::io::{self, BufRead, Read, Write};
 
+#[cfg(feature = "presentation")]
+pub mod presentation;
+
 pub const PROTOCOL: &str = "openplayer-native-v1";
 pub const MAX_MESSAGE_BYTES: usize = 64 * 1024;
 
