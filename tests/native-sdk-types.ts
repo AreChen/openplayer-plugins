@@ -44,6 +44,8 @@ async function verify() {
     };
     await api.native.video.attach(presentationModule.id, presentationOptions);
     await api.native.video.attach(presentationModule.id, { width: 960, height: 540, adapterLuid: "000000000002655b" });
+    // @ts-expect-error a presentation adapter uses a LUID string, not a device ordinal
+    await api.native.video.attach(presentationModule.id, { adapterLuid: 1 });
     // @ts-expect-error custom top-level options do not weaken known dimension types
     await api.native.video.attach(module.id, { width: "1920", adapterLuid: "000000000002655b" });
     // @ts-expect-error host conversion is a bounded option, not an arbitrary filter graph

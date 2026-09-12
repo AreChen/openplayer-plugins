@@ -663,6 +663,8 @@ export interface NativeVideoPlan {
   }>;
 }
 export interface NativeVideoAttachOptions {
+  /** Presentation GPU: nonzero 16-digit hex DXGI LUID. Host 1.6.8 also matches NVIDIA hardware-copy decoding to it. */
+  adapterLuid?: string;
     /** Optional SDR normalization; also supported by presentation from host 1.6.6. Not HDR passthrough. */
   inputConversion?: "none" | "sdr-bt709";
     /** Finite 1..120 source FPS cap; presentation drops only, after existing filters. Not an FG multiplier. */

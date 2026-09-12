@@ -23,11 +23,16 @@ openplayer.commands.register("plugin.example", async () => {
   checks composable format/rate contracts but always returns `executable: false`
   and does not enable live video effects. Published 1.6.3 binaries do not include
   this extension. See the [native helper and example](../native-sdk/README.md).
-- `openplayer.native.video.attach/detach/status` - development Windows x64
-  single-stage SDR attachment, requiring `native.video` plus a declared
-  `vapoursynth-rgb-v1` adapter. The runtime is trusted in-process code; starting
-  its native module requires confirmation. It is distinct from plan validation.
+- `openplayer.native.video.attach/detach/status` - Windows x64 attachment,
+  requiring `native.video` plus a declared `vapoursynth-rgb-v1` filter or
+  `present-rgba-v1` presentation adapter. Installed declared permissions do not
+  prompt again at startup. It is distinct from plan validation.
   See the [host video contract](https://github.com/AreChen/OpenPlayer/blob/main/docs/plugins/native-video.md).
+  From host 1.6.8, optional `adapterLuid` (nonzero 16-digit hex DXGI LUID) also
+  selects the matching NVIDIA hardware-copy decoder for presentation. Explicit
+  software selection stays software; missing/unmatched hardware falls back to
+  software, never another GPU. Intel/AMD hardware-copy is not implemented. The
+  CPU RGBA transport and separate color-conversion GPU selection are unchanged.
 
 - `openplayer.host`, `openplayer.api`, and `openplayer.capabilities` - host
   version metadata, API compatibility metadata, supported host capability
