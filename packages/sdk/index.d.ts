@@ -387,6 +387,7 @@ export type HostCapability =
   | "native.process"
   | "native.videoPlan"
   | "native.video"
+  | "native.video.autoFrameRate"
   | "ui.settings";
 
 export type PluginPermission =
@@ -669,6 +670,10 @@ export interface NativeVideoAttachOptions {
   inputConversion?: "none" | "sdr-bt709";
     /** Finite 1..120 source FPS cap; presentation drops only, after existing filters. Not an FG multiplier. */
   frameRateLimit?: number;
+  /** Host 1.6.9+, vapoursynth-rgb-v1 only. Mutually exclusive with frameRateLimit.
+   * Check native.video.autoFrameRate first. The host supplies frameRateProbe to
+   * frames.open; the module returns a measured frameRateLimit in 1..120. */
+  autoFrameRate?: boolean;
   settings?: Record<string, unknown>;
   /** Presentation capacity width: integer 128..3840, default 1920. */
   width?: number;

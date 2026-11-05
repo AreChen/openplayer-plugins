@@ -28,6 +28,11 @@ openplayer.commands.register("plugin.example", async () => {
   `present-rgba-v1` presentation adapter. Installed declared permissions do not
   prompt again at startup. It is distinct from plan validation.
   See the [host video contract](https://github.com/AreChen/OpenPlayer/blob/main/docs/plugins/native-video.md).
+  From host 1.6.9, `autoFrameRate` lets a VapourSynth module measure its capacity
+  at attachment. Check `native.video.autoFrameRate`, accept the host-provided
+  `frameRateProbe` in `frames.open`, and return `frameRateLimit` from 1 to 120.
+  This cannot be combined with the explicit `frameRateLimit` option and does not
+  itself adapt to later load or speed changes.
   From host 1.6.8, optional `adapterLuid` (nonzero 16-digit hex DXGI LUID) also
   selects the matching NVIDIA hardware-copy decoder for presentation. Explicit
   software selection stays software; missing/unmatched hardware falls back to
