@@ -111,6 +111,8 @@ const supportedActionIcons = new Set([
   "pin",
   "plugin",
   "camera",
+  "sparkles",
+  "frames",
   "record",
   "stream",
   "tv",

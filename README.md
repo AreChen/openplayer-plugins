@@ -18,7 +18,9 @@ and a theme-aware `.op-*` UI Kit, AB loop controls, and permission-gated mpv
 playback, filter, OSD, and script-message APIs.
 
 Action icons include `tv` for TV-like channel browsers such as IPTV plugins,
-while `stream` remains the generic network-stream entry icon.
+while `stream` remains the generic network-stream entry icon. OpenPlayer 1.6.10
+adds `sparkles` for image enhancement and `frames` for multi-frame actions.
+Enabled plugin actions can be assigned optional player shortcuts in that version.
 
 ## Repository Layout
 
