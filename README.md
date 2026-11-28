@@ -5,11 +5,13 @@
 Official plugin source, examples, build tooling, and release packages for
 [OpenPlayer](https://github.com/AreChen/OpenPlayer).
 
-The player repository owns the plugin host API, runtime behavior, and security
-model. This repository owns official plugin implementation code and packaged
-`.opplugin` release assets.
+The Rust workspace builds plugin packages for the native OpenPlayer desktop
+app. The catalog includes network streams, screenshots, and a Rust/WebAssembly
+subtitle sizing plugin. [Build the native plugins and see the migration table](native/README.md).
 
-The current plugin packages target OpenPlayer SDK `1.6.0`. The bundled SDK
+## OpenPlayer 1.x archive
+
+The plugin packages below target OpenPlayer SDK `1.6.0`. The legacy SDK
 types cover host API compatibility checks, capability discovery, runtime event
 subscriptions, setting snapshots, scoped storage with bounded prefix scans and
 quota metadata, validated network requests, native dialogs, host-mediated

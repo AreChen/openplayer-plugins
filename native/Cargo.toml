@@ -1,0 +1,20 @@
+[workspace]
+members = ["catalog", "subtitle-typography"]
+resolver = "3"
+
+[workspace.package]
+version = "2.0.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+openplayer-plugin-sdk = { git = "https://github.com/AreChen/OpenPlayer.git", rev = "de5ba45f0366b2562a29e8cbb42f1b4be3fe156b", default-features = false }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
