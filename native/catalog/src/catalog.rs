@@ -1,6 +1,43 @@
 use openplayer_plugin_sdk::{
     API_VERSION, Action, HostAction, LocalizedText, Permission, PluginManifest, Runtime,
 };
+use serde::Serialize;
+
+// The published SDK pinned by this workspace predates playback controls.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Package {
+    #[serde(flatten)]
+    manifest: PluginManifest,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    playback_control: Option<PlaybackControl>,
+}
+
+#[derive(Serialize)]
+struct PlaybackControl {
+    icon: &'static str,
+    actions: Vec<String>,
+}
+
+impl Package {
+    fn with_playback_control(mut self, icon: &'static str) -> Self {
+        self.playback_control = Some(PlaybackControl {
+            icon,
+            actions: self
+                .manifest
+                .actions
+                .iter()
+                .map(|action| action.id.clone())
+                .collect(),
+        });
+        self
+    }
+
+    pub fn to_json(&self) -> Result<String, String> {
+        self.manifest.validate()?;
+        serde_json::to_string_pretty(self).map_err(|error| error.to_string())
+    }
+}
 
 fn action(id: &str, en: &str, zh: &str, command: HostAction) -> Action {
     Action {
@@ -10,24 +47,22 @@ fn action(id: &str, en: &str, zh: &str, command: HostAction) -> Action {
     }
 }
 
-fn package(
-    id: &str,
-    name: LocalizedText,
-    permission: Permission,
-    actions: Vec<Action>,
-) -> PluginManifest {
-    PluginManifest {
-        api_version: API_VERSION,
-        id: id.into(),
-        version: env!("CARGO_PKG_VERSION").into(),
-        name,
-        permissions: vec![permission],
-        actions,
-        runtime: None,
+fn package(id: &str, name: LocalizedText, permission: Permission, actions: Vec<Action>) -> Package {
+    Package {
+        manifest: PluginManifest {
+            api_version: API_VERSION,
+            id: id.into(),
+            version: env!("CARGO_PKG_VERSION").into(),
+            name,
+            permissions: vec![permission],
+            actions,
+            runtime: None,
+        },
+        playback_control: None,
     }
 }
 
-pub fn packages() -> [(&'static str, PluginManifest); 3] {
+pub fn packages() -> [(&'static str, Package); 3] {
     let stream = package(
         "dev.openplayer.network.stream",
         LocalizedText::new("Network Stream", "网络流"),
@@ -49,7 +84,8 @@ pub fn packages() -> [(&'static str, PluginManifest); 3] {
             "保存截图",
             HostAction::CaptureScreenshot,
         )],
-    );
+    )
+    .with_playback_control("camera");
     let mut subtitles = package(
         "dev.openplayer.subtitle.typography",
         LocalizedText::new("Subtitle Typography", "字幕排版"),
@@ -74,8 +110,9 @@ pub fn packages() -> [(&'static str, PluginManifest); 3] {
                 HostAction::SetSubtitleScale { scale: 1.25 },
             ),
         ],
-    );
-    subtitles.runtime = Some(Runtime::Wasm);
+    )
+    .with_playback_control("subtitles");
+    subtitles.manifest.runtime = Some(Runtime::Wasm);
     [
         ("network-stream", stream),
         ("capture-tools", capture),

@@ -47,6 +47,14 @@ fn run() -> Result<(), String> {
         let path = output.join(format!("{slug}.opplugin.json"));
         write_or_check(&path, format!("{}\n", json.trim_end()).as_bytes(), check)?;
     }
+    // The catalog's pinned SDK predates these actions. The player validates them at load time.
+    for (file, manifest) in [
+        ("xefg.opplugin.json", include_str!("xefg.opplugin.json")),
+        ("dlssnr.opplugin.json", include_str!("dlssnr.opplugin.json")),
+    ] {
+        let manifest = manifest.replace("\r\n", "\n");
+        write_or_check(&output.join(file), manifest.as_bytes(), check)?;
+    }
     write_or_check(&output.join("subtitle-typography.wasm"), &guest, check)
 }
 

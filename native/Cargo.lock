@@ -19,6 +19,8 @@ name = "openplayer-official-plugins"
 version = "2.0.0"
 dependencies = [
  "openplayer-plugin-sdk",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
