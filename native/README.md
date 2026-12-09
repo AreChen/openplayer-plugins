@@ -1,21 +1,21 @@
 # Native OpenPlayer plugins
 
-These packages target OpenPlayer builds that include plugin API 2. The Rust catalog emits one bilingual manifest per plugin. Network Stream, Capture Tools, XeFG and DLSS NR each declare one host action. Subtitle Typography also runs portable Rust code compiled to WebAssembly.
+These packages target OpenPlayer builds with the current plugin API 2 host panel actions. The Rust catalog emits one bilingual manifest per plugin. Subtitle Typography runs portable Rust code compiled to WebAssembly for its quick scale commands.
 
 ## Official catalog
 
 | Plugin | Available through API 2 | Remaining 1.x features |
 | --- | --- | --- |
 | [Network Stream](../plugins/network-stream) | Opens the native URL dialog, with HLS loading and stream history handled by the player. | Legacy playlist and context menu placements. |
-| [Capture Tools](../plugins/capture-tools) | Saves a PNG of the current video to the OpenPlayer folder under Pictures. | Recording, format selection, output folder preferences and revealing the output. |
-| [Subtitle Typography](../plugins/subtitle-typography) | Decrease, reset or increase the subtitle scale. The Rust guest reads the current scale from mpv and steps between 80%, 100% and 125%. | Continuous scale adjustment, font, size, spacing, position, color, outline and shadow settings. |
+| [Capture Tools](catalog/src/capture-tools.opplugin.json) | The camera button opens a panel for PNG, JPEG and WebP screenshots and MKV, MP4 and TS recording. The output defaults to the system Downloads folder. | Legacy context menu placement. |
+| [Subtitle Typography](catalog/src/subtitle-typography.opplugin.json) | **Tracks & Subtitles** gains font, size, scale, letter spacing, position, color, outline, shadow and ASS style override. The Rust guest still steps between 80%, 100% and 125% for the quick scale commands. | |
 | [XeFG](catalog/src/xefg.opplugin.json) | Opens the host's CUDA XeMFG settings on Windows x64. The host offers 2×, 4× and 6× with the supported runtime. | See the legacy package below. |
 | [DLSS NR](catalog/src/dlssnr.opplugin.json) | Opens the host's DLSS NR settings on Windows x64. | See the legacy package below. |
 | [IPTV Channel Switcher](../plugins/iptv-channel-switcher) | Pending | Fetching channel lists, caching, search and source switching. |
 | [Multi-Stream Wall](../plugins/multi-stream-wall) | Pending | Multi-tile mpv playback, WebRTC/WHEP, per-source controls and telemetry. |
 | [Segment Export](../plugins/segment-export) | Pending | Time range selection, audio/video export jobs, filename and destination controls. |
 
-Capture Tools and Subtitle Typography declare optional controls for their actions in the playback bar. Users can show them in **Settings → Plugins**. The XeFG and DLSS NR controls open their corresponding settings panels and start visible on Windows x64. Each profile remembers the user's visibility choices. [Playback bar controls](https://github.com/AreChen/OpenPlayer/blob/main/docs/plugins/native-sdk.md#playback-bar-controls)
+Capture Tools, Subtitle Typography, XeFG and DLSS NR use the SDK's shared `openPanel` action. The camera button starts visible. The effects buttons start visible on Windows x64. Subtitle Typography contributes an action to the native track panel and offers an optional shortcut. **Settings → Playback bar** manages these buttons alongside the player's controls. [Native panels and placement](https://github.com/AreChen/OpenPlayer/blob/main/docs/plugins/native-sdk.md#native-panel-contributions)
 
 The DLSSNR and XeFG repositories contain the separate experimental packages for the 1.x Windows host. The Rust SDK guide covers the 2.x settings actions and runtime requirements. [DLSSNR](https://github.com/AreChen/openplayer-dlssnr) · [XeFG](https://github.com/AreChen/openplayer-xefg) · [Rust SDK guide](https://github.com/AreChen/OpenPlayer/blob/main/docs/plugins/native-sdk.md)
 
@@ -48,4 +48,4 @@ To verify a player's embedded files, pass its asset directory to the same genera
 cargo run --locked -p openplayer-official-plugins -- --check /path/to/OpenPlayer/apps/desktop/native/assets/plugins target/wasm32-unknown-unknown/release/subtitle_typography.wasm
 ```
 
-The [GitHub workflow](../.github/workflows/release.yml) validates the Rust workspace on pull requests and main. Pushing a matching `v2.x.y` release tag publishes the manifests and guest after the version check passes.
+The [GitHub workflow](../.github/workflows/release.yml) validates the Rust workspace on pull requests and main. Pushing a matching `v2.x.y` release tag publishes the manifests and guest after the version check passes. The manifests identify this repository and their release filenames so OpenPlayer can check for newer compatible releases.

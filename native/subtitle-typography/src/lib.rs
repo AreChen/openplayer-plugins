@@ -2,6 +2,7 @@ use openplayer_plugin_sdk::{PlaybackContext, export_plugin};
 
 // Command indices follow the three sizes in this plugin's manifest.
 const SCALES: [f64; 3] = [0.8, 1.0, 1.25];
+const OPEN_TYPOGRAPHY: u32 = 3;
 
 fn select_size(action: u32, current: f64) -> Option<u32> {
     let current = if current.is_finite() && current > 0.0 {
@@ -27,7 +28,10 @@ fn select_size(action: u32, current: f64) -> Option<u32> {
 }
 
 fn invoke(action: u32, state: PlaybackContext) -> Option<u32> {
-    select_size(action, state.subtitle_scale)
+    match action {
+        OPEN_TYPOGRAPHY => Some(OPEN_TYPOGRAPHY),
+        _ => select_size(action, state.subtitle_scale),
+    }
 }
 
 export_plugin!(invoke);
@@ -60,6 +64,7 @@ mod tests {
     fn exported_entry_point_reads_the_hosts_subtitle_scale() {
         assert_eq!(openplayer_invoke_v2(2, 1, 5_000, 10_000, 0.8), 1);
         assert_eq!(openplayer_invoke_v2(2, 1, 5_000, 10_000, 1.0), 2);
+        assert_eq!(openplayer_invoke_v2(3, 0, 0, 0, 1.0), 3);
         assert_eq!(openplayer_invoke_v2(99, 0, 0, 0, 1.0), -1);
     }
 }

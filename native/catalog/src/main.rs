@@ -42,16 +42,7 @@ fn run() -> Result<(), String> {
     if !check {
         fs::create_dir_all(output).map_err(|e| format!("{}: {e}", output.display()))?;
     }
-    for (slug, manifest) in catalog::packages() {
-        let json = manifest.to_json()?;
-        let path = output.join(format!("{slug}.opplugin.json"));
-        write_or_check(&path, format!("{}\n", json.trim_end()).as_bytes(), check)?;
-    }
-    // The catalog's pinned SDK predates these actions. The player validates them at load time.
-    for (file, manifest) in [
-        ("xefg.opplugin.json", include_str!("xefg.opplugin.json")),
-        ("dlssnr.opplugin.json", include_str!("dlssnr.opplugin.json")),
-    ] {
+    for (file, manifest) in catalog::MANIFESTS {
         let manifest = manifest.replace("\r\n", "\n");
         write_or_check(&output.join(file), manifest.as_bytes(), check)?;
     }
