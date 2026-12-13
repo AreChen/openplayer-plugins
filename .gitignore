@@ -2,6 +2,7 @@ node_modules/
 dist/
 packages/native-sdk/target/
 /native/target/
+/native/*/target/
 .native-example/
 *.log
 .DS_Store

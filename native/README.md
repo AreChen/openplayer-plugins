@@ -1,6 +1,6 @@
 # Native OpenPlayer plugins
 
-These packages target OpenPlayer builds with the current plugin API 2 host panel actions. The Rust catalog emits one bilingual manifest per plugin. Subtitle Typography runs portable Rust code compiled to WebAssembly for its quick scale commands.
+These packages target OpenPlayer builds with the current plugin API 2 host panel actions. The Rust catalog emits one bilingual manifest per plugin. Subtitle Typography, Segment Export and IPTV run Rust compiled to WebAssembly. The two native views use SDK 2.1 and require OpenPlayer 2.1.0 or later.
 
 ## Official catalog
 
@@ -11,9 +11,9 @@ These packages target OpenPlayer builds with the current plugin API 2 host panel
 | [Subtitle Typography](catalog/src/subtitle-typography.opplugin.json) | **Tracks & Subtitles** gains font, size, scale, letter spacing, position, color, outline, shadow and ASS style override. The Rust guest still steps between 80%, 100% and 125% for the quick scale commands. | |
 | [XeFG](catalog/src/xefg.opplugin.json) | Opens the host's CUDA XeMFG settings on Windows x64. The host offers 2×, 4× and 6× with the supported runtime. | See the legacy package below. |
 | [DLSS NR](catalog/src/dlssnr.opplugin.json) | Opens the host's DLSS NR settings on Windows x64. | See the legacy package below. |
-| [IPTV Channel Switcher](../plugins/iptv-channel-switcher) | Pending | Fetching channel lists, caching, search and source switching. |
+| [IPTV](iptv) | Load a direct HTTP(S) M3U URL, filter channels by group and search by name. Click a channel again to cycle sources. | Offline list cache. |
 | [Multi-Stream Wall](../plugins/multi-stream-wall) | Pending | Multi-tile mpv playback, WebRTC/WHEP, per-source controls and telemetry. |
-| [Segment Export](../plugins/segment-export) | Pending | Time range selection, audio/video export jobs, filename and destination controls. |
+| [Segment Export](segment-export) | Type timestamps or mark positions during playback. Export MP4 or MKV in the capture folder and cancel pending jobs. | Audio-only export, filename controls. |
 
 Capture Tools, Subtitle Typography, XeFG and DLSS NR use the SDK's shared `openPanel` action. The camera button starts visible. The effects buttons start visible on Windows x64. Subtitle Typography contributes an action to the native track panel and offers an optional shortcut. **Settings → Playback bar** manages these buttons alongside the player's controls. [Native panels and placement](https://github.com/AreChen/OpenPlayer/blob/main/docs/plugins/native-sdk.md#native-panel-contributions)
 
@@ -31,9 +31,20 @@ cargo build --locked -p subtitle-typography --release --target wasm32-unknown-un
 cargo run --locked -p openplayer-official-plugins -- target/packages target/wasm32-unknown-unknown/release/subtitle_typography.wasm
 ```
 
-For a desktop build, copy the generated files to `apps/desktop/native/assets/plugins/`. The host includes XeFG and DLSS NR on Windows x64. Independent plugins belong in the player's plugins directory and use their own plugin IDs. A repeated bundled ID produces a duplicate-package diagnostic.
+Build each view independently with the [OpenPlayer CLI](https://github.com/AreChen/OpenPlayer/tree/main/tools/plugin-cli). Use a new output directory for each package.
+
+```sh
+openplayer-plugin package segment-export target/export-package
+openplayer-plugin package iptv target/iptv-package
+```
+
+For a desktop build, copy the manifests and Wasm from both CLI outputs alongside the generated files in `apps/desktop/native/assets/plugins/`. The host includes XeFG and DLSS NR on Windows x64. Independent plugins belong in the player's plugins directory and use their own plugin IDs. A repeated bundled ID produces a duplicate-package diagnostic.
 
 ```text
+segment-export.opplugin.json
+segment-export.wasm
+iptv.opplugin.json
+iptv.wasm
 network-stream.opplugin.json
 capture-tools.opplugin.json
 subtitle-typography.opplugin.json
@@ -42,10 +53,10 @@ xefg.opplugin.json
 dlssnr.opplugin.json
 ```
 
-To verify a player's embedded files, pass its asset directory to the same generator with `--check`. This checks the serialized manifests and compiled guest byte for byte.
+To verify the five original embedded packages, pass its asset directory to the same generator with `--check`. This checks the serialized manifests and compiled guest byte for byte.
 
 ```sh
 cargo run --locked -p openplayer-official-plugins -- --check /path/to/OpenPlayer/apps/desktop/native/assets/plugins target/wasm32-unknown-unknown/release/subtitle_typography.wasm
 ```
 
-The [GitHub workflow](../.github/workflows/release.yml) validates the Rust workspace on pull requests and main. Pushing a matching `v2.x.y` release tag publishes the manifests and guest after the version check passes. The manifests identify this repository and their release filenames so OpenPlayer can check for newer compatible releases.
+The [GitHub workflow](../.github/workflows/release.yml) validates the Rust workspace on pull requests and main. Pushing a matching `v2.x.y` release tag publishes only the packages whose manifest version matches the tag. Existing 2.0.0 packages remain available to 2.0 players. The manifests identify this repository and their release filenames so OpenPlayer can check for newer compatible releases.

@@ -31,18 +31,36 @@ jobs:
         run: |
           cargo build --locked -p subtitle-typography --target wasm32-unknown-unknown --release
           cargo run --locked -p openplayer-official-plugins -- target/packages target/wasm32-unknown-unknown/release/subtitle_typography.wasm
+      - name: Build SDK 2.1 views
+        run: |
+          cargo build --locked -p iptv -p segment-export --target wasm32-unknown-unknown --release
+          for plugin in iptv segment-export; do
+            cp "$plugin/manifest.json" "target/packages/$plugin.opplugin.json"
+            cp "target/wasm32-unknown-unknown/release/${plugin//-/_}.wasm" "target/packages/$plugin.wasm"
+          done
       - name: Verify release version
         if: startsWith(github.ref, 'refs/tags/v2.')
         run: |
+          mkdir target/release-plugins
           for manifest in target/packages/*.opplugin.json; do
-            test "v$(jq -r .version "$manifest")" = "$GITHUB_REF_NAME"
+            version="$(jq -er .version "$manifest")"
+            if [[ "v$version" == "$GITHUB_REF_NAME" ]]; then
+              stem="${manifest%.opplugin.json}"
+              cp "$manifest" target/release-plugins/
+              if jq -e '.runtime == "wasm"' "$manifest" >/dev/null; then
+                cp "$stem.wasm" target/release-plugins/
+              fi
+            fi
           done
+          cd target/release-plugins
+          compgen -G '*.opplugin.json' >/dev/null
+          sha256sum ./* > SHA256SUMS
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v7.0.2
         with:
           name: openplayer-plugins
-          path: native/target/packages/
+          path: ${{ startsWith(github.ref, 'refs/tags/v2.') && 'native/target/release-plugins/' || 'native/target/packages/' }}
           if-no-files-found: error
 
   release:
