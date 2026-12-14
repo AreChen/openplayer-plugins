@@ -1,0 +1,15 @@
+[workspace]
+members = ["dlssnr", "xefg", "example"]
+exclude = ["sdk"]
+resolver = "3"
+
+[workspace.dependencies]
+openplayer-plugin-sdk = { path = "sdk", version = "2.2" }
+anyhow = "1"
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D12", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common","Win32_Security","Win32_System_Threading"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_LibraryLoader","Win32_System_SystemInformation"] }
+
+[profile.release]
+lto = "thin"
+strip = true
+codegen-units = 1

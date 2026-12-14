@@ -16,7 +16,34 @@ defaults:
     working-directory: native
 
 jobs:
+  providers:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/checkout@v6
+        with:
+          repository: AreChen/OpenPlayer
+          path: player
+          sparse-checkout: crates/openplayer-plugin-sdk
+      - name: Build and test Windows x64 DLLs
+        shell: pwsh
+        run: |
+          ./gpu/build.ps1 -Player ../player
+          cargo fmt --all --manifest-path gpu/Cargo.toml -- --check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo clippy --locked --manifest-path gpu/Cargo.toml --workspace --all-targets -- -D warnings
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test --locked --manifest-path gpu/Cargo.toml --workspace
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: win64-providers
+          path: |
+            native/gpu/target/packages/dlssnr.dll
+            native/gpu/target/packages/xefg.dll
+          if-no-files-found: error
+
   package:
+    needs: providers
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -38,6 +65,10 @@ jobs:
             cp "$plugin/manifest.json" "target/packages/$plugin.opplugin.json"
             cp "target/wasm32-unknown-unknown/release/${plugin//-/_}.wasm" "target/packages/$plugin.wasm"
           done
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: win64-providers
+          path: native/target/packages
       - name: Verify release version
         if: startsWith(github.ref, 'refs/tags/v2.')
         run: |
@@ -49,6 +80,8 @@ jobs:
               cp "$manifest" target/release-plugins/
               if jq -e '.runtime == "wasm"' "$manifest" >/dev/null; then
                 cp "$stem.wasm" target/release-plugins/
+              elif jq -e '.runtime == "native"' "$manifest" >/dev/null; then
+                cp "$stem.dll" target/release-plugins/
               fi
             fi
           done

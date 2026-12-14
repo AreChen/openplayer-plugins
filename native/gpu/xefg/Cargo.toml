@@ -1,0 +1,20 @@
+[package]
+name = "openplayer-xefg"
+version = "2.2.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+openplayer-plugin-sdk.workspace = true
+anyhow.workspace = true
+windows.workspace = true
+windows-sys.workspace = true
+sha2 = "0.11"
+hex = "0.4"
+
+[dev-dependencies]
+tempfile = "3"

@@ -1,0 +1,38 @@
+{
+  "apiVersion": 2,
+  "id": "example.pass",
+  "version": "2.2.0",
+  "runtime": "native",
+  "name": {
+    "en": "Pass-through",
+    "zhCn": "直通示例"
+  },
+  "author": "OpenPlayer contributors",
+  "description": {
+    "en": "Native D3D12 reference filter",
+    "zhCn": "原生 D3D12 直通滤镜示例"
+  },
+  "permissions": [
+    "neuralRendering"
+  ],
+  "actions": [
+    {
+      "id": "filter",
+      "label": {
+        "en": "Pass-through",
+        "zhCn": "直通示例"
+      },
+      "command": {
+        "type": "openPanel",
+        "panel": "neuralRendering"
+      }
+    }
+  ],
+  "playbackControl": {
+    "icon": "sparkles",
+    "actions": [
+      "filter"
+    ],
+    "defaultVisible": true
+  }
+}

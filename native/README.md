@@ -2,15 +2,17 @@
 
 These packages target OpenPlayer builds with the current plugin API 2 host panel actions. The Rust catalog emits one bilingual manifest per plugin. Subtitle Typography, Segment Export and IPTV run Rust compiled to WebAssembly. The two native views use SDK 2.1 and require OpenPlayer 2.1.0 or later.
 
+The [Windows x64 providers](gpu/README.md) require the SDK 2.2 native host. Build them against the matching player source before distributing the catalog. Each native manifest needs its same-stem DLL.
+
 ## Official catalog
 
 | Plugin | Available through API 2 | Remaining 1.x features |
 | --- | --- | --- |
 | [Network Stream](../plugins/network-stream) | Opens the native URL dialog, with HLS loading and stream history handled by the player. | Legacy playlist and context menu placements. |
-| [Capture Tools](catalog/src/capture-tools.opplugin.json) | The camera button opens a panel for PNG, JPEG and WebP screenshots and MKV, MP4 and TS recording. The output defaults to the system Downloads folder. | Legacy context menu placement. |
+| [Capture Tools](catalog/src/capture-tools.opplugin.json) | SDK 2.2 adds a player context action and assignable screenshot and panel shortcuts. The camera button opens a panel for PNG, JPEG and WebP screenshots and MKV, MP4 and TS recording. The output defaults to the system Downloads folder. | |
 | [Subtitle Typography](catalog/src/subtitle-typography.opplugin.json) | **Tracks & Subtitles** gains font, size, scale, letter spacing, position, color, outline, shadow and ASS style override. The Rust guest still steps between 80%, 100% and 125% for the quick scale commands. | |
-| [XeFG](catalog/src/xefg.opplugin.json) | Opens the host's CUDA XeMFG settings on Windows x64. The host offers 2×, 4× and 6× with the supported runtime. | See the legacy package below. |
-| [DLSS NR](catalog/src/dlssnr.opplugin.json) | Opens the host's DLSS NR settings on Windows x64. | See the legacy package below. |
+| [XeFG](catalog/src/xefg.opplugin.json) | Runs CUDA XeMFG on Windows x64. The host offers 2×, 4× and 6× with the supported runtime. | See the legacy package below. |
+| [DLSS NR](catalog/src/dlssnr.opplugin.json) | Performs neural rendering on Windows x64 with a verified NGX runtime. | See the legacy package below. |
 | [IPTV](iptv) | Load a direct HTTP(S) M3U URL, filter channels by group and search by name. Click a channel again to cycle sources. | Offline list cache. |
 | [Multi-Stream Wall](../plugins/multi-stream-wall) | Pending | Multi-tile mpv playback, WebRTC/WHEP, per-source controls and telemetry. |
 | [Segment Export](segment-export) | Type timestamps or mark positions during playback. Export MP4 or MKV in the capture folder and cancel pending jobs. | Audio-only export, filename controls. |
