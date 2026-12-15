@@ -10,7 +10,7 @@ The [Windows x64 providers](gpu/README.md) require the SDK 2.2 native host. Buil
 | --- | --- | --- |
 | [Network Stream](../plugins/network-stream) | Opens the native URL dialog, with HLS loading and stream history handled by the player. | Legacy playlist and context menu placements. |
 | [Capture Tools](catalog/src/capture-tools.opplugin.json) | SDK 2.2 adds a player context action and assignable screenshot and panel shortcuts. The camera button opens a panel for PNG, JPEG and WebP screenshots and MKV, MP4 and TS recording. The output defaults to the system Downloads folder. | |
-| [Subtitle Typography](catalog/src/subtitle-typography.opplugin.json) | **Tracks & Subtitles** gains font, size, scale, letter spacing, position, color, outline, shadow and ASS style override. The Rust guest still steps between 80%, 100% and 125% for the quick scale commands. | |
+| [Subtitle Typography](catalog/src/subtitle-typography.opplugin.json) | **Tracks & Subtitles** gains searchable font previews, size, scale, letter spacing, signed line spacing, position, color, background, outline, shadow and ASS style override. The Rust guest still steps between 80%, 100% and 125% for the quick scale commands. | |
 | [XeFG](catalog/src/xefg.opplugin.json) | Runs CUDA XeMFG on Windows x64. The host offers 2×, 4× and 6× with the supported runtime. | See the legacy package below. |
 | [DLSS NR](catalog/src/dlssnr.opplugin.json) | Performs neural rendering on Windows x64 with a verified NGX runtime. | See the legacy package below. |
 | [IPTV](iptv) | Load a direct HTTP(S) M3U URL, filter channels by group and search by name. Click a channel again to cycle sources. | Offline list cache. |
@@ -62,3 +62,7 @@ cargo run --locked -p openplayer-official-plugins -- --check /path/to/OpenPlayer
 ```
 
 The [GitHub workflow](../.github/workflows/release.yml) validates the Rust workspace on pull requests and main. Pushing a matching `v2.x.y` release tag publishes only the packages whose manifest version matches the tag. Existing 2.0.0 packages remain available to 2.0 players. The manifests identify this repository and their release filenames so OpenPlayer can check for newer compatible releases.
+
+## Subtitle packages in 2.3.7
+
+Install OpenPlayer 2.3.2 or later first. Subtitle Typography declares its ordered controls, conditional background fields, ranges, steps and palettes in [its manifest](catalog/src/subtitle-typography.opplugin.json). Its Wasm module still handles size shortcuts. AI Subtitles supplies language choices and alternate text in a [separate service package](ai-subtitles/README.md). The player validates bindings and composes timed text with the shared style.

@@ -1,7 +1,7 @@
 {
   "apiVersion": 2,
   "id": "dev.openplayer.subtitle.typography",
-  "version": "2.0.0",
+  "version": "2.3.7",
   "name": {
     "en": "Subtitle Typography",
     "zhCn": "字幕排版"
@@ -79,6 +79,244 @@
       "actions": [
         "open-typography"
       ]
+    }
+  ],
+  "settings": [
+    {
+      "id": "font",
+      "binding": "subtitleStyle",
+      "label": {
+        "en": "Font family",
+        "zhCn": "字体"
+      },
+      "default": "sans-serif",
+      "widget": {
+        "kind": "font"
+      }
+    },
+    {
+      "id": "fontSize",
+      "binding": "subtitleStyle",
+      "label": {
+        "en": "Font size",
+        "zhCn": "字号"
+      },
+      "default": "38",
+      "widget": {
+        "kind": "decimal",
+        "min": 12,
+        "max": 96,
+        "step": 1,
+        "unit": ""
+      }
+    },
+    {
+      "id": "scale",
+      "binding": "subtitleStyle",
+      "label": {
+        "en": "Scale",
+        "zhCn": "缩放"
+      },
+      "default": "1",
+      "widget": {
+        "kind": "decimal",
+        "min": 0.25,
+        "max": 4,
+        "step": 0.05,
+        "unit": "×"
+      }
+    },
+    {
+      "id": "letterSpacing",
+      "binding": "subtitleStyle",
+      "label": {
+        "en": "Letter spacing",
+        "zhCn": "字间距"
+      },
+      "default": "0",
+      "widget": {
+        "kind": "decimal",
+        "min": -10,
+        "max": 10,
+        "step": 0.1,
+        "unit": ""
+      }
+    },
+    {
+      "id": "lineSpacing",
+      "binding": "subtitleStyle",
+      "label": {
+        "en": "Line spacing",
+        "zhCn": "行间距"
+      },
+      "default": "0",
+      "widget": {
+        "kind": "decimal",
+        "min": -80,
+        "max": 80,
+        "step": 0.1,
+        "unit": ""
+      }
+    },
+    {
+      "id": "position",
+      "binding": "subtitleStyle",
+      "label": {
+        "en": "Position",
+        "zhCn": "垂直位置"
+      },
+      "default": "100",
+      "widget": {
+        "kind": "decimal",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "unit": "%"
+      }
+    },
+    {
+      "id": "outline",
+      "binding": "subtitleStyle",
+      "label": {
+        "en": "Outline",
+        "zhCn": "描边"
+      },
+      "default": "1.65",
+      "widget": {
+        "kind": "decimal",
+        "min": 0,
+        "max": 12,
+        "step": 0.1,
+        "unit": ""
+      }
+    },
+    {
+      "id": "shadow",
+      "binding": "subtitleStyle",
+      "label": {
+        "en": "Shadow",
+        "zhCn": "阴影"
+      },
+      "default": "0",
+      "widget": {
+        "kind": "decimal",
+        "min": 0,
+        "max": 12,
+        "step": 0.1,
+        "unit": ""
+      }
+    },
+    {
+      "id": "textColor",
+      "binding": "subtitleStyle",
+      "label": {
+        "en": "Text color",
+        "zhCn": "文字颜色"
+      },
+      "default": "#FFFFFF",
+      "widget": {
+        "kind": "color",
+        "presets": [
+          "#FFFFFF",
+          "#FFE277",
+          "#84E8FF",
+          "#FFBFD3"
+        ]
+      }
+    },
+    {
+      "id": "background",
+      "binding": "subtitleStyle",
+      "label": {
+        "en": "Background",
+        "zhCn": "字幕背景"
+      },
+      "default": "false",
+      "widget": {
+        "kind": "toggle"
+      }
+    },
+    {
+      "id": "backgroundColor",
+      "binding": "subtitleStyle",
+      "label": {
+        "en": "Background color",
+        "zhCn": "背景颜色"
+      },
+      "default": "#101014",
+      "widget": {
+        "kind": "color",
+        "presets": [
+          "#101014",
+          "#213446",
+          "#442E36",
+          "#FFFFFF"
+        ]
+      },
+      "when": "background"
+    },
+    {
+      "id": "backgroundOpacity",
+      "binding": "subtitleStyle",
+      "label": {
+        "en": "Opacity",
+        "zhCn": "背景不透明度"
+      },
+      "default": "70",
+      "widget": {
+        "kind": "decimal",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "unit": "%"
+      },
+      "when": "background"
+    },
+    {
+      "id": "backgroundPadding",
+      "binding": "subtitleStyle",
+      "label": {
+        "en": "Padding",
+        "zhCn": "背景内边距"
+      },
+      "default": "8",
+      "widget": {
+        "kind": "decimal",
+        "min": 0,
+        "max": 64,
+        "step": 0.1,
+        "unit": ""
+      },
+      "when": "background"
+    },
+    {
+      "id": "backgroundRadius",
+      "binding": "subtitleStyle",
+      "label": {
+        "en": "Corner radius",
+        "zhCn": "背景圆角"
+      },
+      "default": "8",
+      "widget": {
+        "kind": "decimal",
+        "min": 0,
+        "max": 80,
+        "step": 0.1,
+        "unit": ""
+      },
+      "when": "background"
+    },
+    {
+      "id": "assOverride",
+      "binding": "subtitleStyle",
+      "label": {
+        "en": "Apply to ASS subtitles",
+        "zhCn": "覆盖 ASS 字幕样式"
+      },
+      "default": "false",
+      "widget": {
+        "kind": "toggle"
+      }
     }
   ]
 }

@@ -1,7 +1,7 @@
 {
   "apiVersion": 2,
   "id": "dev.openplayer.ai.subtitles",
-  "version": "2.3.1",
+  "version": "2.3.7",
   "name": {
     "en": "AI Subtitles",
     "zhCn": "AI 实时字幕"
@@ -36,7 +36,7 @@
       },
       "command": {
         "type": "openService",
-        "minimumHostVersion": "2.3.0"
+        "minimumHostVersion": "2.3.2"
       }
     }
   ],
@@ -60,6 +60,174 @@
       "actions": [
         "open"
       ]
+    }
+  ],
+  "settings": [
+    {
+      "id": "mode",
+      "binding": "suggestions",
+      "label": {
+        "en": "Subtitle source",
+        "zhCn": "字幕来源"
+      },
+      "default": "track",
+      "widget": {
+        "kind": "choices",
+        "items": [
+          {
+            "value": "track",
+            "label": {
+              "en": "Current text track",
+              "zhCn": "当前文字字幕"
+            }
+          },
+          {
+            "value": "speech",
+            "label": {
+              "en": "Local recognition",
+              "zhCn": "本地语音识别"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "source",
+      "label": {
+        "en": "Audio language",
+        "zhCn": "音频语言"
+      },
+      "binding": "suggestions",
+      "default": "auto",
+      "widget": {
+        "kind": "choices",
+        "items": [
+          {
+            "value": "auto",
+            "label": {
+              "en": "Auto",
+              "zhCn": "自动识别"
+            }
+          },
+          {
+            "value": "en",
+            "label": {
+              "en": "English",
+              "zhCn": "English"
+            }
+          },
+          {
+            "value": "zh",
+            "label": {
+              "en": "中文",
+              "zhCn": "中文"
+            }
+          },
+          {
+            "value": "ja",
+            "label": {
+              "en": "日本語",
+              "zhCn": "日本語"
+            }
+          },
+          {
+            "value": "ko",
+            "label": {
+              "en": "한국어",
+              "zhCn": "한국어"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "target",
+      "label": {
+        "en": "Translate to",
+        "zhCn": "翻译为"
+      },
+      "binding": "suggestions",
+      "default": "Simplified Chinese",
+      "widget": {
+        "kind": "choices",
+        "items": [
+          {
+            "value": "Simplified Chinese",
+            "label": {
+              "en": "简体中文",
+              "zhCn": "简体中文"
+            }
+          },
+          {
+            "value": "Traditional Chinese",
+            "label": {
+              "en": "繁體中文",
+              "zhCn": "繁體中文"
+            }
+          },
+          {
+            "value": "English",
+            "label": {
+              "en": "English",
+              "zhCn": "English"
+            }
+          },
+          {
+            "value": "Japanese",
+            "label": {
+              "en": "日本語",
+              "zhCn": "日本語"
+            }
+          },
+          {
+            "value": "Korean",
+            "label": {
+              "en": "한국어",
+              "zhCn": "한국어"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "dual",
+      "binding": "suggestions",
+      "label": {
+        "en": "Display",
+        "zhCn": "显示方式"
+      },
+      "default": "both",
+      "widget": {
+        "kind": "choices",
+        "items": [
+          {
+            "value": "both",
+            "label": {
+              "en": "Bilingual",
+              "zhCn": "双语显示"
+            }
+          },
+          {
+            "value": "translated",
+            "label": {
+              "en": "Translation only",
+              "zhCn": "仅译文"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "spacePunctuation",
+      "binding": "presentation",
+      "label": {
+        "en": "Replace punctuation with spaces",
+        "zhCn": "标点换为空格"
+      },
+      "default": "false",
+      "widget": {
+        "kind": "toggle"
+      }
     }
   ]
 }
