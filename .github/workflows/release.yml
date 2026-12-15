@@ -23,6 +23,8 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: AreChen/OpenPlayer
+          # The GPU workspace lockfile targets SDK 2.2.
+          ref: 0e54bb97b3c9f31d712ffa6add502c95dd333358
           path: player
           sparse-checkout: crates/openplayer-plugin-sdk
       - name: Build and test Windows x64 DLLs
@@ -142,6 +144,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v8.0.2
         with:
           name: openplayer-plugins
@@ -153,3 +158,10 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" packages/* --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "OpenPlayer Plugins $GITHUB_REF_NAME" --generate-notes
+      - name: Build and publish the SDK 2 marketplace index
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 native/catalog/build-index.py catalog-v2.json
+          gh release upload "$GITHUB_REF_NAME" catalog-v2.json --repo "$GITHUB_REPOSITORY"
