@@ -1,7 +1,7 @@
 {
   "apiVersion": 2,
   "id": "dev.openplayer.ai.subtitles",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "name": {
     "en": "AI Subtitles",
     "zhCn": "AI 实时字幕"

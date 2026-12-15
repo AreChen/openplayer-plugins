@@ -78,9 +78,19 @@ fn translate(client: &Client, req: &Request, text: &str) -> Result<String> {
         .header("Content-Type", "application/json")
         .body(body.to_string());
     if let Some(key) = &req.credential {
+        ensure!(
+            !key.is_empty() && key.len() <= 4096 && key.bytes().all(|b| b.is_ascii_graphic()),
+            "Invalid API key. Edit the key in Subtitle Studio."
+        );
         request = request.bearer_auth(key);
     }
     let response = request.send().map_err(|e| e.without_url())?;
+    if matches!(response.status().as_u16(), 401 | 403) {
+        anyhow::bail!(
+            "Responses HTTP {}. Check the API key and model access in Subtitle Studio.",
+            response.status().as_u16()
+        );
+    }
     ensure!(
         response.status().is_success(),
         "Responses HTTP {}",
@@ -230,6 +240,12 @@ mod tests {
     use super::*;
     #[test]
     fn local_responses() {
+        for authorized in [false, true] {
+            check_local_responses(authorized);
+        }
+    }
+
+    fn check_local_responses(authorized: bool) {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let base = format!("http://{}/v1", listener.local_addr().unwrap());
         let server = std::thread::spawn(move || {
@@ -244,7 +260,11 @@ mod tests {
                 assert_ne!(input.read_line(&mut headers).unwrap(), 0);
             }
             assert!(headers.starts_with("POST /v1/responses "));
-            assert!(!headers.to_lowercase().contains("authorization:"));
+            let headers = headers.to_lowercase();
+            assert_eq!(headers.contains("authorization:"), authorized);
+            if authorized {
+                assert!(headers.contains("authorization: bearer loopback-test\r\n"));
+            }
             let length = headers
                 .lines()
                 .find_map(|l| {
@@ -256,6 +276,7 @@ mod tests {
                 .unwrap();
             let mut buf = vec![0; length];
             input.read_exact(&mut buf).unwrap();
+            assert!(!String::from_utf8_lossy(&buf).contains("loopback-test"));
             let body: Value = serde_json::from_slice(&buf).unwrap();
             assert_eq!(body["store"], false);
             assert_eq!(body["model"], "test-local");
@@ -289,7 +310,7 @@ mod tests {
                 ("target".into(), "Chinese".into()),
             ]
             .into(),
-            credential: None,
+            credential: authorized.then(|| "loopback-test".into()),
         };
         assert_eq!(translate(&client, &req, "Moon").unwrap(), "月亮");
         server.join().unwrap();

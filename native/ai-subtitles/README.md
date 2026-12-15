@@ -1,5 +1,7 @@
 # AI Subtitles
 
+OpenPlayer 2.3.1 can remember a translation key in Windows Credential Manager. The worker receives the key only for translation and never saves it. To change services, edit the connection in Subtitle Studio. Changing the endpoint drops the previous key. Reset service removes the saved connection. Private playback uses temporary edits.
+
 Official Windows x64 OpenPlayer 2.3 Service plugin. The service protocol in src/service.rs is pinned to OpenPlayer SDK 2.3.0 (MIT) so publishing does not depend on unreleased host sources. Maintainers can refresh it with `./prepare.ps1 -Player <player-checkout>`. Install AI Subtitles from Discover on OpenPlayer 2.3.0 or later. The marketplace worker supports translation. For local speech recognition, install the optional Offline package. Use `cargo test --locked` and the player's `openplayer-plugin package` command. The player supplies the permission UI. Speech assets ship separately from the player.
 
 The worker accepts timed cues or mono PCM over stdin. It runs whisper.cpp locally and sends only text and instructions to the chosen Responses endpoint when translation is enabled. Keep credentials out of configuration files and logs. The tests use a temporary loopback server and require no API key.
