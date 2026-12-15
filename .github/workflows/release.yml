@@ -34,12 +34,46 @@ jobs:
           cargo clippy --locked --manifest-path gpu/Cargo.toml --workspace --all-targets -- -D warnings
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           cargo test --locked --manifest-path gpu/Cargo.toml --workspace
+      - name: Build and test AI subtitle service
+        shell: pwsh
+        env:
+          RUSTFLAGS: -Ctarget-feature=+crt-static
+        run: |
+          # Build the worker against its pinned SDK service protocol.
+          $env:CARGO_TARGET_DIR = "$PWD/ai-subtitles/target"
+          cargo fmt --manifest-path ai-subtitles/Cargo.toml -- --check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo clippy --manifest-path ai-subtitles/Cargo.toml --locked --all-targets -- -D warnings
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test --manifest-path ai-subtitles/Cargo.toml --locked --release
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo build --manifest-path ai-subtitles/Cargo.toml --locked --release
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item ai-subtitles/target/release/ai-subtitles.exe gpu/target/packages/
+          Copy-Item ai-subtitles/manifest.json gpu/target/packages/ai-subtitles.opplugin.json
+      - name: Build optional subtitle installers for the matching plugin release
+        if: startsWith(github.ref, 'refs/tags/v2.')
+        shell: pwsh
+        run: |
+          $version = (Get-Content ai-subtitles/manifest.json -Raw | ConvertFrom-Json).version
+          if ("v$version" -ne $env:GITHUB_REF_NAME) { exit 0 }
+          $nsis = Join-Path ${env:ProgramFiles(x86)} 'NSIS/makensis.exe'
+          if (!(Test-Path $nsis)) {
+            choco install nsis -y --no-progress
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          $kit = ./ai-subtitles/restore-windows-speech.ps1
+          ./ai-subtitles/build-pack.ps1 -Makensis $nsis -Output gpu/target/packages
+          ./ai-subtitles/build-pack.ps1 -Makensis $nsis -Output gpu/target/packages -SpeechKit $kit
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: win64-providers
           path: |
             native/gpu/target/packages/dlssnr.dll
             native/gpu/target/packages/xefg.dll
+            native/gpu/target/packages/ai-subtitles.exe
+            native/gpu/target/packages/ai-subtitles.opplugin.json
+            native/gpu/target/packages/OpenPlayer-AI-Subtitles-*.exe
           if-no-files-found: error
 
   package:
@@ -82,6 +116,11 @@ jobs:
                 cp "$stem.wasm" target/release-plugins/
               elif jq -e '.runtime == "native"' "$manifest" >/dev/null; then
                 cp "$stem.dll" target/release-plugins/
+              elif jq -e '.runtime == "service"' "$manifest" >/dev/null; then
+                cp "$stem.exe" target/release-plugins/
+                if [[ "$stem" == "target/packages/ai-subtitles" ]]; then
+                  cp target/packages/OpenPlayer-AI-Subtitles-{Text,Offline}-$version-x64.exe target/release-plugins/
+                fi
               fi
             fi
           done

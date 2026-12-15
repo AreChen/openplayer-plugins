@@ -1,0 +1,65 @@
+{
+  "apiVersion": 2,
+  "id": "dev.openplayer.ai.subtitles",
+  "version": "2.3.0",
+  "name": {
+    "en": "AI Subtitles",
+    "zhCn": "AI 实时字幕"
+  },
+  "author": "OpenPlayer contributors",
+  "description": {
+    "en": "Transcribe audio on your device, translate subtitle text using Responses and export bilingual SRT files.",
+    "zhCn": "在本机识别语音，使用 Responses 接口翻译字幕，支持导出双语 SRT。"
+  },
+  "runtime": "service",
+  "repository": {
+    "owner": "AreChen",
+    "name": "openplayer-plugins",
+    "manifest": "ai-subtitles.opplugin.json"
+  },
+  "permissions": [
+    "service",
+    "playbackRead",
+    "mediaInfo",
+    "audioRead",
+    "subtitleRead",
+    "subtitleWrite",
+    "network",
+    "export"
+  ],
+  "actions": [
+    {
+      "id": "open",
+      "label": {
+        "en": "Subtitle studio",
+        "zhCn": "字幕工作台"
+      },
+      "command": {
+        "type": "openService",
+        "minimumHostVersion": "2.3.0"
+      }
+    }
+  ],
+  "playbackControl": {
+    "icon": "sparkles",
+    "actions": [
+      "open"
+    ],
+    "defaultVisible": true
+  },
+  "panelContributions": [
+    {
+      "slot": "playerMenu",
+      "icon": "sparkles",
+      "actions": [
+        "open"
+      ]
+    },
+    {
+      "slot": "shortcuts",
+      "actions": [
+        "open"
+      ]
+    }
+  ]
+}
