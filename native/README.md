@@ -1,6 +1,6 @@
 # Native OpenPlayer plugins
 
-These packages target OpenPlayer builds with the current plugin API 2 host panel actions. The Rust catalog emits one bilingual manifest per plugin. Subtitle Typography, Segment Export and IPTV run Rust compiled to WebAssembly. The two native views use SDK 2.1 and require OpenPlayer 2.1.0 or later.
+These packages target OpenPlayer builds with the current plugin API 2 host panel actions. The Rust catalog emits one bilingual manifest per plugin. Subtitle Typography, Segment Export, IPTV and Multi-Stream Wall run Rust compiled to WebAssembly. Segment Export and IPTV require OpenPlayer 2.1.0 or later. Multi-Stream Wall requires OpenPlayer 2.4.0 or later.
 
 The [Windows x64 providers](gpu/README.md) require the SDK 2.2 native host. Build them against the matching player source before distributing the catalog. Each native manifest needs its same-stem DLL.
 
@@ -14,7 +14,7 @@ The [Windows x64 providers](gpu/README.md) require the SDK 2.2 native host. Buil
 | [XeFG](catalog/src/xefg.opplugin.json) | Runs CUDA XeMFG on Windows x64. The host offers 2×, 4× and 6× with the supported runtime. | See the legacy package below. |
 | [DLSS NR](catalog/src/dlssnr.opplugin.json) | Performs neural rendering on Windows x64 with a verified NGX runtime. | See the legacy package below. |
 | [IPTV](iptv) | Load a direct HTTP(S) M3U URL, filter channels by group and search by name. Click a channel again to cycle sources. | Offline list cache. |
-| [Multi-Stream Wall](../plugins/multi-stream-wall) | Pending | Multi-tile mpv playback, WebRTC/WHEP, per-source controls and telemetry. |
+| [Multi-Stream Wall](views/README.md) | Watch up to 16 local videos and streams, switch audio, arrange tiles, inspect playback statistics and seek local videos together. | WebRTC/WHEP. |
 | [Segment Export](segment-export) | Type timestamps or mark positions during playback. Export MP4 or MKV in the capture folder and cancel pending jobs. | Audio-only export, filename controls. |
 
 Capture Tools, Subtitle Typography, XeFG and DLSS NR use the SDK's shared `openPanel` action. The camera button starts visible. The effects buttons start visible on Windows x64. Subtitle Typography contributes an action to the native track panel and offers an optional shortcut. **Settings → Playback bar** manages these buttons alongside the player's controls. [Native panels and placement](https://github.com/AreChen/OpenPlayer/blob/main/docs/plugins/native-sdk.md#native-panel-contributions)

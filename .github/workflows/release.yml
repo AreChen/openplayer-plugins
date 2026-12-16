@@ -78,6 +78,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
+      - name: Check out the OpenPlayer 2.4 SDK for multi-stream views
+        uses: actions/checkout@v6
+        with:
+          repository: AreChen/OpenPlayer
+          ref: cad98f5013ba7fed4201ed28a7144e034d37b97f
+          path: player-views
+          sparse-checkout: crates/openplayer-plugin-sdk
+          persist-credentials: false
+      - name: Prepare the SDK 2.4 workspace
+        shell: pwsh
+        run: ./views/prepare.ps1 -Player ../player-views
       - name: Validate plugins
         run: |
           cargo fmt --all -- --check
@@ -94,6 +105,27 @@ jobs:
             cp "$plugin/manifest.json" "target/packages/$plugin.opplugin.json"
             cp "target/wasm32-unknown-unknown/release/${plugin//-/_}.wasm" "target/packages/$plugin.wasm"
           done
+      - name: Validate and package Multi-Stream Wall
+        run: |
+          cargo fmt --manifest-path views/Cargo.toml --all -- --check
+          cargo clippy --locked --manifest-path views/Cargo.toml --workspace --all-targets -- -D warnings
+          cargo test --locked --manifest-path views/Cargo.toml --workspace
+          cargo build --locked --manifest-path views/Cargo.toml -p multi-stream-wall --release --target wasm32-unknown-unknown --target-dir views/target
+          cp views/multi-stream-wall/manifest.json target/packages/multi-stream-wall.opplugin.json
+          cp views/target/wasm32-unknown-unknown/release/multi_stream_wall.wasm target/packages/multi-stream-wall.wasm
+          python3 - <<'PY'
+          import json, tomllib
+          from pathlib import Path
+          from zipfile import ZIP_DEFLATED, ZipFile
+          root = Path("target/packages")
+          manifest = root / "multi-stream-wall.opplugin.json"
+          info = json.loads(manifest.read_bytes())
+          assert info["version"] == tomllib.loads(Path("views/Cargo.toml").read_text())["workspace"]["package"]["version"]
+          assert info["repository"]["manifest"] == manifest.name
+          with ZipFile(root / f"multi-stream-wall-{info['version']}.opplugin", "w", ZIP_DEFLATED) as package:
+              package.write(manifest, "plugin.opplugin.json")
+              package.write(root / "multi-stream-wall.wasm", "plugin.wasm")
+          PY
       - uses: actions/download-artifact@v8.0.2
         with:
           name: win64-providers
@@ -109,6 +141,9 @@ jobs:
               cp "$manifest" target/release-plugins/
               if jq -e '.runtime == "wasm"' "$manifest" >/dev/null; then
                 cp "$stem.wasm" target/release-plugins/
+                if [[ "$stem" == "target/packages/multi-stream-wall" ]]; then
+                  cp "$stem-$version.opplugin" target/release-plugins/
+                fi
               elif jq -e '.runtime == "native"' "$manifest" >/dev/null; then
                 cp "$stem.dll" target/release-plugins/
               elif jq -e '.runtime == "service"' "$manifest" >/dev/null; then
