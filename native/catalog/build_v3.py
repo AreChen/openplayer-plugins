@@ -50,6 +50,9 @@ def package(name, modules=None):
         manifest = dict(base, apiVersion=3, version=VERSION, minimumHostVersion="3.0.0",
                         ai={"supported": True, "skill": skill},
                         tools=extension["tools"], provides=extension["provides"])
+        if name == "subtitle-typography":
+            # The 3.0 host applies only explicitly edited ASS attributes.
+            manifest["settings"] = [s for s in base["settings"] if s["id"] != "assOverride"]
     guide = guide_path.read_text(encoding="utf-8").encode()
     data = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode()
     if not guide.strip() or max(len(guide), len(data)) > 65536:

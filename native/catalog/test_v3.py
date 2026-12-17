@@ -45,6 +45,10 @@ class Packages(unittest.TestCase):
             with self.subTest(plugin=stem):
                 legacy = self.legacy[stem]
                 self.assertEqual(legacy["apiVersion"], 2)
+                if stem == "subtitle-typography":
+                    self.assertEqual(manifest["settings"], [
+                        s for s in legacy["settings"] if s["id"] != "assOverride"
+                    ])
                 for key in ["id", "permissions", "actions", "repository"]:
                     self.assertEqual(manifest[key], legacy[key])
                 guide = (self.output / manifest["ai"]["skill"]).read_bytes()
