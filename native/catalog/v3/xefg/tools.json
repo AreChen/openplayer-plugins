@@ -1,0 +1,103 @@
+{
+  "tools": [
+    {
+      "id": "status",
+      "action": "open-frame-generation",
+      "description": {
+        "en": "Check XeFG availability and active state",
+        "zhCn": "查询 XeFG 的可用性及启用状态"
+      },
+      "permissions": [
+        "frameGeneration"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "available",
+          "enabled"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {},
+          "output": {
+            "available": true,
+            "enabled": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "set",
+      "action": "open-frame-generation",
+      "description": {
+        "en": "Enable or disable XeFG",
+        "zhCn": "启用或关闭 XeFG"
+      },
+      "permissions": [
+        "frameGeneration"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "enabled": true
+          },
+          "output": {
+            "ok": true
+          }
+        }
+      ]
+    }
+  ],
+  "provides": [
+    {
+      "capability": "xefg.status",
+      "version": "1.0.0",
+      "tool": "status"
+    },
+    {
+      "capability": "xefg.set",
+      "version": "1.0.0",
+      "tool": "set"
+    }
+  ]
+}

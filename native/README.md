@@ -1,5 +1,39 @@
 # Native OpenPlayer plugins
 
+## SDK 3 local packages
+
+OpenPlayer 3 uses independent plugin packages. [The API 3 declarations](catalog/v3) extend the existing actions and retain the compatible guest entry points. Each package has its own static guide, permissions, closed input and result schemas, examples and versioned capabilities. The installer and AI authorization are separate choices. Install only through the player's plugin settings after inspecting the package and its permissions.
+
+| Package | Capabilities at 1.0.0 |
+| --- | --- |
+| [Network Stream](catalog/v3/network-stream/SKILL.md) | `stream.open` |
+| [IPTV](catalog/v3/iptv/SKILL.md) | `iptv.search`, `iptv.search-many`, `iptv.open` |
+| [Multi-Stream Wall](catalog/v3/multi-stream-wall/SKILL.md) | `wall.open`, `wall.focus` |
+| [Capture Tools](catalog/v3/capture-tools/SKILL.md) | `capture.screenshot`, `capture.start`, `capture.stop` |
+| [Segment Export](catalog/v3/segment-export/SKILL.md) | `segment.export` |
+| [Subtitle Typography](catalog/v3/subtitle-typography/SKILL.md) | `typography.scale` |
+| [AI Subtitles](catalog/v3/ai-subtitles/SKILL.md) | `subtitles.recognize`, `subtitles.translate`, `subtitles.export`, `subtitles.segments` on Windows x64 |
+| [DLSS NR](catalog/v3/dlssnr/SKILL.md) | `dlssnr.status`, `dlssnr.set` on supported Windows x64 hardware |
+| [XeFG](catalog/v3/xefg/SKILL.md) | `xefg.status`, `xefg.set` on supported Windows x64 hardware |
+| [Media Library](media-library/skills/media-library/SKILL.md) | `library.scan`, `library.search`, `library.annotate`, `library.play` |
+
+Run from `native` using Python 3.10 or later. Build the same-stem Wasm, DLL and EXE modules through the existing [workflow](../.github/workflows/release.yml) first. Pass their staged directory with `--modules` as below, or omit that option to read the individual release build directories. Choose a fresh output folder. Add `--media-library` after building the separate media library guest to include that API 3 package.
+
+~~~sh
+python -B catalog/test_v3.py
+python catalog/build_v3.py target/packages-v3 --modules target/packages
+python catalog/build-index.py target/catalog-v2.json --local target/packages
+python catalog/build-index.py target/catalog-v3.json --local target/packages-v3
+openplayer-plugin check target/packages-v3/iptv.opplugin
+openplayer-plugin check target/packages-v3/multi-stream-wall.opplugin.json
+~~~
+
+Each portable `.opplugin` contains only the manifest, its declared guide and any required module. The loose files include a flat `<stem>.SKILL.md` release asset with the same bytes as the guide under `skills/`. Verify `SHA256SUMS` before testing. The offline tests check package contents, permissions, examples, the four-channel IPTV to wall binding, and both catalog formats. Running these checks leaves playback, hardware availability and external service behavior for a desktop test.
+
+Stable v2 and v3 release tags each select their own package version. The v3 tag workflow builds Media Library against OpenPlayer v3.0.0, which must be available before publishing that plugin release. Both catalog indexes remain available after the first stable API 3 release. Local indexes are fixtures and are never uploaded by the release job.
+
+## API 2 compatibility
+
 These packages target OpenPlayer builds with the current plugin API 2 host panel actions. The Rust catalog emits one bilingual manifest per plugin. Subtitle Typography, Segment Export, IPTV and Multi-Stream Wall run Rust compiled to WebAssembly. Segment Export and IPTV require OpenPlayer 2.1.0 or later. Multi-Stream Wall requires OpenPlayer 2.4.0 or later.
 
 The [Windows x64 providers](gpu/README.md) require the SDK 2.2 native host. Build them against the matching player source before distributing the catalog. Each native manifest needs its same-stem DLL.
@@ -40,7 +74,7 @@ openplayer-plugin package segment-export target/export-package
 openplayer-plugin package iptv target/iptv-package
 ```
 
-For a desktop build, copy the manifests and Wasm from both CLI outputs alongside the generated files in `apps/desktop/native/assets/plugins/`. The host includes XeFG and DLSS NR on Windows x64. Independent plugins belong in the player's plugins directory and use their own plugin IDs. A repeated bundled ID produces a duplicate-package diagnostic.
+Keep compatibility packages in a separate build directory. Use the desktop plugin installer to review and activate each package. A repeated ID produces a duplicate-package diagnostic.
 
 ```text
 segment-export.opplugin.json

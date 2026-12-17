@@ -1,0 +1,63 @@
+{
+  "tools": [
+    {
+      "id": "export",
+      "action": "open",
+      "description": {
+        "en": "Export a media segment between two millisecond offsets",
+        "zhCn": "按毫秒起止时间导出媒体片段"
+      },
+      "permissions": [
+        "nativeView",
+        "playbackRead",
+        "export"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "startMs": {
+            "type": "integer"
+          },
+          "endMs": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "startMs",
+          "endMs"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "startMs": 10000,
+            "endMs": 18000
+          },
+          "output": {
+            "ok": true
+          }
+        }
+      ]
+    }
+  ],
+  "provides": [
+    {
+      "capability": "segment.export",
+      "version": "1.0.0",
+      "tool": "export"
+    }
+  ]
+}

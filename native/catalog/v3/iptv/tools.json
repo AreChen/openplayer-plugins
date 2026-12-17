@@ -1,0 +1,194 @@
+{
+  "tools": [
+    {
+      "id": "search",
+      "action": "open",
+      "description": {
+        "en": "Search the selected IPTV playlist",
+        "zhCn": "搜索当前 IPTV 播放列表"
+      },
+      "permissions": [
+        "nativeView",
+        "storage",
+        "network"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "limit": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "streams": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "maxItems": 64
+          }
+        },
+        "required": [
+          "streams"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "query": "News",
+            "limit": 4
+          },
+          "output": {
+            "streams": [
+              "https://example.org/news.m3u8"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "search-many",
+      "action": "open",
+      "description": {
+        "en": "Resolve each requested channel in order or fail the entire lookup",
+        "zhCn": "按顺序查找全部指定频道，缺少任一频道时停止"
+      },
+      "permissions": [
+        "nativeView",
+        "storage",
+        "network"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "queries": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 256
+            },
+            "maxItems": 16
+          }
+        },
+        "required": [
+          "queries"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "streams": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "maxItems": 16
+          }
+        },
+        "required": [
+          "streams"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "queries": [
+              "News",
+              "Sports",
+              "Music",
+              "Weather"
+            ]
+          },
+          "output": {
+            "streams": [
+              "https://example.org/news.m3u8",
+              "https://example.org/sports.m3u8",
+              "https://example.org/music.m3u8",
+              "https://example.org/weather.m3u8"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "open",
+      "action": "open",
+      "description": {
+        "en": "Play the selected IPTV stream",
+        "zhCn": "播放选定的 IPTV 频道"
+      },
+      "permissions": [
+        "nativeView",
+        "openStream"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 4096
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "url": "https://example.org/news.m3u8"
+          },
+          "output": {
+            "ok": true
+          }
+        }
+      ]
+    }
+  ],
+  "provides": [
+    {
+      "capability": "iptv.search",
+      "version": "1.0.0",
+      "tool": "search"
+    },
+    {
+      "capability": "iptv.search-many",
+      "version": "1.0.0",
+      "tool": "search-many"
+    },
+    {
+      "capability": "iptv.open",
+      "version": "1.0.0",
+      "tool": "open"
+    }
+  ]
+}

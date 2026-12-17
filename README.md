@@ -5,9 +5,9 @@
 Official plugin source, examples, build tooling, and release packages for
 [OpenPlayer](https://github.com/AreChen/OpenPlayer).
 
-The Rust workspace builds plugin packages for the native OpenPlayer desktop
-app. The catalog includes network streams, screenshots, and a Rust/WebAssembly
-subtitle sizing plugin. [Build the native plugins and see the migration table](native/README.md).
+The Rust workspaces build independent packages for the native OpenPlayer desktop app.
+The [SDK 3 build guide](native/README.md) covers the ten local plugin packages, their
+tool schemas, Skills and the separate SDK 2 compatibility catalog.
 
 ## OpenPlayer 1.x archive
 

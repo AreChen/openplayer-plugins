@@ -1,0 +1,103 @@
+{
+  "tools": [
+    {
+      "id": "status",
+      "action": "open-neural-rendering",
+      "description": {
+        "en": "Check DLSS NR availability and active state",
+        "zhCn": "查询 DLSS NR 的可用性及启用状态"
+      },
+      "permissions": [
+        "neuralRendering"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "available",
+          "enabled"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {},
+          "output": {
+            "available": true,
+            "enabled": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "set",
+      "action": "open-neural-rendering",
+      "description": {
+        "en": "Enable or disable DLSS NR",
+        "zhCn": "启用或关闭 DLSS NR"
+      },
+      "permissions": [
+        "neuralRendering"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "enabled": true
+          },
+          "output": {
+            "ok": true
+          }
+        }
+      ]
+    }
+  ],
+  "provides": [
+    {
+      "capability": "dlssnr.status",
+      "version": "1.0.0",
+      "tool": "status"
+    },
+    {
+      "capability": "dlssnr.set",
+      "version": "1.0.0",
+      "tool": "set"
+    }
+  ]
+}

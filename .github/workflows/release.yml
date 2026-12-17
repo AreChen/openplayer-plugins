@@ -5,6 +5,7 @@ on:
     branches: [main]
     tags:
       - "v2.*"
+      - "v3.*"
   pull_request:
   workflow_dispatch:
 
@@ -130,6 +131,59 @@ jobs:
         with:
           name: win64-providers
           path: native/target/packages
+      - name: Check out the stable SDK for the standalone API 3 guest
+        if: startsWith(github.ref, 'refs/tags/v3.')
+        uses: actions/checkout@v6
+        with:
+          repository: AreChen/OpenPlayer
+          ref: v3.0.0
+          path: native/target/guest/OpenPlayer
+          persist-credentials: false
+      - name: Validate and build the Media Library guest
+        if: startsWith(github.ref, 'refs/tags/v3.')
+        run: |
+          mkdir -p target/guest/plugins/native
+          cp -r media-library target/guest/plugins/native/
+          cd target/guest/plugins/native/media-library
+          cargo fmt --all -- --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+          cargo build --locked --target wasm32-unknown-unknown --release
+          cp target/wasm32-unknown-unknown/release/media_library.wasm "$GITHUB_WORKSPACE/native/target/packages/media-library.wasm"
+      - name: Verify parallel API 2 and API 3 packages
+        run: |
+          python3 -B catalog/test_v3.py
+          extra=()
+          if [[ -f target/packages/media-library.wasm ]]; then extra+=(--media-library); fi
+          python3 catalog/build_v3.py target/packages-v3 --modules target/packages "${extra[@]}"
+          python3 catalog/build-index.py target/catalog-v2.json --local target/packages
+          python3 catalog/build-index.py target/catalog-v3.json --local target/packages-v3
+          cd target/packages-v3
+          sha256sum --check --strict SHA256SUMS
+      - name: Select matching API 3 release assets
+        if: startsWith(github.ref, 'refs/tags/v3.')
+        run: |
+          mkdir target/release-plugins
+          for manifest in target/packages-v3/*.opplugin.json; do
+            if [[ "v$(jq -er .version "$manifest")" == "$GITHUB_REF_NAME" ]]; then
+              stem="${manifest%.opplugin.json}"
+              cp "$manifest" "$stem.opplugin" "$stem.SKILL.md" target/release-plugins/
+              for ext in dll exe wasm; do
+                if [[ -f "$stem.$ext" ]]; then cp "$stem.$ext" target/release-plugins/; fi
+              done
+            fi
+          done
+          cd target/release-plugins
+          compgen -G '*.opplugin.json' >/dev/null
+          sha256sum ./* > SHA256SUMS
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: openplayer-plugins-v3
+          path: |
+            native/target/packages-v3/
+            native/target/catalog-v2.json
+            native/target/catalog-v3.json
+          if-no-files-found: error
       - name: Verify release version
         if: startsWith(github.ref, 'refs/tags/v2.')
         run: |
@@ -162,12 +216,12 @@ jobs:
         uses: actions/upload-artifact@v7.0.2
         with:
           name: openplayer-plugins
-          path: ${{ startsWith(github.ref, 'refs/tags/v2.') && 'native/target/release-plugins/' || 'native/target/packages/' }}
+          path: ${{ startsWith(github.ref, 'refs/tags/v') && 'native/target/release-plugins/' || 'native/target/packages/' }}
           if-no-files-found: error
 
   release:
     needs: package
-    if: startsWith(github.ref, 'refs/tags/v2.') && github.event_name == 'push'
+    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -187,10 +241,14 @@ jobs:
           sha256sum --check --strict SHA256SUMS
           gh release create "$GITHUB_REF_NAME" ./* --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "OpenPlayer Plugins $GITHUB_REF_NAME" --generate-notes
-      - name: Build and publish the SDK 2 marketplace index
+      - name: Publish separate stable catalog indexes
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 native/catalog/build-index.py catalog-v2.json
           gh release upload "$GITHUB_REF_NAME" catalog-v2.json --repo "$GITHUB_REPOSITORY"
+          python3 native/catalog/build-index.py catalog-v3.json --optional
+          if [[ -f catalog-v3.json ]]; then
+            gh release upload "$GITHUB_REF_NAME" catalog-v3.json --repo "$GITHUB_REPOSITORY"
+          fi

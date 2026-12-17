@@ -1,0 +1,221 @@
+{
+  "tools": [
+    {
+      "id": "recognize",
+      "action": "open",
+      "description": {
+        "en": "Transcribe the selected audio using the local service",
+        "zhCn": "使用本地服务识别所选音轨"
+      },
+      "permissions": [
+        "service",
+        "playbackRead",
+        "mediaInfo",
+        "audioRead",
+        "subtitleWrite"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {},
+          "output": {
+            "ok": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "translate",
+      "action": "open",
+      "description": {
+        "en": "Translate authorized subtitles to the target language",
+        "zhCn": "将获准访问的字幕翻译为指定语言"
+      },
+      "permissions": [
+        "service",
+        "subtitleRead",
+        "subtitleWrite",
+        "network"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "language"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "language": "zh-CN"
+          },
+          "output": {
+            "ok": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "export",
+      "action": "open",
+      "description": {
+        "en": "Export the current subtitle document",
+        "zhCn": "导出当前字幕文档"
+      },
+      "permissions": [
+        "service",
+        "subtitleRead",
+        "export"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {},
+          "output": {
+            "ok": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "segments",
+      "action": "open",
+      "description": {
+        "en": "Read authorized timed subtitle text in milliseconds",
+        "zhCn": "读取获准访问的带毫秒时间戳的字幕"
+      },
+      "permissions": [
+        "service",
+        "subtitleRead"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "segments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "startMs": {
+                  "type": "integer"
+                },
+                "endMs": {
+                  "type": "integer"
+                },
+                "text": {
+                  "type": "string",
+                  "maxLength": 4096
+                }
+              },
+              "required": [
+                "startMs",
+                "endMs",
+                "text"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 512
+          }
+        },
+        "required": [
+          "segments"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {},
+          "output": {
+            "segments": [
+              {
+                "startMs": 1200,
+                "endMs": 3400,
+                "text": "Welcome"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "provides": [
+    {
+      "capability": "subtitles.recognize",
+      "version": "1.0.0",
+      "tool": "recognize"
+    },
+    {
+      "capability": "subtitles.translate",
+      "version": "1.0.0",
+      "tool": "translate"
+    },
+    {
+      "capability": "subtitles.export",
+      "version": "1.0.0",
+      "tool": "export"
+    },
+    {
+      "capability": "subtitles.segments",
+      "version": "1.0.0",
+      "tool": "segments"
+    }
+  ]
+}

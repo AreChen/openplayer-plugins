@@ -4,7 +4,7 @@
 
 这里是 [OpenPlayer](https://github.com/AreChen/OpenPlayer) 的官方插件源码、示例、构建工具和 `.opplugin` 发布包仓库。
 
-原生版 OpenPlayer 的插件由 Rust 工作区构建。首批插件支持网络流、截图，以及通过 Rust/WebAssembly 实现的字幕缩放。[构建说明和迁移进度](native/README.md)
+原生版 OpenPlayer 的插件由 Rust 工作区独立构建。[SDK 3 构建指南](native/README.md)介绍十个插件的本地安装包、工具声明、Skill 和单独保留的 SDK 2 兼容目录。
 
 ## OpenPlayer 1.x 归档
 

@@ -1,0 +1,124 @@
+{
+  "tools": [
+    {
+      "id": "open",
+      "action": "open",
+      "description": {
+        "en": "Open a tiled stream wall with one audible tile",
+        "zhCn": "打开多路播放墙并指定唯一发声的画面"
+      },
+      "permissions": [
+        "nativeView",
+        "videoSessions",
+        "openStream"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "streams": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "maxItems": 16
+          },
+          "audioIndex": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "streams",
+          "audioIndex"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "streams": [
+              "https://example.org/news.m3u8",
+              "https://example.org/sports.m3u8",
+              "https://example.org/music.m3u8",
+              "https://example.org/weather.m3u8"
+            ],
+            "audioIndex": 0
+          },
+          "output": {
+            "ok": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "focus",
+      "action": "open",
+      "description": {
+        "en": "Switch audio to a zero-based tile index",
+        "zhCn": "将音频切换到指定画面，序号从 0 开始"
+      },
+      "permissions": [
+        "nativeView",
+        "videoSessions"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "audioIndex": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "audioIndex"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "audioIndex": 2
+          },
+          "output": {
+            "ok": true
+          }
+        }
+      ]
+    }
+  ],
+  "provides": [
+    {
+      "capability": "wall.open",
+      "version": "1.0.0",
+      "tool": "open"
+    },
+    {
+      "capability": "wall.focus",
+      "version": "1.0.0",
+      "tool": "focus"
+    }
+  ]
+}

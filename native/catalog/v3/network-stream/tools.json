@@ -1,0 +1,57 @@
+{
+  "tools": [
+    {
+      "id": "open",
+      "action": "open-stream",
+      "description": {
+        "en": "Play a network video URL",
+        "zhCn": "播放网络视频地址"
+      },
+      "permissions": [
+        "openStream"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 4096
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "url": "https://example.org/news.m3u8"
+          },
+          "output": {
+            "ok": true
+          }
+        }
+      ]
+    }
+  ],
+  "provides": [
+    {
+      "capability": "stream.open",
+      "version": "1.0.0",
+      "tool": "open"
+    }
+  ]
+}

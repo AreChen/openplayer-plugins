@@ -1,0 +1,132 @@
+{
+  "tools": [
+    {
+      "id": "screenshot",
+      "action": "save-screenshot",
+      "description": {
+        "en": "Save the current frame using the capture settings",
+        "zhCn": "按当前截图设置保存画面"
+      },
+      "permissions": [
+        "capture"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {},
+          "output": {
+            "ok": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "start",
+      "action": "open-capture",
+      "description": {
+        "en": "Start recording with the current settings",
+        "zhCn": "按当前设置开始录制"
+      },
+      "permissions": [
+        "capture"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {},
+          "output": {
+            "ok": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "stop",
+      "action": "open-capture",
+      "description": {
+        "en": "Stop the current recording",
+        "zhCn": "停止当前录制"
+      },
+      "permissions": [
+        "capture"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {},
+          "output": {
+            "ok": true
+          }
+        }
+      ]
+    }
+  ],
+  "provides": [
+    {
+      "capability": "capture.screenshot",
+      "version": "1.0.0",
+      "tool": "screenshot"
+    },
+    {
+      "capability": "capture.start",
+      "version": "1.0.0",
+      "tool": "start"
+    },
+    {
+      "capability": "capture.stop",
+      "version": "1.0.0",
+      "tool": "stop"
+    }
+  ]
+}

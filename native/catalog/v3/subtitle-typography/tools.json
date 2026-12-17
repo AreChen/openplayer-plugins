@@ -1,0 +1,56 @@
+{
+  "tools": [
+    {
+      "id": "scale",
+      "action": "open-typography",
+      "description": {
+        "en": "Set the subtitle scale factor",
+        "zhCn": "设置字幕缩放比例"
+      },
+      "permissions": [
+        "subtitleStyle"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "scale": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "scale"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "scale": 1.25
+          },
+          "output": {
+            "ok": true
+          }
+        }
+      ]
+    }
+  ],
+  "provides": [
+    {
+      "capability": "typography.scale",
+      "version": "1.0.0",
+      "tool": "scale"
+    }
+  ]
+}

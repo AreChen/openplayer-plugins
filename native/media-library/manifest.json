@@ -1,0 +1,364 @@
+{
+  "apiVersion": 3,
+  "minimumHostVersion": "3.0.0",
+  "id": "dev.openplayer.media.library",
+  "version": "3.0.0",
+  "name": {
+    "en": "Media Library",
+    "zhCn": "媒体库"
+  },
+  "author": "OpenPlayer contributors",
+  "description": {
+    "en": "Browse shows and courses, resume playback and edit notes without renaming files.",
+    "zhCn": "浏览本地剧集与课程，继续观看，编辑笔记，保留原始文件名。"
+  },
+  "repository": {
+    "owner": "AreChen",
+    "name": "openplayer-plugins",
+    "manifest": "media-library.opplugin.json"
+  },
+  "runtime": "wasm",
+  "permissions": [
+    "nativeView",
+    "storage",
+    "mediaList",
+    "browserSelection",
+    "frameRead",
+    "playbackRead"
+  ],
+  "actions": [
+    {
+      "id": "open",
+      "label": {
+        "en": "Media Library",
+        "zhCn": "媒体库"
+      },
+      "command": {
+        "type": "openView",
+        "view": {
+          "minimumHostVersion": "3.0.0",
+          "placement": "sidebar",
+          "events": []
+        }
+      }
+    }
+  ],
+  "panelContributions": [
+    {
+      "slot": "browserFolder",
+      "icon": "frames",
+      "actions": [
+        "open"
+      ]
+    }
+  ],
+  "playbackControl": {
+    "icon": "frames",
+    "actions": [
+      "open"
+    ]
+  },
+  "ai": {
+    "supported": true,
+    "skill": "skills/media-library/SKILL.md"
+  },
+  "tools": [
+    {
+      "id": "scan",
+      "action": "open",
+      "description": {
+        "en": "Scan a page of a user-approved local folder. Start with one episode.",
+        "zhCn": "扫描用户授权的本地文件夹，先预览一集。"
+      },
+      "permissions": [
+        "nativeView",
+        "storage",
+        "mediaList",
+        "browserSelection",
+        "playbackRead"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "folder": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "folder",
+          "offset",
+          "limit"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "scanned": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "nextOffset": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "scanned",
+          "total",
+          "nextOffset"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "folder": "D:\\Shows",
+            "offset": 0,
+            "limit": 1
+          },
+          "output": {
+            "scanned": 1,
+            "total": 10,
+            "nextOffset": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "search",
+      "action": "open",
+      "description": {
+        "en": "Search visible titles and notes. Return up to 20 items.",
+        "zhCn": "检索可见标题和笔记，每次最多返回 20 项。"
+      },
+      "permissions": [
+        "nativeView",
+        "storage",
+        "mediaList"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "season": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "query",
+          "offset"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 96
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 384
+                },
+                "manual": {
+                  "type": "boolean"
+                },
+                "summarized": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "manual",
+                "summarized"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "query": "Lighthouse",
+            "season": 1,
+            "offset": 0
+          },
+          "output": {
+            "items": [
+              {
+                "id": "m0123",
+                "title": "Lighthouse S01E01",
+                "manual": false,
+                "summarized": false
+              }
+            ],
+            "total": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "annotate",
+      "action": "open",
+      "description": {
+        "en": "Save a title and short summary while preserving manual edits.",
+        "zhCn": "保存标题和简短摘要，保护手工修改。"
+      },
+      "permissions": [
+        "nativeView",
+        "storage",
+        "mediaList"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 96
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 384
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 1800
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "summary"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "updated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "updated"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "id": "m0123",
+            "title": "Lighthouse S01E01",
+            "summary": "A keeper arrives on the island."
+          },
+          "output": {
+            "updated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "play",
+      "action": "open",
+      "description": {
+        "en": "Play a selected library item with the player's resume settings.",
+        "zhCn": "按播放器续播设置播放选中的媒体库条目。"
+      },
+      "permissions": [
+        "nativeView",
+        "storage",
+        "mediaList",
+        "browserSelection"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 96
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "playing": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "playing"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "id": "m0123"
+          },
+          "output": {
+            "playing": true
+          }
+        }
+      ]
+    }
+  ],
+  "provides": [
+    {
+      "capability": "library.scan",
+      "version": "1.0.0",
+      "tool": "scan"
+    },
+    {
+      "capability": "library.search",
+      "version": "1.0.0",
+      "tool": "search"
+    },
+    {
+      "capability": "library.annotate",
+      "version": "1.0.0",
+      "tool": "annotate"
+    },
+    {
+      "capability": "library.play",
+      "version": "1.0.0",
+      "tool": "play"
+    }
+  ]
+}

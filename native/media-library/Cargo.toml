@@ -1,0 +1,23 @@
+[workspace]
+
+[package]
+name = "media-library"
+version = "3.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+openplayer-plugin-sdk = { path = "../../../OpenPlayer/crates/openplayer-plugin-sdk", version = "3.0.0" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
