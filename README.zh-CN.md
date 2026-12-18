@@ -6,6 +6,10 @@
 
 原生版 OpenPlayer 的插件由 Rust 工作区独立构建。[SDK 3 构建指南](native/README.md)介绍十个插件的本地安装包、工具声明、Skill 和单独保留的 SDK 2 兼容目录。
 
+[媒体库 3.1.1](native/media-library/README.md)需要 OpenPlayer 3.1.0。它通过原生页面管理本地目录、Jellyfin、OpenList 和 WebDAV。可选的 TMDB 匹配、批量标注与中断续做见[媒体库助手指南](native/media-library/skills/media-library/SKILL.md)。
+
+使用 OpenPlayer 3.1时，从**设置 → 插件中心 → 发现**安装插件或确认导入本地 `.opplugin` 包前，请先检查权限。新安装的插件默认启用，可在**设置 → 插件中心**停用。AI 接入仍默认关闭。
+
 ## OpenPlayer 1.x 归档
 
 下列历史插件面向 OpenPlayer SDK `1.6.0`。旧 SDK 类型覆盖宿主 API 兼容性检查、能力发现、运行时事件订阅、插件设置快照、支持前缀扫描和容量元数据的隔离存储、受校验网络请求、原生对话框、宿主受控的音视频片段导出、支持设置调节侧边栏透明度并带主题化 `.op-*` UI Kit 的自定义视图、AB 循环控制，以及受权限控制的 mpv 播放、滤镜、OSD 和脚本消息 API。

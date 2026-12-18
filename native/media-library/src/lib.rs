@@ -1,379 +1,606 @@
-//! Import-free SDK 3 guest. The native host owns authorization, file access,
-//! image resolution, playback, and persistence of this plugin's preference.
+//! Import-free catalog guest. The native host executes typed requests and returns
+//! one bounded display page. No media URL or connection secret belongs here.
 mod library;
+#[cfg(test)]
+mod tests;
+mod tools;
 
-use library::{Library, clipped, folder_key};
 use openplayer_plugin_sdk::{
-    Component, MediaList, NativePage, PageItem, PageLayout, PlaybackContext, ToolResult,
-    ViewCommand, ViewEvent, ViewRequest, ViewResponse, export_plugin, export_view,
+    CatalogAction as Action, CatalogItem as Item, CatalogPage as Page, CatalogQuery as Query,
+    CatalogRequest, Component, PageItem, PageLayout, PlaybackContext, PosterDensity, Section,
+    ToolResult, ViewCommand, ViewEvent, ViewRequest, ViewResponse, export_plugin, export_view,
 };
 use serde::{Deserialize, Serialize};
-
-const WINDOW: usize = 12;
+use std::collections::BTreeMap;
 
 fn invoke(index: u32, _: PlaybackContext) -> Option<u32> {
-    (index == 0).then_some(index)
+    (index == 0).then_some(0)
 }
 export_plugin!(invoke);
 export_view!(render);
 
-#[derive(Default, Deserialize, Serialize)]
+#[derive(Default, Serialize, Deserialize)]
 struct State {
-    folder: String,
-    pending: Option<u32>,
-    selection: Option<usize>,
-    query: String,
-    season: Option<u32>,
-    resume: bool,
-    list: bool,
-    offset: usize,
-    reveal: bool,
+    query: Query,
+    parents: Vec<Query>,
+    pane: String,
+    selected: String,
+    protocol: String,
+    address: String,
+    selection: String,
+
+    lookup: Vec<(String, String)>,
+    options: BTreeMap<String, String>,
+    flags: [bool; 3],
+    recursive: bool,
+    pending: bool,
 }
 
 impl State {
-    fn list(&mut self, offset: u32, limit: u16) -> ViewCommand {
-        self.pending = Some(offset);
-        ViewCommand::ListMedia {
-            folder: self.folder.clone(),
-            offset,
-            limit,
+    fn text(&self, key: &str) -> &str {
+        self.options.get(key).map_or("", String::as_str)
+    }
+    fn query(section: Section) -> Query {
+        Query {
+            section,
+            limit: 36,
+            ..Default::default()
         }
     }
-    fn progress<'a>(&self, lib: &'a Library) -> Option<&'a library::Progress> {
-        lib.scan
-            .as_ref()
-            .filter(|s| s.folder_key == folder_key(&self.folder))
+    fn switch(&mut self, section: Section) {
+        self.query = Self::query(section);
+        self.parents.clear();
+        self.pane.clear();
+        self.selected.clear();
     }
-
-    fn apply(
+    fn enter(&mut self, query: Query) {
+        if self.parents.len() == 24 {
+            self.parents.remove(0);
+        }
+        self.parents.push(std::mem::replace(&mut self.query, query));
+        self.pane.clear();
+    }
+    fn back(&mut self) {
+        if !self.pane.is_empty() {
+            self.pane.clear();
+            return;
+        }
+        self.query = self
+            .parents
+            .pop()
+            .unwrap_or_else(|| Self::query(Section::Home));
+    }
+    fn option(&self, key: &str, value: &str) -> Action {
+        Action::Configure {
+            target: String::new(),
+            key: key.into(),
+            value: value.into(),
+        }
+    }
+    fn click(
         &mut self,
-        req: &ViewRequest,
-        lib: &mut Library,
-        out: &mut ViewResponse,
-    ) -> Result<(), String> {
-        let field = |id: &str| req.fields.get(id).map(String::as_str).unwrap_or_default();
-        match &req.event {
-            ViewEvent::BrowserOpen { folder: true, path } => {
-                *self = Self {
-                    folder: path.clone(),
-                    ..Self::default()
+        id: &str,
+        fields: &BTreeMap<String, String>,
+    ) -> Result<Action, &'static str> {
+        let s = |name: &str| fields.get(name).cloned().unwrap_or_default();
+        let number = |name: &str| {
+            if s(name).trim().is_empty() {
+                Ok(None)
+            } else {
+                s(name)
+                    .trim()
+                    .parse::<u32>()
+                    .map(Some)
+                    .map_err(|_| "number")
+            }
+        };
+        let item = || self.query.item.clone();
+        let selected = || self.selected.clone();
+        let arg = || id.split_once('.').map_or("", |(_, s)| s).to_owned();
+        Ok(match id {
+            "home" | "browse" | "sources" | "collections" | "settings" | "resume" | "favorites"
+            | "unmatched" | "maintenance" | "tasks" => {
+                self.switch(match id {
+                    "home" => Section::Home,
+                    "browse" => Section::Browse,
+                    "collections" => Section::Collections,
+                    "settings" => Section::Settings,
+                    "resume" => Section::Continue,
+                    "favorites" => Section::Favorites,
+                    "maintenance" => Section::Maintenance,
+                    "unmatched" => Section::Unmatched,
+                    "tasks" => Section::Tasks,
+                    _ => Section::Sources,
+                });
+                Action::Read
+            }
+            "back" => {
+                self.back();
+                Action::Read
+            }
+            "prev" | "next" => {
+                let q = &mut self.query;
+                q.offset = if id == "next" {
+                    q.offset.saturating_add(q.limit.into())
+                } else {
+                    q.offset.saturating_sub(q.limit.into())
                 };
+                Action::Read
             }
-            ViewEvent::Click { id } => match id.as_str() {
-                "preview" if !self.folder.is_empty() => out.command = Some(self.list(0, 1)),
-                "continue" if !self.folder.is_empty() => {
-                    if let Some(scan) = self.progress(lib)
-                        && scan.next < scan.total
-                    {
-                        out.command = Some(self.list(scan.next, 64));
-                    }
+            "search" => {
+                self.query.offset = 0;
+                self.query.text = s("query").trim().to_owned();
+                Action::Read
+            }
+            "clear" => {
+                self.query.offset = 0;
+                self.query.text.clear();
+                Action::Read
+            }
+            "layout" | "default-layout" => self.option(
+                "layout",
+                match self.text("layout") {
+                    "list" => "landscape",
+                    "landscape" => "posters",
+                    _ => "list",
+                },
+            ),
+            "density" => self.option(
+                "density",
+                match self.text("density") {
+                    "compact" => "comfortable",
+                    "comfortable" => "standard",
+                    _ => "compact",
+                },
+            ),
+            "spoilers" => self.option(
+                "spoilers",
+                if self.text("spoilers") == "show" {
+                    "hide"
+                } else {
+                    "show"
+                },
+            ),
+            "autoplay" => self.option(
+                "autoplay",
+                if self.text("autoplay") == "off" {
+                    "on"
+                } else {
+                    "off"
+                },
+            ),
+            "auto-refresh" => self.option(
+                "refresh",
+                if self.text("refresh") == "on" {
+                    "off"
+                } else {
+                    "on"
+                },
+            ),
+            "auto-match" => self.option(
+                "scrape",
+                if self.text("scrape") == "on" {
+                    "off"
+                } else {
+                    "on"
+                },
+            ),
+            "start" => self.option(
+                "start",
+                match self.text("start") {
+                    "library" => "browser",
+                    "browser" => "last",
+                    "last" => "player",
+                    _ => "library",
+                },
+            ),
+            "cache" => self.option(
+                "cache",
+                match self.text("cache") {
+                    "1" => "2",
+                    "4" => "8",
+                    "8" => "1",
+                    _ => "4",
+                },
+            ),
+            "play-all" | "shuffle" => Action::PlayGroup {
+                shuffle: id == "shuffle",
+            },
+            "new-collection" => Action::Collection {
+                name: s("collection"),
+                items: vec![],
+                remove: false,
+            },
+            "organize" | "confirm-delete" | "sections" => {
+                self.pane = id.into();
+                Action::Read
+            }
+            "save-order" | "delete" => {
+                self.pane.clear();
+                Action::Organize {
+                    name: s("collection"),
+                    from: number("from")?.unwrap_or(0),
+                    to: number("to")?.unwrap_or(0),
+                    delete: id == "delete",
                 }
-                "refresh" if !self.folder.is_empty() => out.command = Some(self.list(0, 64)),
-                "search" => {
-                    self.query = clipped(field("query"), 128);
-                    let season = field("season").trim();
-                    self.season = if season.is_empty() {
-                        None
+            }
+            "save-home" => {
+                let mut layout = vec![];
+                for key in ["continue", "recent", "shows", "favorites", "collections"] {
+                    let order = number(if key == "collections" {
+                        "collections-order"
                     } else {
-                        Some(season.parse().map_err(|_| "invalid season")?)
-                    };
-                    self.offset = 0;
-                }
-                "resume" => {
-                    self.resume = !self.resume;
-                    self.offset = 0;
-                }
-                "layout" => self.list = !self.list,
-                "next" => self.offset = self.offset.saturating_add(WINDOW),
-                "prev" => self.offset = self.offset.saturating_sub(WINDOW),
-                "back" => {
-                    self.selection = None;
-                    self.reveal = false;
-                }
-                "show" => self.reveal = true,
-                "save" | "play" | "course" | "watched" => {
-                    let item = self
-                        .selection
-                        .and_then(|i| lib.items.get_mut(i))
-                        .ok_or("no item")?;
-                    match id.as_str() {
-                        "play" => {
-                            out.command = Some(ViewCommand::PlayMedia {
-                                id: item.media.id.clone(),
-                            });
-                            return Ok(());
-                        }
-                        "course" => item.course = !item.course,
-                        "watched" => item.watched = !item.watched,
-                        _ => item.edit(field("title"), field("summary"), true)?,
-                    }
-                    out.save = Some(lib.save()?);
-                }
-                _ => {
-                    if let Some(i) = id
-                        .strip_prefix("item-")
-                        .and_then(|v| v.parse().ok())
-                        .filter(|i| *i < lib.items.len())
-                    {
-                        self.selection = Some(i);
-                        self.reveal = false;
+                        key
+                    })?
+                    .unwrap_or(0);
+                    if order > 0 {
+                        layout.push((order, key));
                     }
                 }
-            },
-            ViewEvent::Completed { text } => {
-                if let Some(offset) = self.pending.take() {
-                    let list: MediaList = serde_json::from_str(text).map_err(|e| e.to_string())?;
-                    let first = list.items.first().map(|item| item.id.clone());
-                    lib.merge(&self.folder, offset, list)?;
-                    out.save = Some(lib.save()?);
-                    if offset == 0
-                        && let Some(id) = first
-                    {
-                        self.selection = lib.items.iter().position(|e| e.media.id == id);
-                        self.reveal = false;
-                    }
+                layout.sort_by_key(|v| v.0);
+                let value = layout.iter().map(|v| v.1).collect::<Vec<_>>().join(",");
+                self.pane.clear();
+                self.option("home", if value.is_empty() { "none" } else { &value })
+            }
+            "auto-skip" => self.option(
+                "skip",
+                if self.text("skip") == "off" {
+                    "on"
+                } else {
+                    "off"
+                },
+            ),
+            "sort" => {
+                self.query.order = match self.query.order.as_str() {
+                    "name" => "year",
+                    "year" => "rating",
+                    "rating" => "flat",
+                    "flat" => "",
+                    _ => "name",
+                }
+                .into();
+                self.query.offset = 0;
+                Action::Read
+            }
+            "local" => {
+                self.switch(Section::Sources);
+                self.selection.clear();
+                self.recursive = true;
+                self.pane = "local".into();
+                Action::Read
+            }
+            "preview" | "pick" => {
+                let path = std::mem::take(&mut self.selection);
+                let label = s("name");
+                self.switch(Section::Browse);
+                Action::Scan {
+                    folder: path,
+                    label,
+                    category: s("category"),
+                    recursive: self.recursive,
                 }
             }
-            ViewEvent::Cancelled | ViewEvent::Failed => {
-                self.pending = None;
-                return Err("scan or playback stopped".into());
+            "recursive" => {
+                self.recursive = !self.recursive;
+                Action::Read
             }
-            _ => (),
-        }
-        Ok(())
-    }
-
-    fn page(&mut self, lib: &Library, zh: bool, out: &mut ViewResponse) {
-        let t = |en, cn| if zh { cn } else { en };
-        if let Some(item) = self.selection.and_then(|i| lib.items.get(i)) {
-            out.button("back", t("Back to library", "返回媒体库"), false);
-            out.label(item.public_title());
-            out.label(item.detail(zh));
-            out.button(
-                "play",
-                if item.in_progress() {
-                    t("Continue watching", "继续观看")
-                } else {
-                    t("Play", "播放")
-                },
-                true,
-            );
-            if item.visible() || self.reveal {
-                out.input("title", t("Title", "标题"), &item.title);
-                out.input(
-                    "summary",
-                    t("Summary or notes", "摘要或笔记"),
-                    &item.summary,
-                );
-                out.button("save", t("Save and protect edits", "保存并保护修改"), true);
-                if item.manual {
-                    out.label(t("Manual edits protected", "已保护手工修改"));
+            "save-skip" => {
+                let a = number("intro")?.unwrap_or(0);
+                let b = number("end")?.unwrap_or(0);
+                if b > 0 && b <= a {
+                    return Err("number");
                 }
-            } else {
-                out.button("show", t("Reveal title and notes", "显示标题和笔记"), false);
+                self.pane.clear();
+                Action::Configure {
+                    target: item(),
+                    key: "markers".into(),
+                    value: format!("{a},{b}"),
+                }
             }
-            out.button(
-                "course",
-                if item.course {
-                    t("Treat as a show", "设为剧集")
-                } else {
-                    t("Treat as a course", "设为课程")
-                },
-                false,
-            );
-            out.button(
-                "watched",
-                if item.watched {
-                    t("Clear watched mark", "取消看完标记")
-                } else {
-                    t("Mark watched", "标记为已看完")
-                },
-                false,
-            );
-            return;
-        }
-        if !self.folder.is_empty() {
-            if let Some(scan) = self.progress(lib) {
-                out.label(format!(
-                    "{} {}/{}",
-                    t("Scanned", "已扫描"),
-                    scan.next,
-                    scan.total
-                ));
-                if scan.next < scan.total {
-                    out.button("continue", t("Scan next batch", "扫描下一批"), true);
+            "share" | "unshare" => Action::Configure {
+                target: selected(),
+                key: id.into(),
+                value: s("consumer"),
+            },
+            _ if id.starts_with("pause.")
+                || id.starts_with("cancel.")
+                || id.starts_with("resumejob.") =>
+            {
+                Action::Task {
+                    id: arg(),
+                    command: id.split('.').next().unwrap().trim_end_matches("job").into(),
                 }
-                out.button("refresh", t("Refresh from beginning", "从头刷新"), false);
-            } else {
-                out.button("preview", t("Preview one episode", "预览一集"), true);
             }
-        } else {
-            out.label(t(
-                "Open Media Library on a folder in the browser to scan or resume.",
-                "在资源浏览器的文件夹菜单中打开媒体库，开始或继续扫描。",
-            ));
-        }
-        if lib.items.is_empty() {
-            return;
-        }
-        out.input("query", t("Title or notes", "标题或笔记"), &self.query);
-        out.input(
-            "season",
-            t("Season number", "季号"),
-            self.season.map(|n| n.to_string()).unwrap_or_default(),
-        );
-        out.button("search", t("Search", "搜索"), true);
-        out.button(
-            "resume",
-            if self.resume {
-                t("All videos", "所有视频")
-            } else {
-                t("Continue watching", "继续观看")
+            "refresh" => Action::Refresh { id: selected() },
+            "test" => Action::Test { source: selected() },
+            "relocate" => Action::Relocate { source: selected() },
+            "confirm-source" => {
+                self.pane = "confirm-source".into();
+                Action::Read
+            }
+            "remove-source" => {
+                let id = selected();
+                self.switch(Section::Sources);
+                Action::RemoveSource { id }
+            }
+            "save-source" => Action::Configure {
+                target: selected(),
+                key: "label".into(),
+                value: s("name"),
             },
-            false,
-        );
-        out.button(
-            "layout",
-            if self.list {
-                t("Poster grid", "海报墙")
-            } else {
-                t("List", "列表")
+            "source-category" => Action::Configure {
+                target: selected(),
+                key: "category".into(),
+                value: s("category"),
             },
-            false,
-        );
-        let matches = lib.matching(&self.query, self.season, self.resume);
-        self.offset = self
-            .offset
-            .min(matches.len().saturating_sub(1) / WINDOW * WINDOW);
-        let items = matches
-            .iter()
-            .skip(self.offset)
-            .take(WINDOW)
-            .map(|&idx| {
-                let entry = &lib.items[idx];
-                PageItem {
-                    id: format!("item-{idx}"),
-                    title: entry.public_title(),
-                    detail: entry.detail(zh),
-                    image: (!self.list).then(|| entry.media.id.clone()),
-                    page: None,
+            "discover" => {
+                self.pane = "discovery".into();
+                Action::Discover
+            }
+            "connect" => Action::Connect {
+                protocol: self.protocol.clone(),
+                endpoint: s("address"),
+                username: s("username"),
+                label: s("name"),
+            },
+            "import" => Action::ImportRemote {
+                source: self.query.source.clone(),
+                parent: self.query.group.clone(),
+                label: s("name"),
+                category: s("category"),
+            },
+            "play" | "restart" => Action::Play {
+                id: item(),
+                restart: id == "restart",
+            },
+            "inspect" => Action::Inspect { id: item() },
+            "reveal" => {
+                self.query.reveal = true;
+                Action::Read
+            }
+            "favorite" | "unfavorite" => Action::Favorite {
+                id: item(),
+                value: id == "favorite",
+            },
+            "watch" | "unwatch" | "watch-season" | "unwatch-season" => Action::Watched {
+                id: item(),
+                value: id.starts_with("watch"),
+                season: id.ends_with("-season"),
+            },
+            "locate" => Action::Locate { id: item() },
+            "edit" | "notes" | "correct" | "confirm-remove" | "backup" | "tmdb" | "manage"
+            | "about" | "skip" => {
+                self.pane = id.into();
+                Action::Read
+            }
+            "save" => {
+                let action = Action::Edit {
+                    id: item(),
+                    title: s("title"),
+                    summary: s("summary"),
+                    series: s("series"),
+                    season: number("season")?,
+                    episode: number("episode")?,
+                };
+                self.pane.clear();
+                action
+            }
+            "add-to" | "remove-from" => {
+                let action = Action::Collection {
+                    name: s("collection"),
+                    items: vec![item()],
+                    remove: id == "remove-from",
+                };
+                self.pane.clear();
+                action
+            }
+            "remove" => {
+                let id = item();
+                self.switch(Section::Browse);
+                Action::Remove { id }
+            }
+            "picture" | "background" => Action::Picture {
+                id: item(),
+                backdrop: id == "background",
+            },
+            "set-tmdb" => Action::SetTmdb {
+                language: s("language"),
+            },
+            "candidates" => {
+                self.pane = "results".into();
+                Action::Candidates {
+                    id: item(),
+                    text: s("title"),
                 }
-            })
-            .collect();
-        out.components.push(Component::Page {
-            page: NativePage {
-                page: "library".into(),
-                title: format!("{} · {}", t("Library", "媒体库"), matches.len()),
-                layout: if self.list {
-                    PageLayout::List {}
-                } else {
-                    PageLayout::Grid { columns: 3 }
-                },
-                offset: self.offset as u32,
-                total: matches.len() as u32,
-                items,
+            }
+            "match-id" | "series-id" => {
+                let tmdb = s("tmdb-id").trim().parse().map_err(|_| "number")?;
+                self.pane.clear();
+                Action::Match {
+                    id: item(),
+                    tmdb,
+                    series: id == "series-id",
+                }
+            }
+            "match" => Action::AutoMatch {
+                source: self.query.source.clone(),
             },
-        });
-        if self.offset > 0 {
-            out.button("prev", t("Previous", "上一页"), false);
-        }
-        if self.offset + WINDOW < matches.len() {
-            out.button("next", t("Next", "下一页"), false);
-        }
-    }
-}
-
-fn load(req: &ViewRequest) -> Result<Library, String> {
-    match req.preference.as_deref() {
-        None | Some("") => Ok(Library::default()),
-        Some(data) => serde_json::from_str(data).map_err(|_| "cannot load library".into()),
-    }
-}
-
-fn run_tool(
-    req: &ViewRequest,
-    request: &openplayer_plugin_sdk::ToolRequest,
-    out: &mut ViewResponse,
-) -> Result<ToolResult, String> {
-    let mut lib = load(req)?;
-    let input = &request.input;
-    match request.tool.as_str() {
-        "scan" => {
-            let folder = input["folder"]
-                .as_str()
-                .filter(|f| !f.is_empty() && !f.contains('\0'))
-                .ok_or("invalid folder")?;
-            let offset = input["offset"]
-                .as_u64()
-                .and_then(|v| u32::try_from(v).ok())
-                .ok_or("invalid offset")?;
-            let limit = input["limit"]
-                .as_u64()
-                .filter(|v| (1..=256).contains(v))
-                .ok_or("invalid limit")? as u16;
-            let mut state = State {
-                folder: folder.into(),
-                ..Default::default()
-            };
-            out.command = Some(state.list(offset, limit));
-            out.state = serde_json::to_string(&state).map_err(|e| e.to_string())?;
-            Ok(ToolResult::Accepted)
-        }
-        "play" => {
-            let item = lib
-                .items
-                .iter()
-                .find(|e| e.media.id == input["id"])
-                .ok_or("unknown library item")?;
-            out.command = Some(ViewCommand::PlayMedia {
-                id: item.media.id.clone(),
-            });
-            Ok(ToolResult::Accepted)
-        }
-        _ => {
-            let (output, save) = lib.tool(request)?;
-            out.save = save;
-            Ok(ToolResult::Succeeded { output })
-        }
+            "clear-cache" => Action::ClearCache,
+            "export" => Action::Export {
+                history: self.flags[0],
+                artwork: self.flags[1],
+                servers: self.flags[2],
+            },
+            "restore" => Action::Restore,
+            "backups-history" | "backups-art" | "backups-host" => {
+                let i = match id {
+                    "backups-history" => 0,
+                    "backups-art" => 1,
+                    _ => 2,
+                };
+                self.flags[i] = !self.flags[i];
+                Action::Read
+            }
+            _ if id.starts_with("open.") => {
+                let key = arg();
+                let mut q = match key.chars().next() {
+                    Some('g') => Self::query(Section::Episodes),
+                    Some('a' | 'c' | 'd') => Self::query(Section::Collections),
+                    _ => Self::query(Section::Detail),
+                };
+                if q.section == Section::Detail {
+                    q.item = key
+                } else {
+                    q.group = key;
+                }
+                self.enter(q);
+                Action::Read
+            }
+            _ if id.starts_with("season.") => {
+                self.query.season = arg().trim_start_matches("s").parse().ok();
+                self.query.offset = 0;
+                Action::Read
+            }
+            _ if id.starts_with("show.") => {
+                let mut q = Self::query(Section::Episodes);
+                q.group = arg();
+                self.enter(q);
+                Action::Read
+            }
+            _ if id.starts_with("play.") => Action::Play {
+                id: arg(),
+                restart: false,
+            },
+            _ if id.starts_with("protocol.") => {
+                self.switch(Section::Sources);
+                self.protocol = arg();
+                self.address.clear();
+                self.pane = "connect".into();
+                Action::Read
+            }
+            _ if id.starts_with("discovered.") => {
+                self.address = self
+                    .lookup
+                    .iter()
+                    .find(|v| v.0 == arg())
+                    .ok_or("selection")?
+                    .1
+                    .clone();
+                self.protocol = "jellyfin".into();
+                self.pane = "connect".into();
+                Action::Read
+            }
+            _ if id.starts_with("source.") => {
+                self.selected = arg();
+                self.pane = "source".into();
+                Action::Read
+            }
+            _ if id.starts_with("toggle.") => {
+                let (key, value) = id[7..].split_once('.').ok_or("selection")?;
+                Action::Configure {
+                    target: selected(),
+                    key: key.into(),
+                    value: value.into(),
+                }
+            }
+            _ if id.starts_with("filter.") => {
+                let mut q = Self::query(Section::Browse);
+                q.source = arg();
+                self.enter(q);
+                Action::Read
+            }
+            _ if id.starts_with("remote.") => {
+                let mut q = Self::query(Section::Remote);
+                q.source = arg();
+                self.enter(q);
+                Action::Read
+            }
+            _ if id.starts_with("folder.") => {
+                let mut q = self.query.clone();
+                q.group = arg();
+                q.offset = 0;
+                self.enter(q);
+                Action::Read
+            }
+            _ if id.starts_with("choose.") => {
+                let raw = arg();
+                let (mode, num) = raw.split_once('.').ok_or("selection")?;
+                let tmdb = num.trim_start_matches('t').parse().map_err(|_| "number")?;
+                self.pane.clear();
+                Action::Match {
+                    id: item(),
+                    tmdb,
+                    series: mode == "series",
+                }
+            }
+            _ => return Err("selection"),
+        })
     }
 }
 
 fn render(req: ViewRequest) -> ViewResponse {
     let mut out = ViewResponse::default();
     if let ViewEvent::Tool { request } = &req.event {
-        out.result = Some(
-            run_tool(&req, request, &mut out)
-                .unwrap_or_else(|message| ToolResult::Failed { message }),
-        );
-        return out;
-    }
-    let Ok(mut lib) = load(&req) else {
-        out.label(if req.chinese {
-            "媒体库无法读取，已保留原始数据。"
-        } else {
-            "Cannot read library. Stored data was preserved."
-        });
-        return out;
-    };
-    let mut state: State = serde_json::from_str(&req.state).unwrap_or_default();
-    if let Err(error) = state.apply(&req, &mut lib, &mut out) {
-        lib = load(&req).unwrap_or_default();
-        out.label(if req.chinese {
-            match error.as_str() {
-                "invalid season" => "请输入数字季号。",
-                "invalid title or summary" => "请输入标题，标题限 384 字节，摘要限 1800 字节。",
-                "library storage limit reached" => "媒体库存储已满，保留了之前的进度。",
-                _ => "操作未完成，已保留上次保存的数据。",
+        match tools::request(request) {
+            Ok(request) => {
+                out.command = Some(ViewCommand::Catalog {
+                    request: Box::new(request),
+                });
+                out.result = Some(ToolResult::Accepted);
             }
-            .into()
-        } else {
-            clipped(&error, 512)
+            Err(message) => out.result = Some(ToolResult::Failed { message }),
+        }
+        return out;
+    }
+    let mut state: State = serde_json::from_str(&req.state).unwrap_or_else(|_| State {
+        query: State::query(Section::Home),
+        recursive: true,
+        ..Default::default()
+    });
+    let action = match &req.event {
+        ViewEvent::BrowserOpen { path, folder: true } => {
+            state.switch(Section::Sources);
+            state.selection = path.clone();
+            state.pane = "local".into();
+            Some(Action::Read)
+        }
+        ViewEvent::Open | ViewEvent::Playback { .. } => Some(Action::Read),
+        ViewEvent::Click { id } => match state.click(id, &req.fields) {
+            Ok(action) => Some(action),
+            Err(_) => {
+                out.label(if req.chinese {
+                    "请检查输入的编号和选项。"
+                } else {
+                    "Check the selected item and numbers."
+                });
+                out.button("back", if req.chinese { "返回" } else { "Back" }, false);
+                None
+            }
+        },
+        ViewEvent::Completed { text } if state.pending => {
+            state.pending = false;
+            if let Ok(page) = serde_json::from_str::<Page>(text) {
+                state.render_page(page, req.chinese, &mut out);
+            } else {
+                out.label(if req.chinese {
+                    "无法读取媒体库。"
+                } else {
+                    "Unable to read the library."
+                });
+            }
+            None
+        }
+        _ => None,
+    };
+    if let Some(action) = action {
+        state.pending = true;
+        out.command = Some(ViewCommand::Catalog {
+            request: Box::new(CatalogRequest {
+                action,
+                query: state.query.clone(),
+            }),
         });
     }
-    state.page(&lib, req.chinese, &mut out);
     out.state = serde_json::to_string(&state).unwrap_or_default();
     out
 }
-
-#[cfg(test)]
-mod tests;

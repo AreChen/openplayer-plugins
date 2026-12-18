@@ -9,6 +9,13 @@ The Rust workspaces build independent packages for the native OpenPlayer desktop
 The [SDK 3 build guide](native/README.md) covers the ten local plugin packages, their
 tool schemas, Skills and the separate SDK 2 compatibility catalog.
 
+The independent [Media Library 3.1.1 package](native/media-library/README.md)
+requires OpenPlayer 3.1.0. It uses native catalog pages for local folders, Jellyfin,
+OpenList and WebDAV. See its [assistant guide](native/media-library/skills/media-library/SKILL.md)
+for optional TMDB matching and resumable annotation.
+
+In OpenPlayer 3.1, review permissions before installing from **Settings → Plugins → Discover** or confirming a local `.opplugin` import. The player enables new plugins by default. You can disable them in **Settings → Plugins**. AI access stays off by default.
+
 ## OpenPlayer 1.x archive
 
 The plugin packages below target OpenPlayer SDK `1.6.0`. The legacy SDK

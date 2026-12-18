@@ -1,16 +1,16 @@
 {
   "apiVersion": 3,
-  "minimumHostVersion": "3.0.0",
+  "minimumHostVersion": "3.1.0",
   "id": "dev.openplayer.media.library",
-  "version": "3.0.0",
+  "version": "3.1.1",
   "name": {
     "en": "Media Library",
     "zhCn": "媒体库"
   },
   "author": "OpenPlayer contributors",
   "description": {
-    "en": "Browse shows and courses, resume playback and edit notes without renaming files.",
-    "zhCn": "浏览本地剧集与课程，继续观看，编辑笔记，保留原始文件名。"
+    "en": "Index approved folders and connected libraries, find films and episodes, correct TMDB matches and resume playback.",
+    "zhCn": "索引已授权的目录和已连接的媒体库，浏览影片与分集，纠正 TMDB 匹配并继续观看。"
   },
   "repository": {
     "owner": "AreChen",
@@ -24,7 +24,16 @@
     "mediaList",
     "browserSelection",
     "frameRead",
-    "playbackRead"
+    "playbackRead",
+    "network",
+    "openStream",
+    "export"
+  ],
+  "mediaSources": [
+    { "id": "jellyfin", "protocol": "jellyfin", "name": { "en": "Jellyfin", "zhCn": "Jellyfin" } },
+    { "id": "openlist", "protocol": "openlist", "name": { "en": "OpenList files", "zhCn": "OpenList 文件" } },
+    { "id": "openlist-media", "protocol": "openlist-media", "name": { "en": "OpenList Media (experimental)", "zhCn": "OpenList 媒体（实验性）" } },
+    { "id": "webdav", "protocol": "webdav", "name": { "en": "WebDAV", "zhCn": "WebDAV" } }
   ],
   "actions": [
     {
@@ -36,8 +45,8 @@
       "command": {
         "type": "openView",
         "view": {
-          "minimumHostVersion": "3.0.0",
-          "placement": "sidebar",
+          "minimumHostVersion": "3.1.0",
+          "placement": "workspace",
           "events": []
         }
       }
@@ -67,15 +76,15 @@
       "id": "scan",
       "action": "open",
       "description": {
-        "en": "Scan a page of a user-approved local folder. Start with one episode.",
-        "zhCn": "扫描用户授权的本地文件夹，先预览一集。"
+        "en": "Recursively index an entire approved absolute folder. Offset and limit do not restrict indexing.",
+        "zhCn": "递归索引已批准的整个绝对路径。分页参数不限制扫描范围。"
       },
       "permissions": [
         "nativeView",
         "storage",
         "mediaList",
-        "browserSelection",
-        "playbackRead"
+        "playbackRead",
+        "browserSelection"
       ],
       "inputSchema": {
         "type": "object",
@@ -83,6 +92,14 @@
           "folder": {
             "type": "string",
             "maxLength": 4096
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 64
           },
           "offset": {
             "type": "integer"
@@ -92,9 +109,7 @@
           }
         },
         "required": [
-          "folder",
-          "offset",
-          "limit"
+          "folder"
         ],
         "additionalProperties": false
       },
@@ -109,10 +124,107 @@
           },
           "nextOffset": {
             "type": "integer"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 96
           }
         },
         "required": [
           "scanned",
+          "total",
+          "nextOffset",
+          "source"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "folder": "D:\\Shows"
+          },
+          "output": {
+            "scanned": 25,
+            "total": 25,
+            "nextOffset": 25,
+            "source": "s0123"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sources",
+      "action": "open",
+      "description": {
+        "en": "List saved accounts and libraries. Use an account ID to browse a server.",
+        "zhCn": "列出已保存的账号和媒体库。用账号 ID 浏览服务器。"
+      },
+      "permissions": [
+        "nativeView",
+        "storage",
+        "mediaList",
+        "playbackRead"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "offset": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 96
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 384
+                },
+                "protocol": {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                "connection": {
+                  "type": "boolean"
+                },
+                "account": {
+                  "type": "string",
+                  "maxLength": 96
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "protocol",
+                "connection"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20
+          },
+          "total": {
+            "type": "integer"
+          },
+          "nextOffset": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
           "total",
           "nextOffset"
         ],
@@ -120,48 +232,56 @@
       },
       "examples": [
         {
-          "input": {
-            "folder": "D:\\Shows",
-            "offset": 0,
-            "limit": 1
-          },
+          "input": {},
           "output": {
-            "scanned": 1,
-            "total": 10,
+            "items": [
+              {
+                "id": "s0123",
+                "title": "North",
+                "protocol": "local",
+                "connection": false
+              }
+            ],
+            "total": 1,
             "nextOffset": 1
           }
         }
       ]
     },
     {
-      "id": "search",
+      "id": "remote",
       "action": "open",
       "description": {
-        "en": "Search visible titles and notes. Return up to 20 items.",
-        "zhCn": "检索可见标题和笔记，每次最多返回 20 项。"
+        "en": "Browse a connected server using opaque source and folder IDs.",
+        "zhCn": "用来源 ID 和目录 ID 浏览已连接的服务器。"
       },
       "permissions": [
         "nativeView",
         "storage",
-        "mediaList"
+        "mediaList",
+        "playbackRead",
+        "network"
       ],
       "inputSchema": {
         "type": "object",
         "properties": {
-          "query": {
+          "source": {
             "type": "string",
-            "maxLength": 128
+            "maxLength": 96
+          },
+          "parent": {
+            "type": "string",
+            "maxLength": 96
           },
           "offset": {
             "type": "integer"
           },
-          "season": {
+          "limit": {
             "type": "integer"
           }
         },
         "required": [
-          "query",
-          "offset"
+          "source"
         ],
         "additionalProperties": false
       },
@@ -181,18 +301,14 @@
                   "type": "string",
                   "maxLength": 384
                 },
-                "manual": {
-                  "type": "boolean"
-                },
-                "summarized": {
+                "folder": {
                   "type": "boolean"
                 }
               },
               "required": [
                 "id",
                 "title",
-                "manual",
-                "summarized"
+                "folder"
               ],
               "additionalProperties": false
             },
@@ -200,31 +316,1144 @@
           },
           "total": {
             "type": "integer"
+          },
+          "nextOffset": {
+            "type": "integer"
           }
         },
         "required": [
           "items",
-          "total"
+          "total",
+          "nextOffset"
         ],
         "additionalProperties": false
       },
       "examples": [
         {
           "input": {
-            "query": "Lighthouse",
-            "season": 1,
+            "source": "s789"
+          },
+          "output": {
+            "items": [
+              {
+                "id": "r123",
+                "title": "Films",
+                "folder": true
+              }
+            ],
+            "total": 1,
+            "nextOffset": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "create",
+      "action": "open",
+      "description": {
+        "en": "Index an existing remote account folder. Omit parent only to index the entire account root.",
+        "zhCn": "索引已连接账号的远端目录。省略 parent 会索引整个账号根目录。"
+      },
+      "permissions": [
+        "nativeView",
+        "storage",
+        "mediaList",
+        "playbackRead",
+        "network"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "maxLength": 96
+          },
+          "parent": {
+            "type": "string",
+            "maxLength": 96
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "source",
+          "label"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "scanned": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "nextOffset": {
+            "type": "integer"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 96
+          }
+        },
+        "required": [
+          "scanned",
+          "total",
+          "nextOffset",
+          "source"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "source": "s789",
+            "parent": "r123",
+            "label": "Films"
+          },
+          "output": {
+            "scanned": 25,
+            "total": 25,
+            "nextOffset": 25,
+            "source": "s0123"
+          }
+        }
+      ]
+    },
+    {
+      "id": "refresh",
+      "action": "open",
+      "description": {
+        "en": "Refresh an indexed library by source ID. A remote library contacts its server.",
+        "zhCn": "按来源 ID 刷新已索引的媒体库。远程媒体库会连接服务器。"
+      },
+      "permissions": [
+        "nativeView",
+        "storage",
+        "mediaList",
+        "playbackRead",
+        "network"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "maxLength": 96
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "updated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "updated"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "source": "s0123"
+          },
+          "output": {
+            "updated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "list",
+      "action": "open",
+      "description": {
+        "en": "List indexed media, favorites, continue watching, repairs or collection members.",
+        "zhCn": "分页列出媒体、收藏、继续观看、待维护条目或合集成员。"
+      },
+      "permissions": [
+        "nativeView",
+        "storage",
+        "mediaList",
+        "playbackRead"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "offset": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 96
+          },
+          "season": {
+            "type": "integer"
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "browse",
+              "favorites",
+              "continue",
+              "maintenance",
+              "collection"
+            ]
+          },
+          "group": {
+            "type": "string",
+            "maxLength": 96
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 96
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 384
+                },
+                "group": {
+                  "type": "string",
+                  "maxLength": 96
+                },
+                "season": {
+                  "type": "integer"
+                },
+                "episode": {
+                  "type": "integer"
+                },
+                "manual": {
+                  "type": "boolean"
+                },
+                "summarized": {
+                  "type": "boolean"
+                },
+                "hidden": {
+                  "type": "boolean"
+                },
+                "unavailable": {
+                  "type": "boolean"
+                },
+                "tmdb": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "manual",
+                "summarized",
+                "hidden",
+                "unavailable"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20
+          },
+          "total": {
+            "type": "integer"
+          },
+          "nextOffset": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "nextOffset"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "source": "s0123"
+          },
+          "output": {
+            "items": [
+              {
+                "id": "m0123",
+                "title": "North S01E01",
+                "season": 1,
+                "episode": 1,
+                "group": "g0123",
+                "manual": false,
+                "summarized": false,
+                "hidden": true,
+                "unavailable": false
+              }
+            ],
+            "total": 1,
+            "nextOffset": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "search",
+      "action": "open",
+      "description": {
+        "en": "Search indexed titles, notes and credits. Returns at most 20 records.",
+        "zhCn": "检索索引中的标题、笔记与演员，每页最多 20 项。"
+      },
+      "permissions": [
+        "nativeView",
+        "storage",
+        "mediaList",
+        "playbackRead"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 96
+          },
+          "season": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 96
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 384
+                },
+                "group": {
+                  "type": "string",
+                  "maxLength": 96
+                },
+                "season": {
+                  "type": "integer"
+                },
+                "episode": {
+                  "type": "integer"
+                },
+                "manual": {
+                  "type": "boolean"
+                },
+                "summarized": {
+                  "type": "boolean"
+                },
+                "hidden": {
+                  "type": "boolean"
+                },
+                "unavailable": {
+                  "type": "boolean"
+                },
+                "tmdb": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "manual",
+                "summarized",
+                "hidden",
+                "unavailable"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20
+          },
+          "total": {
+            "type": "integer"
+          },
+          "nextOffset": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "nextOffset"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "query": "North",
             "offset": 0
           },
           "output": {
             "items": [
               {
                 "id": "m0123",
-                "title": "Lighthouse S01E01",
+                "title": "North S01E01",
+                "season": 1,
+                "episode": 1,
+                "group": "g0123",
                 "manual": false,
-                "summarized": false
+                "summarized": false,
+                "hidden": true,
+                "unavailable": false
               }
             ],
-            "total": 1
+            "total": 1,
+            "nextOffset": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "episodes",
+      "action": "open",
+      "description": {
+        "en": "Page through a show group in season and episode order. Season 0 includes specials.",
+        "zhCn": "按季集顺序分页列出剧集。第 0 季为特别篇。"
+      },
+      "permissions": [
+        "nativeView",
+        "storage",
+        "mediaList",
+        "playbackRead"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "group": {
+            "type": "string",
+            "maxLength": 96
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 96
+          },
+          "season": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "group"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 96
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 384
+                },
+                "group": {
+                  "type": "string",
+                  "maxLength": 96
+                },
+                "season": {
+                  "type": "integer"
+                },
+                "episode": {
+                  "type": "integer"
+                },
+                "manual": {
+                  "type": "boolean"
+                },
+                "summarized": {
+                  "type": "boolean"
+                },
+                "hidden": {
+                  "type": "boolean"
+                },
+                "unavailable": {
+                  "type": "boolean"
+                },
+                "tmdb": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "manual",
+                "summarized",
+                "hidden",
+                "unavailable"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20
+          },
+          "total": {
+            "type": "integer"
+          },
+          "nextOffset": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "nextOffset"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "group": "g0123",
+            "season": 1
+          },
+          "output": {
+            "items": [
+              {
+                "id": "m0123",
+                "title": "North S01E01",
+                "season": 1,
+                "episode": 1,
+                "group": "g0123",
+                "manual": false,
+                "summarized": false,
+                "hidden": true,
+                "unavailable": false
+              }
+            ],
+            "total": 1,
+            "nextOffset": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "unmatched",
+      "action": "open",
+      "description": {
+        "en": "List unmatched items for review, excluding courses.",
+        "zhCn": "列出未匹配的条目，课程除外。"
+      },
+      "permissions": [
+        "nativeView",
+        "storage",
+        "mediaList",
+        "playbackRead"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "offset": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 96
+          },
+          "season": {
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 96
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 384
+                },
+                "group": {
+                  "type": "string",
+                  "maxLength": 96
+                },
+                "season": {
+                  "type": "integer"
+                },
+                "episode": {
+                  "type": "integer"
+                },
+                "manual": {
+                  "type": "boolean"
+                },
+                "summarized": {
+                  "type": "boolean"
+                },
+                "hidden": {
+                  "type": "boolean"
+                },
+                "unavailable": {
+                  "type": "boolean"
+                },
+                "tmdb": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "manual",
+                "summarized",
+                "hidden",
+                "unavailable"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20
+          },
+          "total": {
+            "type": "integer"
+          },
+          "nextOffset": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "nextOffset"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {},
+          "output": {
+            "items": [
+              {
+                "id": "m0123",
+                "title": "North S01E01",
+                "season": 1,
+                "episode": 1,
+                "group": "g0123",
+                "manual": false,
+                "summarized": false,
+                "hidden": true,
+                "unavailable": false
+              }
+            ],
+            "total": 1,
+            "nextOffset": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "collections",
+      "action": "open",
+      "description": {
+        "en": "List collection groups. Pass a group to list with section collection to browse members.",
+        "zhCn": "列出合集分组。用 list 的 collection 分区和 group 获取合集成员。"
+      },
+      "permissions": [
+        "nativeView",
+        "storage",
+        "mediaList",
+        "playbackRead"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "maxLength": 96
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 96
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 384
+                }
+              },
+              "required": [
+                "id",
+                "title"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20
+          },
+          "total": {
+            "type": "integer"
+          },
+          "nextOffset": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "nextOffset"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {},
+          "output": {
+            "items": [
+              {
+                "id": "c0123",
+                "title": "Watchlist"
+              }
+            ],
+            "total": 1,
+            "nextOffset": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "details",
+      "action": "open",
+      "description": {
+        "en": "Read one item, its playback position in milliseconds and visible metadata.",
+        "zhCn": "读取单个条目的可见资料和毫秒播放进度。"
+      },
+      "permissions": [
+        "nativeView",
+        "storage",
+        "mediaList",
+        "playbackRead"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 96
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 96
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 384
+          },
+          "group": {
+            "type": "string",
+            "maxLength": 96
+          },
+          "season": {
+            "type": "integer"
+          },
+          "episode": {
+            "type": "integer"
+          },
+          "manual": {
+            "type": "boolean"
+          },
+          "summarized": {
+            "type": "boolean"
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "unavailable": {
+            "type": "boolean"
+          },
+          "tmdb": {
+            "type": "integer"
+          },
+          "series": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 1800
+          },
+          "year": {
+            "type": "integer"
+          },
+          "watched": {
+            "type": "boolean"
+          },
+          "favorite": {
+            "type": "boolean"
+          },
+          "mediaId": {
+            "type": "string",
+            "maxLength": 65
+          },
+          "positionMs": {
+            "type": "integer"
+          },
+          "durationMs": {
+            "type": "integer"
+          },
+          "cast": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "genres": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "rating": {
+            "type": "string",
+            "maxLength": 32
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "manual",
+          "summarized",
+          "hidden",
+          "unavailable",
+          "watched",
+          "favorite",
+          "positionMs",
+          "durationMs"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "id": "m0123"
+          },
+          "output": {
+            "id": "m0123",
+            "title": "North S01E01",
+            "season": 1,
+            "episode": 1,
+            "group": "g0123",
+            "manual": false,
+            "summarized": false,
+            "hidden": true,
+            "unavailable": false,
+            "watched": false,
+            "favorite": false,
+            "positionMs": 1500,
+            "durationMs": 120000
+          }
+        }
+      ]
+    },
+    {
+      "id": "candidates",
+      "action": "open",
+      "description": {
+        "en": "Ask TMDB for alternative matches. Uses the indexed name unless text is provided.",
+        "zhCn": "用索引名称或指定文本向 TMDB 查询匹配候选。"
+      },
+      "permissions": [
+        "nativeView",
+        "storage",
+        "mediaList",
+        "playbackRead",
+        "network"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 96
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 384
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 96
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 384
+                },
+                "tmdb": {
+                  "type": "integer"
+                },
+                "series": {
+                  "type": "boolean"
+                },
+                "subtitle": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "year": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "tmdb",
+                "series",
+                "subtitle"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20
+          },
+          "total": {
+            "type": "integer"
+          },
+          "nextOffset": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "nextOffset"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "id": "m0123"
+          },
+          "output": {
+            "items": [
+              {
+                "id": "t45",
+                "tmdb": 45,
+                "title": "North",
+                "series": true,
+                "subtitle": "85% · TMDB 45"
+              }
+            ],
+            "total": 1,
+            "nextOffset": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "match",
+      "action": "open",
+      "description": {
+        "en": "Apply a selected TMDB movie or show ID and retain protected fields.",
+        "zhCn": "应用选定的 TMDB 电影或剧集 ID，保留受保护的字段。"
+      },
+      "permissions": [
+        "nativeView",
+        "storage",
+        "mediaList",
+        "playbackRead",
+        "network"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 96
+          },
+          "tmdb": {
+            "type": "integer"
+          },
+          "series": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "tmdb",
+          "series"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "updated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "updated"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "id": "m0123",
+            "tmdb": 45,
+            "series": true
+          },
+          "output": {
+            "updated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "auto",
+      "action": "open",
+      "description": {
+        "en": "Run high-confidence TMDB matching on one library, optionally restricted to one item.",
+        "zhCn": "对单个媒体库执行高置信度 TMDB 匹配，可限制到单个条目。"
+      },
+      "permissions": [
+        "nativeView",
+        "storage",
+        "mediaList",
+        "playbackRead",
+        "network"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "maxLength": 96
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 96
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "completed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "completed"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "source": "s0123",
+            "id": "m0123"
+          },
+          "output": {
+            "completed": true
           }
         }
       ]
@@ -233,13 +1462,14 @@
       "id": "annotate",
       "action": "open",
       "description": {
-        "en": "Save a title and short summary while preserving manual edits.",
-        "zhCn": "保存标题和简短摘要，保护手工修改。"
+        "en": "Save an AI title and summary without changing manual fields.",
+        "zhCn": "保存 AI 标题和摘要，保留人工编辑的字段。"
       },
       "permissions": [
         "nativeView",
         "storage",
-        "mediaList"
+        "mediaList",
+        "playbackRead"
       ],
       "inputSchema": {
         "type": "object",
@@ -280,8 +1510,398 @@
         {
           "input": {
             "id": "m0123",
-            "title": "Lighthouse S01E01",
-            "summary": "A keeper arrives on the island."
+            "title": "North",
+            "summary": "A journey begins."
+          },
+          "output": {
+            "updated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "update",
+      "action": "open",
+      "description": {
+        "en": "Apply an explicit user correction to an unprotected record. Supply all fields, including preserved values.",
+        "zhCn": "按用户要求更正未保护的资料。请提交所有字段，包含需保留的值。"
+      },
+      "permissions": [
+        "nativeView",
+        "storage",
+        "mediaList",
+        "playbackRead"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 96
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 384
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 1800
+          },
+          "series": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "season": {
+            "type": "integer"
+          },
+          "episode": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "series"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "updated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "updated"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "id": "m0123",
+            "title": "Arrival",
+            "summary": "A journey begins.",
+            "series": "North",
+            "season": 1,
+            "episode": 1
+          },
+          "output": {
+            "updated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "collection",
+      "action": "open",
+      "description": {
+        "en": "Add or remove up to 100 item IDs in a named custom collection.",
+        "zhCn": "向指定自定义合集加入或移出最多 100 个条目。"
+      },
+      "permissions": [
+        "nativeView",
+        "storage",
+        "mediaList",
+        "playbackRead"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 96
+            },
+            "maxItems": 100
+          },
+          "remove": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "items",
+          "remove"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "updated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "updated"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "name": "Watchlist",
+            "items": [
+              "m0123"
+            ],
+            "remove": false
+          },
+          "output": {
+            "updated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "progress",
+      "action": "open",
+      "description": {
+        "en": "Set watched status for one item or its season. Unwatching may reset a completed position.",
+        "zhCn": "设置单项或整季已看状态。取消已看可能重置已完成的进度。"
+      },
+      "permissions": [
+        "nativeView",
+        "storage",
+        "mediaList",
+        "playbackRead"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 96
+          },
+          "watched": {
+            "type": "boolean"
+          },
+          "season": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "watched"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "updated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "updated"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "id": "m0123",
+            "watched": true
+          },
+          "output": {
+            "updated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "favorite",
+      "action": "open",
+      "description": {
+        "en": "Change favorite status. Synchronized Jellyfin libraries also update the account.",
+        "zhCn": "修改收藏状态。已开启同步的 Jellyfin 媒体库也会更新远程账号。"
+      },
+      "permissions": [
+        "nativeView",
+        "storage",
+        "mediaList",
+        "playbackRead",
+        "network"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 96
+          },
+          "value": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "updated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "updated"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "id": "m0123",
+            "value": true
+          },
+          "output": {
+            "updated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "tasks",
+      "action": "open",
+      "description": {
+        "en": "Inspect running jobs, progress and pause state.",
+        "zhCn": "查看进行中的任务、进度与暂停状态。"
+      },
+      "permissions": [
+        "nativeView",
+        "storage",
+        "mediaList",
+        "playbackRead"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 96
+                },
+                "percent": {
+                  "type": "integer"
+                },
+                "paused": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "percent",
+                "paused"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20
+          },
+          "total": {
+            "type": "integer"
+          },
+          "nextOffset": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "nextOffset"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {},
+          "output": {
+            "items": [
+              {
+                "id": "scan",
+                "percent": 57,
+                "paused": false
+              }
+            ],
+            "total": 1,
+            "nextOffset": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "task",
+      "action": "open",
+      "description": {
+        "en": "Pause, resume or cancel a job returned by tasks.",
+        "zhCn": "暂停、继续或取消 tasks 返回的任务。"
+      },
+      "permissions": [
+        "nativeView",
+        "storage",
+        "mediaList",
+        "playbackRead"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 96
+          },
+          "command": {
+            "type": "string",
+            "enum": [
+              "pause",
+              "resume",
+              "cancel"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "command"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "updated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "updated"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "id": "scan",
+            "command": "pause"
           },
           "output": {
             "updated": true
@@ -293,14 +1913,17 @@
       "id": "play",
       "action": "open",
       "description": {
-        "en": "Play a selected library item with the player's resume settings.",
-        "zhCn": "按播放器续播设置播放选中的媒体库条目。"
+        "en": "Play a selected item. Resume unless restart is true. Remote playback may contact its server.",
+        "zhCn": "播放选定的条目。默认续播，设置 restart 可从头开始。远程播放可能连接服务器。"
       },
       "permissions": [
         "nativeView",
         "storage",
         "mediaList",
-        "browserSelection"
+        "playbackRead",
+        "browserSelection",
+        "openStream",
+        "network"
       ],
       "inputSchema": {
         "type": "object",
@@ -308,6 +1931,9 @@
           "id": {
             "type": "string",
             "maxLength": 96
+          },
+          "restart": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -342,18 +1968,108 @@
   "provides": [
     {
       "capability": "library.scan",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "tool": "scan"
     },
     {
-      "capability": "library.search",
+      "capability": "library.sources",
       "version": "1.0.0",
+      "tool": "sources"
+    },
+    {
+      "capability": "library.remote",
+      "version": "1.0.0",
+      "tool": "remote"
+    },
+    {
+      "capability": "library.create",
+      "version": "1.0.0",
+      "tool": "create"
+    },
+    {
+      "capability": "library.refresh",
+      "version": "1.0.0",
+      "tool": "refresh"
+    },
+    {
+      "capability": "library.list",
+      "version": "1.0.0",
+      "tool": "list"
+    },
+    {
+      "capability": "library.search",
+      "version": "2.0.0",
       "tool": "search"
+    },
+    {
+      "capability": "library.episodes",
+      "version": "1.0.0",
+      "tool": "episodes"
+    },
+    {
+      "capability": "library.unmatched",
+      "version": "1.0.0",
+      "tool": "unmatched"
+    },
+    {
+      "capability": "library.collections",
+      "version": "1.0.0",
+      "tool": "collections"
+    },
+    {
+      "capability": "library.details",
+      "version": "1.0.0",
+      "tool": "details"
+    },
+    {
+      "capability": "library.candidates",
+      "version": "1.0.0",
+      "tool": "candidates"
+    },
+    {
+      "capability": "library.match",
+      "version": "1.0.0",
+      "tool": "match"
+    },
+    {
+      "capability": "library.auto",
+      "version": "1.0.0",
+      "tool": "auto"
     },
     {
       "capability": "library.annotate",
       "version": "1.0.0",
       "tool": "annotate"
+    },
+    {
+      "capability": "library.update",
+      "version": "1.0.0",
+      "tool": "update"
+    },
+    {
+      "capability": "library.collection",
+      "version": "1.0.0",
+      "tool": "collection"
+    },
+    {
+      "capability": "library.progress",
+      "version": "1.0.0",
+      "tool": "progress"
+    },
+    {
+      "capability": "library.favorite",
+      "version": "1.0.0",
+      "tool": "favorite"
+    },
+    {
+      "capability": "library.tasks",
+      "version": "1.0.0",
+      "tool": "tasks"
+    },
+    {
+      "capability": "library.task",
+      "version": "1.0.0",
+      "tool": "task"
     },
     {
       "capability": "library.play",

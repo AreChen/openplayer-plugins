@@ -77,6 +77,17 @@ class Packages(unittest.TestCase):
             checksum, member = line.split("  ")
             self.assertEqual(hashlib.sha256((self.output / member).read_bytes()).hexdigest(), checksum)
 
+    def test_official_panels_inherit_player_opacity(self):
+        for path in [*build_v3.BASE.values(), build_v3.NATIVE / "media-library/manifest.json"]:
+            with self.subTest(path=path):
+                self.assertNotIn("panelOpacity", json.loads(path.read_bytes()))
+        path = self.output / "iptv.opplugin.json"
+        manifest = json.loads(path.read_bytes())
+        manifest["panelOpacity"] = 0.8
+        path.write_text(json.dumps(manifest), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "global panel opacity"):
+            index["build"](3, self.output)
+
     def test_wall_binding_and_subtitle_capability(self):
         def tool(stem, name):
             data = json.loads((self.output / f"{stem}.opplugin.json").read_bytes())

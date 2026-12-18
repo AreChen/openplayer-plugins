@@ -136,7 +136,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: AreChen/OpenPlayer
-          ref: v3.0.0
+          ref: v3.1.0
           path: native/target/guest/OpenPlayer
           persist-credentials: false
       - name: Validate and build the Media Library guest

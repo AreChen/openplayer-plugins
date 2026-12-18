@@ -1,10 +1,16 @@
 # Native OpenPlayer plugins
 
+## Panel backgrounds · 面板背景
+
+Official plugins inherit the player's background opacity for playback controls and in-player panels. Omit the optional manifest field `panelOpacity`. The official catalog checks this rule for every package. The host draws the background separately from text, icons and artwork.
+
+官方插件统一跟随播放器「设置 → 外观」中的「播放控件与插件面板背景不透明度」，清单中不填写 `panelOpacity`。宿主只调整面板底色，文字、图标和海报保持原有清晰度。官方插件目录在构建时检查这项约定。
+
 ## SDK 3 local packages
 
-OpenPlayer 3 uses independent plugin packages. [The API 3 declarations](catalog/v3) extend the existing actions and retain the compatible guest entry points. Each package has its own static guide, permissions, closed input and result schemas, examples and versioned capabilities. The installer and AI authorization are separate choices. Install only through the player's plugin settings after inspecting the package and its permissions.
+OpenPlayer 3 uses independent plugin packages. [The API 3 declarations](catalog/v3) extend the existing actions and retain the compatible guest entry points. Each package has its own static guide, permissions, closed input and result schemas, examples and versioned capabilities. Review the package source and permissions before installation. In OpenPlayer 3.1, new plugins installed from Discover or imported from a local `.opplugin` after confirmation start enabled. For MCP installs, `plugin_install` defaults to `enable: true`. Pass `"enable": false` to leave the plugin disabled. This default applies only to first installs. AI access starts off and is controlled separately.
 
-| Package | Capabilities at 1.0.0 |
+| Package | Capabilities at 1.0.0 unless indicated |
 | --- | --- |
 | [Network Stream](catalog/v3/network-stream/SKILL.md) | `stream.open` |
 | [IPTV](catalog/v3/iptv/SKILL.md) | `iptv.search`, `iptv.search-many`, `iptv.open` |
@@ -15,7 +21,9 @@ OpenPlayer 3 uses independent plugin packages. [The API 3 declarations](catalog/
 | [AI Subtitles](catalog/v3/ai-subtitles/SKILL.md) | `subtitles.recognize`, `subtitles.translate`, `subtitles.export`, `subtitles.segments` on Windows x64 |
 | [DLSS NR](catalog/v3/dlssnr/SKILL.md) | `dlssnr.status`, `dlssnr.set` on supported Windows x64 hardware |
 | [XeFG](catalog/v3/xefg/SKILL.md) | `xefg.status`, `xefg.set` on supported Windows x64 hardware |
-| [Media Library](media-library/skills/media-library/SKILL.md) | `library.scan`, `library.search`, `library.annotate`, `library.play` |
+| [Media Library](media-library/skills/media-library/SKILL.md) | `library.scan` and `library.search` at 2.0.0, plus 20 other `library.*` capabilities for source browsing, metadata, collections, progress, tasks and playback. See the [manifest](media-library/manifest.json). |
+
+Media Library 3.1 targets the native catalog protocol. Build its [independent Wasm guest](media-library/README.md) against the matching 3.1 SDK. Verify every tool example with its own grants, then exercise the packaged plugin in an isolated player profile. Recursive indexing, account authorization and credential storage run on the host. Keep secrets and live account data out of examples, fixtures and release assets.
 
 Run from `native` using Python 3.10 or later. Build the same-stem Wasm, DLL and EXE modules through the existing [workflow](../.github/workflows/release.yml) first. Pass their staged directory with `--modules` as below, or omit that option to read the individual release build directories. Choose a fresh output folder. Add `--media-library` after building the separate media library guest to include that API 3 package.
 
@@ -30,7 +38,7 @@ openplayer-plugin check target/packages-v3/multi-stream-wall.opplugin.json
 
 Each portable `.opplugin` contains only the manifest, its declared guide and any required module. The loose files include a flat `<stem>.SKILL.md` release asset with the same bytes as the guide under `skills/`. Verify `SHA256SUMS` before testing. The offline tests check package contents, permissions, examples, the four-channel IPTV to wall binding, and both catalog formats. Running these checks leaves playback, hardware availability and external service behavior for a desktop test.
 
-Stable v2 and v3 release tags each select their own package version. The v3 tag workflow builds Media Library against OpenPlayer v3.0.0, which must be available before publishing that plugin release. Both catalog indexes remain available after the first stable API 3 release. Local indexes are fixtures and are never uploaded by the release job.
+Stable v2 and v3 release tags each select their own package version. The v3 tag workflow builds Media Library against OpenPlayer v3.1.0, which must be available before publishing that plugin release. Both catalog indexes remain available after the first stable API 3 release. Local indexes are fixtures and are never uploaded by the release job.
 
 ## API 2 compatibility
 

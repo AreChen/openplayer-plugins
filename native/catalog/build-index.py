@@ -39,6 +39,8 @@ def package(job):
     if len(data) != meta["size"] or meta["digest"] != "sha256:" + hashlib.sha256(data).hexdigest():
         raise ValueError(f"Invalid manifest bytes: {name}")
     plugin = json.loads(data)
+    if "panelOpacity" in plugin:
+        raise ValueError(f"Official plugins must inherit global panel opacity: {name}")
     repo = plugin["repository"]
     if (plugin["apiVersion"] != schema or plugin["version"] != tag.removeprefix("v")
             or f"{repo['owner']}/{repo['name']}".lower() != REPO.lower()

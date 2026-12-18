@@ -1,206 +1,236 @@
 use super::*;
-use openplayer_plugin_sdk::{MediaListItem, PluginManifest, ToolRequest};
-use serde_json::{Value, json};
+use openplayer_plugin_sdk::{Permission, PluginManifest};
 
-fn manifest() -> PluginManifest {
-    PluginManifest::from_json(include_bytes!("../manifest.json")).unwrap()
-}
-
-fn event(req: &mut ViewRequest, event: ViewEvent) -> ViewResponse {
-    req.event = event;
-    let response = render(req.clone());
-    let manifest = manifest();
-    response.validate(req, &manifest.permissions).unwrap();
-    if let ViewEvent::Tool { request } = &req.event {
-        let tool = manifest.validate_request(request).unwrap();
-        tool.validate_result(response.result.as_ref().unwrap())
-            .unwrap();
-    }
-    if let Some(data) = &response.save {
-        req.preference = Some(data.clone());
-    }
-    req.state = response.state.clone();
-    req.fields.clear();
-    response
-}
-fn click(req: &mut ViewRequest, id: &str) -> ViewResponse {
-    event(req, ViewEvent::Click { id: id.into() })
-}
-fn tool(req: &mut ViewRequest, id: &str, input: Value) -> ViewResponse {
-    event(
-        req,
-        ViewEvent::Tool {
-            request: ToolRequest {
-                tool: id.into(),
-                input,
-            },
-        },
-    )
-}
-fn batch(start: u32, end: u32) -> ViewEvent {
-    let items = (start..end)
-        .map(|i| MediaListItem {
-            id: format!("m{i}"),
-            name: if i == 14 {
-                "Course lesson 15.mp4".into()
-            } else {
-                format!("Pilot S01E{i:02} Secret.mkv")
-            },
-            position_ms: if i == 1 { 5000 } else { 0 },
-            duration_ms: 10000,
-        })
-        .collect();
-    ViewEvent::Completed {
-        text: serde_json::to_string(&MediaList { total: 15, items }).unwrap(),
-    }
-}
-fn page(r: &ViewResponse) -> &NativePage {
-    r.components
-        .iter()
-        .find_map(|c| {
-            if let Component::Page { page } = c {
-                Some(page)
-            } else {
-                None
-            }
-        })
+fn grants() -> Vec<Permission> {
+    serde_json::from_str::<PluginManifest>(include_str!("../manifest.json"))
         .unwrap()
+        .permissions
 }
 
-#[test]
-fn checkpoints_scan_and_hides_spoilers_across_restarts() {
-    let mut req = ViewRequest {
+fn sample() -> Page {
+    let movie = Item {
+        id: "m123".into(),
+        title: "无名之城".into(),
+        image: "m123".into(),
+        group: "g123".into(),
+        season: Some(1),
+        duration: 3800,
+        position: 1900,
+        ..Default::default()
+    };
+    let source = Item {
+        id: "s123".into(),
+        title: "Home".into(),
+        original: "jellyfin".into(),
+        folder: true,
+        ..Default::default()
+    };
+    Page {
+        total: 1,
+        items: vec![movie.clone()],
+        feature: Some(movie.clone()),
+        seasons: vec![0, 1],
+        sources: vec![source],
+        shelves: vec![("New".into(), vec![movie])],
+        ..Default::default()
+    }
+}
+fn page_for(mut state: State, page: Page) -> ViewResponse {
+    state.pending = true;
+    let req = ViewRequest {
+        state: serde_json::to_string(&state).unwrap(),
+        event: ViewEvent::Completed {
+            text: serde_json::to_string(&page).unwrap(),
+        },
         action: "open".into(),
         chinese: true,
         ..Default::default()
     };
-    let browser = ViewEvent::BrowserOpen {
-        path: "D:\\Shows".into(),
-        folder: true,
-    };
-    event(&mut req, browser.clone());
-    assert!(matches!(
-        click(&mut req, "preview").command,
-        Some(ViewCommand::ListMedia {
-            offset: 0,
-            limit: 1,
-            ..
-        })
-    ));
-    let detail = event(&mut req, batch(0, 1));
-    assert!(
-        !serde_json::to_string(&detail.components)
-            .unwrap()
-            .contains("Secret")
-    );
-    req.state.clear();
-    event(&mut req, browser);
-    assert!(matches!(
-        click(&mut req, "continue").command,
-        Some(ViewCommand::ListMedia {
-            offset: 1,
-            limit: 64,
-            ..
-        })
-    ));
-    let response = event(&mut req, batch(1, 15));
-    let grid = page(&response);
-    assert_eq!(grid.items.len(), WINDOW);
-    assert_eq!(grid.items[0].image.as_deref(), Some("m0"));
-    assert_eq!(page(&click(&mut req, "next")).items.len(), 3);
-    assert!(matches!(
-        page(&click(&mut req, "layout")).layout,
-        PageLayout::List {}
-    ));
-    req.fields.insert("season".into(), "1".into());
-    assert_eq!(page(&click(&mut req, "search")).total, 14);
-    assert_eq!(page(&click(&mut req, "resume")).total, 1);
-    click(&mut req, "item-1");
-    assert!(matches!(click(&mut req,"play").command,Some(ViewCommand::PlayMedia{id}) if id=="m1"));
-    assert!(!req.preference.as_ref().unwrap().contains("Shows"));
+    let out = render(req.clone());
+    out.validate(&req, &grants())
+        .unwrap_or_else(|e| panic!("{} {:?}: {e}", state.pane, state.query.section));
+    assert!(!out.components.is_empty());
+    out
 }
-
 #[test]
-fn tools_scan_annotate_search_and_play_without_overwriting_manual_edits() {
-    let mut req = ViewRequest {
-        action: "open".into(),
-        ..Default::default()
-    };
-    let scan = tool(
-        &mut req,
-        "scan",
-        json!({"folder":"D:\\Shows","offset":0,"limit":15}),
-    );
-    assert!(matches!(scan.result, Some(ToolResult::Accepted)));
-    assert!(matches!(
-        scan.command,
-        Some(ViewCommand::ListMedia { limit: 15, .. })
-    ));
-    event(&mut req, batch(0, 15));
-    let edit = json!({"id":"m0","title":"Reveal","summary":"Spoiler"});
-    let saved = tool(&mut req, "annotate", edit.clone());
-    assert!(saved.save.is_some());
-    let found = tool(
-        &mut req,
-        "search",
-        json!({"query":"","offset":0,"season":1}),
-    );
-    let Some(ToolResult::Succeeded { output }) = found.result else {
-        panic!()
-    };
-    assert_eq!(output["total"], 14);
-    assert_eq!(output["items"][0]["summarized"], true);
-    assert!(!output.to_string().contains("Reveal"));
-    assert!(
-        matches!(tool(&mut req,"play",json!({"id":"m0"})).command,Some(ViewCommand::PlayMedia{id}) if id=="m0")
-    );
-    assert!(matches!(
-        tool(&mut req, "play", json!({"id":"m99"})).result,
-        Some(ToolResult::Failed { .. })
-    ));
-    click(&mut req, "item-0");
-    click(&mut req, "show");
-    req.fields.insert("title".into(), "My title".into());
-    req.fields.insert("summary".into(), "My notes".into());
-    click(&mut req, "save");
-    assert!(matches!(
-        tool(&mut req, "annotate", edit).result,
-        Some(ToolResult::Failed { .. })
-    ));
-    let mut lib = load(&req).unwrap();
-    assert!(lib.items[14].visible());
-    assert_eq!(lib.items[0].title, "My title");
-    if let ViewEvent::Completed { text } = batch(0, 1) {
-        lib.merge("D:\\Shows", 0, serde_json::from_str(&text).unwrap())
-            .unwrap();
-        assert_eq!(lib.items[0].summary, "My notes");
-        assert_eq!(lib.items.len(), 15);
+fn every_panel_uses_the_bounded_host_contract() {
+    for section in [
+        Section::Home,
+        Section::Browse,
+        Section::Continue,
+        Section::Favorites,
+        Section::Collections,
+        Section::Sources,
+        Section::Episodes,
+        Section::Detail,
+        Section::Remote,
+        Section::Settings,
+        Section::Tasks,
+        Section::Maintenance,
+        Section::Unmatched,
+    ] {
+        page_for(
+            State {
+                query: State::query(section),
+                ..Default::default()
+            },
+            sample(),
+        );
     }
+    for pane in [
+        "local",
+        "source",
+        "confirm-source",
+        "confirm-remove",
+        "backup",
+        "tmdb",
+        "connect",
+        "discovery",
+        "about",
+        "manage",
+        "correct",
+        "edit",
+        "skip",
+    ] {
+        page_for(
+            State {
+                query: State::query(Section::Detail),
+                pane: pane.into(),
+                selected: "s123".into(),
+                protocol: "jellyfin".into(),
+                ..Default::default()
+            },
+            sample(),
+        );
+    }
+    page_for(State::default(), Page::default());
 }
 
 #[test]
-fn corrupt_storage_or_cancelled_scan_never_replaces_saved_data() {
-    let mut req = ViewRequest {
-        preference: Some("{invalid".into()),
+fn open_does_not_import_a_previous_snapshot() {
+    let req = ViewRequest {
+        action: "open".into(),
+        preference: Some("obsolete".into()),
+        event: ViewEvent::Open,
         ..Default::default()
     };
-    assert!(event(&mut req, ViewEvent::Open).save.is_none());
+    let out = render(req.clone());
+    out.validate(&req, &grants()).unwrap();
     assert!(
-        tool(
-            &mut req,
-            "scan",
-            json!({"folder":"D:\\Shows","offset":0,"limit":1})
-        )
-        .command
-        .is_none()
+        matches!(out.command,Some(ViewCommand::Catalog{request}) if request.action==Action::Read && request.query.section==Section::Home)
     );
-    req.preference = None;
-    tool(
-        &mut req,
-        "scan",
-        json!({"folder":"D:\\Shows","offset":0,"limit":1}),
+    assert!(!out.state.contains("obsolete"));
+}
+#[test]
+fn back_keeps_query_and_offset_and_play_uses_opaque_id() {
+    let mut s = State {
+        query: Query {
+            offset: 36,
+            text: "test".into(),
+            ..State::query(Section::Browse)
+        },
+        ..Default::default()
+    };
+    let fields = BTreeMap::new();
+    s.click("open.g100", &fields).unwrap();
+    s.click("season.s0", &fields).unwrap();
+    assert_eq!(s.query.season, Some(0));
+    s.click("open.m123", &fields).unwrap();
+    assert_eq!(
+        s.click("play", &fields).unwrap(),
+        Action::Play {
+            id: "m123".into(),
+            restart: false
+        }
     );
-    event(&mut req, ViewEvent::Cancelled);
-    event(&mut req, batch(0, 1));
-    assert!(req.preference.is_none());
+    s.back();
+    s.back();
+    assert_eq!(s.query.offset, 36);
+    assert_eq!(s.query.text, "test");
+}
+#[test]
+fn remote_navigation_keeps_its_parent_and_excludes_secret() {
+    let mut p = sample();
+    p.options.insert("remoteSource".into(), "s123".into());
+    let out = page_for(
+        State {
+            pane: "connect".into(),
+            ..Default::default()
+        },
+        p.clone(),
+    );
+    let mut s: State = serde_json::from_str(&out.state).unwrap();
+    assert_eq!(s.query.source, "s123");
+    s.click("folder.r101", &BTreeMap::new()).unwrap();
+    let out = page_for(s, p);
+    let s: State = serde_json::from_str(&out.state).unwrap();
+    assert_eq!(s.query.group, "r101");
+    assert!(!out.state.contains("catalog-secret"));
+}
+
+#[test]
+fn hidden_episode_keeps_the_host_selected_show_art() {
+    let mut page = sample();
+    let feature = page.feature.as_mut().unwrap();
+    feature.hidden = true;
+    feature.backdrop = "bsm123".into();
+    let out = page_for(
+        State {
+            query: State::query(Section::Detail),
+            ..Default::default()
+        },
+        page,
+    );
+    assert!(out.components.iter().any(
+        |c| matches!(c,Component::Spotlight{item,..} if item.image.as_deref()==Some("bsm123"))
+    ));
+    assert!(
+        out.components
+            .iter()
+            .any(|c| matches!(c,Component::Button{id,..} if id=="reveal"))
+    );
+}
+
+#[test]
+fn source_list_groups_imports_under_their_server() {
+    let mut page = sample();
+    page.sources.push(Item {
+        id: "s456".into(),
+        group: "s123".into(),
+        title: "Home".into(),
+        ..Default::default()
+    });
+    let page_state = || State {
+        query: State::query(Section::Sources),
+        ..Default::default()
+    };
+    let sources = page_for(page_state(), page.clone());
+    assert_eq!(
+        sources
+            .components
+            .iter()
+            .filter(|c| matches!(c, Component::Row { .. }))
+            .count(),
+        1
+    );
+    let server = page_for(
+        State {
+            selected: "s123".into(),
+            pane: "source".into(),
+            ..page_state()
+        },
+        page,
+    );
+    assert!(
+        server
+            .components
+            .iter()
+            .any(|c| matches!(c,Component::Row{id,..} if id=="filter.s456"))
+    );
+    assert!(
+        server
+            .components
+            .iter()
+            .any(|c| matches!(c,Component::Button{id,..} if id=="source.s456"))
+    );
 }

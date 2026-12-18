@@ -10,7 +10,7 @@ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
 name = "media-library"
-version = "3.0.0"
+version = "3.1.1"
 dependencies = [
  "openplayer-plugin-sdk",
  "serde",
@@ -25,7 +25,7 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
 name = "openplayer-plugin-sdk"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "semver",
  "serde",
