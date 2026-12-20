@@ -77,6 +77,18 @@ class Packages(unittest.TestCase):
             checksum, member = line.split("  ")
             self.assertEqual(hashlib.sha256((self.output / member).read_bytes()).hexdigest(), checksum)
 
+    def test_lsfg4_is_a_separate_native_package(self):
+        (self.modules / "lsfg4.dll").write_bytes(b"MZ")
+        assets = build_v3.package("lsfg4", self.modules)
+        manifest = json.loads(assets["lsfg4.opplugin.json"])
+        self.assertEqual(manifest["permissions"], ["frameGeneration"])
+        self.assertEqual(manifest["frameGenerationFactors"], [2, 3, 4])
+        self.assertNotIn("panelOpacity", manifest)
+        with ZipFile(BytesIO(assets["lsfg4.opplugin"])) as bundle:
+            self.assertEqual(set(bundle.namelist()), {
+                "plugin.opplugin.json", "plugin.dll", "skills/lsfg4/SKILL.md"
+            })
+
     def test_official_panels_inherit_player_opacity(self):
         for path in [*build_v3.BASE.values(), build_v3.NATIVE / "media-library/manifest.json"]:
             with self.subTest(path=path):

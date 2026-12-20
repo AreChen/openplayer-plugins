@@ -1,0 +1,188 @@
+{
+  "apiVersion": 3,
+  "id": "dev.openplayer.lsfg4",
+  "version": "3.3.0",
+  "runtime": "native",
+  "name": {
+    "en": "LSFG4",
+    "zhCn": "LSFG4 插帧"
+  },
+  "author": "OpenPlayer contributors",
+  "description": {
+    "en": "Interpolate SDR video using LSFG4-VK and your installed Lossless Scaling build 27515791.",
+    "zhCn": "使用 LSFG4-VK 和已安装的 Lossless Scaling 27515791 为 SDR 视频插帧。"
+  },
+  "repository": {
+    "owner": "AreChen",
+    "name": "openplayer-plugins",
+    "manifest": "lsfg4.opplugin.json"
+  },
+  "permissions": [
+    "frameGeneration"
+  ],
+  "actions": [
+    {
+      "id": "open-frame-generation",
+      "label": {
+        "en": "Open LSFG4 settings…",
+        "zhCn": "打开 LSFG4 设置…"
+      },
+      "command": {
+        "type": "openPanel",
+        "panel": "frameGeneration"
+      }
+    }
+  ],
+  "playbackControl": {
+    "icon": "frames",
+    "actions": [
+      "open-frame-generation"
+    ],
+    "defaultVisible": true
+  },
+  "videoSettings": [
+    {
+      "id": "flow-scale",
+      "label": {
+        "en": "Optical flow resolution (%)",
+        "zhCn": "光流分辨率（%）"
+      },
+      "widget": {
+        "kind": "slider",
+        "min": 25,
+        "max": 100,
+        "step": 5,
+        "value": 100
+      }
+    },
+    {
+      "id": "mixed",
+      "label": {
+        "en": "Mixed FP16 precision",
+        "zhCn": "FP16 混合精度"
+      },
+      "widget": {
+        "kind": "switch",
+        "checked": false
+      }
+    }
+  ],
+  "minimumHostVersion": "3.3.0",
+  "frameGenerationFactors": [
+    2,
+    3,
+    4
+  ],
+  "ai": {
+    "supported": true,
+    "skill": "skills/lsfg4/SKILL.md"
+  },
+  "tools": [
+    {
+      "id": "status",
+      "action": "open-frame-generation",
+      "description": {
+        "en": "Check LSFG4 availability and active state",
+        "zhCn": "查询 LSFG4 的可用性及启用状态"
+      },
+      "permissions": [
+        "frameGeneration"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "available",
+          "enabled"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {},
+          "output": {
+            "available": true,
+            "enabled": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "set",
+      "action": "open-frame-generation",
+      "description": {
+        "en": "Enable or disable LSFG4",
+        "zhCn": "启用或关闭 LSFG4"
+      },
+      "permissions": [
+        "frameGeneration"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "factor": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "accepted"
+            ]
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "enabled": true
+          },
+          "output": {
+            "ok": true
+          }
+        }
+      ]
+    }
+  ],
+  "provides": [
+    {
+      "capability": "lsfg4.status",
+      "version": "1.0.0",
+      "tool": "status"
+    },
+    {
+      "capability": "lsfg4.set",
+      "version": "1.0.0",
+      "tool": "set"
+    }
+  ]
+}

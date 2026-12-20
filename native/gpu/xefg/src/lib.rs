@@ -11,6 +11,7 @@ struct PresentStatus {
 unsafe impl Provider for Engine {
     type Error = anyhow::Error;
     const STAGE: u32 = native::INTERPOLATOR;
+    const FACTORS: u32 = (1 << 2) | (1 << 4) | (1 << 6);
     unsafe fn create(c: &Call) -> Result<Self> {
         let runtime = runtime::VerifiedXeFg::open(&unsafe { directory(c) }?)?;
         unsafe { Self::new(&runtime.directory, borrow(&c.device)?) }

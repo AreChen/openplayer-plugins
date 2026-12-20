@@ -1,5 +1,5 @@
 #requires -Version 7.0
-param([string]$Player = "$PSScriptRoot/../../../RustPlayer", [string]$Out = "$PSScriptRoot/target/packages")
+param([switch]$Lsfg4, [string]$Player = "$PSScriptRoot/../../../OpenPlayer", [string]$Out = "$PSScriptRoot/target/packages")
 $ErrorActionPreference = 'Stop'
 $source = (Resolve-Path "$Player/crates/openplayer-plugin-sdk").Path
 $sdk = New-Item -ItemType Directory -Path "$PSScriptRoot/sdk" -Force
@@ -14,6 +14,11 @@ try {
     cargo build --locked --release --manifest-path "$PSScriptRoot/Cargo.toml"
     if ($LASTEXITCODE) { throw 'Provider build failed' }
     New-Item -ItemType Directory -Force -Path $Out | Out-Null
+    if ($Lsfg4) {
+        cargo build --locked --release -p openplayer-lsfg4 --manifest-path "$PSScriptRoot/Cargo.toml"
+        if ($LASTEXITCODE) { throw 'LSFG4 provider build failed' }
+        Copy-Item "$PSScriptRoot/target/release/openplayer_lsfg4.dll" "$Out/lsfg4.dll" -Force
+    }
     foreach ($name in 'dlssnr','xefg','example') {
         Copy-Item "$PSScriptRoot/target/release/openplayer_$name.dll" "$Out/$name.dll" -Force
         $manifestPath = if ($name -eq 'example') { "$PSScriptRoot/example/manifest.json" } else { "$PSScriptRoot/../catalog/src/$name.opplugin.json" }

@@ -57,6 +57,9 @@
         "properties": {
           "enabled": {
             "type": "boolean"
+          },
+          "factor": {
+            "type": "integer"
           }
         },
         "required": [
@@ -69,11 +72,15 @@
         "properties": {
           "ok": {
             "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "accepted"
+            ]
           }
         },
-        "required": [
-          "ok"
-        ],
+        "required": [],
         "additionalProperties": false
       },
       "examples": [

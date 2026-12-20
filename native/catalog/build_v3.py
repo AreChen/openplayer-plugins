@@ -33,13 +33,13 @@ def local_module(name, runtime):
 def package(name, modules=None):
     filename = f"{name}.opplugin.json"
     skill = f"skills/{name}/SKILL.md"
-    if name == "media-library":
-        root = NATIVE / name
+    if name in ("media-library", "lsfg4"):
+        root = NATIVE / name if name == "media-library" else NATIVE / "gpu/lsfg4"
         manifest = json.loads((root / "manifest.json").read_bytes())
         guide_path = root / skill
         if (manifest["apiVersion"] != 3 or manifest["repository"]["manifest"] != filename
-                or manifest["ai"]["skill"] != skill or manifest["runtime"] != "wasm"):
-            raise ValueError("Invalid media library package")
+                or manifest["ai"]["skill"] != skill or manifest["runtime"] != ("wasm" if name == "media-library" else "native")):
+            raise ValueError(f"Invalid {name} package")
     else:
         base = json.loads(BASE[name].read_bytes())
         if base["apiVersion"] != 2 or base["repository"]["manifest"] != filename:
@@ -50,6 +50,8 @@ def package(name, modules=None):
         manifest = dict(base, apiVersion=3, version=VERSION, minimumHostVersion="3.0.0",
                         ai={"supported": True, "skill": skill},
                         tools=extension["tools"], provides=extension["provides"])
+        if name == "xefg":
+            manifest.update(frameGenerationFactors=[2, 4, 6], minimumHostVersion="3.3.0", version="3.3.0")
         if name == "ai-subtitles":
             manifest["version"] = "3.1.1"
         if name == "subtitle-typography":
@@ -80,12 +82,14 @@ def package(name, modules=None):
     return files
 
 
-def stage(output, modules=None, media_library=False):
+def stage(output, modules=None, media_library=False, lsfg4=False, only=None):
     files = {}
-    for name in BASE:
+    for name in ([only] if only else BASE):
         files.update(package(name, modules))
     if media_library:
         files.update(package("media-library", modules))
+    if lsfg4:
+        files.update(package("lsfg4", modules))
     if output.exists() and any(output.iterdir()):
         raise ValueError(f"Use a fresh SDK 3 destination: {output}")
     for filename, data in files.items():
@@ -101,5 +105,8 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--modules", type=Path, help="directory of same-stem API 2 release modules")
     parser.add_argument("--media-library", action="store_true", help="include the standalone API 3 guest")
+    parser.add_argument("--lsfg4", action="store_true", help="include the standalone LSFG4 provider")
+    parser.add_argument("--only", choices=[*BASE, "lsfg4", "media-library"],
+                        help="stage one local SDK 3 package")
     args = parser.parse_args()
-    stage(args.output, args.modules, args.media_library)
+    stage(args.output, args.modules, args.media_library, args.lsfg4, args.only)

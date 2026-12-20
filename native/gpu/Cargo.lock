@@ -158,8 +158,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "openplayer-lsfg4"
+version = "3.3.0"
+dependencies = [
+ "anyhow",
+ "openplayer-plugin-sdk",
+ "windows-sys",
+]
+
+[[package]]
 name = "openplayer-plugin-sdk"
-version = "2.2.0"
+version = "3.3.0"
 dependencies = [
  "semver",
  "serde",
