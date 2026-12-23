@@ -6,6 +6,8 @@
 
 原生版 OpenPlayer 的插件由 Rust 工作区独立构建。[SDK 3 构建指南](native/README.md)介绍十个插件的本地安装包、工具声明、Skill 和单独保留的 SDK 2 兼容目录。
 
+使用 OpenPlayer 3.4.0 或更高版本，可在插件中心更新[视频导出](native/catalog/v3/segment-export/SKILL.md)和[截图录像](native/catalog/v3/capture-tools/SKILL.md)。安装 FFmpeg 后，可将整片或选区导出为 MP4、MKV、GIF 或动态 WebP。Windows 用户还可选择截取原画，或保留支持的 NR 和 LSFG4 增强效果。
+
 [媒体库 3.1.1](native/media-library/README.md)需要 OpenPlayer 3.1.0。它通过原生页面管理本地目录、Jellyfin、OpenList 和 WebDAV。可选的 TMDB 匹配、批量标注与中断续做见[媒体库助手指南](native/media-library/skills/media-library/SKILL.md)。
 
 使用 OpenPlayer 3.1时，从**设置 → 插件中心 → 发现**安装插件或确认导入本地 `.opplugin` 包前，请先检查权限。新安装的插件默认启用，可在**设置 → 插件中心**停用。AI 接入仍默认关闭。

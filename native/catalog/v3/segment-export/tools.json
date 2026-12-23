@@ -4,8 +4,8 @@
       "id": "export",
       "action": "open",
       "description": {
-        "en": "Export a media segment between two millisecond offsets",
-        "zhCn": "按毫秒起止时间导出媒体片段"
+        "en": "Queue an export of the current video or selection. Check completion with queue.",
+        "zhCn": "将当前整片或选区加入导出队列，使用 queue 查询进度。"
       },
       "permissions": [
         "nativeView",
@@ -15,17 +15,94 @@
       "inputSchema": {
         "type": "object",
         "properties": {
+          "enhanced": {
+            "type": "boolean"
+          },
           "startMs": {
             "type": "integer"
           },
           "endMs": {
             "type": "integer"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "mp4",
+              "mkv",
+              "gif",
+              "webp"
+            ]
+          },
+          "codec": {
+            "type": "string",
+            "enum": [
+              "h264",
+              "hevc",
+              "av1"
+            ]
+          },
+          "acceleration": {
+            "type": "string",
+            "enum": [
+              "automatic",
+              "hardware",
+              "software"
+            ]
+          },
+          "audio": {
+            "type": "string",
+            "enum": [
+              "all",
+              "none"
+            ]
+          },
+          "subtitles": {
+            "type": "string",
+            "enum": [
+              "all",
+              "none"
+            ]
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "fps": {
+            "type": "integer"
+          },
+          "quality": {
+            "type": "integer"
+          },
+          "bitrateKbps": {
+            "type": "integer"
+          },
+          "loopCount": {
+            "type": "integer"
+          },
+          "maxBytes": {
+            "type": "integer"
+          },
+          "burnSubtitle": {
+            "type": "integer"
+          },
+          "chapters": {
+            "type": "boolean"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "playback",
+              "balanced",
+              "export"
+            ]
+          },
+          "nvencDevice": {
+            "type": "integer"
           }
         },
-        "required": [
-          "startMs",
-          "endMs"
-        ],
+        "required": [],
         "additionalProperties": false
       },
       "outputSchema": {
@@ -33,10 +110,14 @@
         "properties": {
           "ok": {
             "type": "boolean"
+          },
+          "jobId": {
+            "type": "integer"
           }
         },
         "required": [
-          "ok"
+          "ok",
+          "jobId"
         ],
         "additionalProperties": false
       },
@@ -47,7 +128,119 @@
             "endMs": 18000
           },
           "output": {
-            "ok": true
+            "ok": true,
+            "jobId": 1
+          }
+        },
+        {
+          "input": {
+            "format": "mkv",
+            "codec": "hevc"
+          },
+          "output": {
+            "ok": true,
+            "jobId": 2
+          }
+        },
+        {
+          "input": {
+            "startMs": 1000,
+            "endMs": 4000,
+            "format": "webp",
+            "fps": 12,
+            "width": 320
+          },
+          "output": {
+            "ok": true,
+            "jobId": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "queue",
+      "action": "open",
+      "description": {
+        "en": "Check or control a video export by job ID",
+        "zhCn": "按任务编号查询进度、暂停、恢复、取消、重试或优先处理导出任务"
+      },
+      "permissions": [
+        "nativeView",
+        "playbackRead",
+        "export"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "integer"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "pause",
+              "resume",
+              "cancel",
+              "retry",
+              "first"
+            ]
+          }
+        },
+        "required": [
+          "jobId"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "held",
+              "running",
+              "paused",
+              "cancelling",
+              "cancelled",
+              "failed",
+              "saved"
+            ]
+          },
+          "progress": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "jobId",
+          "state",
+          "progress"
+        ],
+        "additionalProperties": false
+      },
+      "examples": [
+        {
+          "input": {
+            "jobId": 1
+          },
+          "output": {
+            "jobId": 1,
+            "state": "saved",
+            "progress": 100
+          }
+        },
+        {
+          "input": {
+            "jobId": 2,
+            "action": "pause"
+          },
+          "output": {
+            "jobId": 2,
+            "state": "paused",
+            "progress": 30
           }
         }
       ]
@@ -58,6 +251,11 @@
       "capability": "segment.export",
       "version": "1.0.0",
       "tool": "export"
+    },
+    {
+      "capability": "segment.queue",
+      "version": "1.0.0",
+      "tool": "queue"
     }
   ]
 }

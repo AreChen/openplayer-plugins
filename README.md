@@ -9,6 +9,8 @@ The Rust workspaces build independent packages for the native OpenPlayer desktop
 The [SDK 3 build guide](native/README.md) covers the ten local plugin packages, their
 tool schemas, Skills and the separate SDK 2 compatibility catalog.
 
+OpenPlayer 3.4.0 adds [Video Export](native/catalog/v3/segment-export/SKILL.md) and updates [Capture Tools](native/catalog/v3/capture-tools/SKILL.md). Export full videos or clips to MP4, MKV, GIF or animated WebP with FFmpeg. On Windows, capture the original video or include supported NR and LSFG4 effects. Both plugin updates require OpenPlayer 3.4.0 or later.
+
 The independent [Media Library 3.1.1 package](native/media-library/README.md)
 requires OpenPlayer 3.1.0. It uses native catalog pages for local folders, Jellyfin,
 OpenList and WebDAV. See its [assistant guide](native/media-library/skills/media-library/SKILL.md)

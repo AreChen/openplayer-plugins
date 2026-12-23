@@ -50,6 +50,22 @@ def package(name, modules=None):
         manifest = dict(base, apiVersion=3, version=VERSION, minimumHostVersion="3.0.0",
                         ai={"supported": True, "skill": skill},
                         tools=extension["tools"], provides=extension["provides"])
+        if name == "segment-export":
+            label = {"en": "Video Export", "zhCn": "视频导出"}
+            manifest.update(minimumHostVersion="3.4.0", version="3.4.0", name=label,
+                            iconPath="M 12 4 H 4 Q 2 4 2 6 V 18 Q 2 20 4 20 H 18 Q 20 20 20 18 V 12 "
+                                     "M 16 3 H 22 V 9 M 22 3 L 13 12 M 7 9 L 11 12 L 7 15 Z",
+                            description={"en": "Export a whole video or range as MP4, MKV, GIF or animated WebP.",
+                                         "zhCn": "选取整片或片段，导出为 MP4、MKV、GIF 或动态 WebP。"})
+            manifest["permissions"] = [*base["permissions"], "browserSelection", "capture"]
+            manifest["panelContributions"] = [
+                {"slot": slot, "icon": "frames", "actions": ["open"]}
+                for slot in ("browserMedia", "browserFolder")
+            ]
+            manifest["actions"][0]["label"] = label
+            manifest["actions"][0]["command"]["view"].update(placement="videoExport", minimumHostVersion="3.4.0")
+        if name == "capture-tools":
+            manifest.update(minimumHostVersion="3.4.0", version="3.4.0")
         if name == "xefg":
             manifest.update(frameGenerationFactors=[2, 4, 6], minimumHostVersion="3.3.0", version="3.3.0")
         if name == "ai-subtitles":

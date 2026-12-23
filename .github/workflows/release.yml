@@ -25,7 +25,7 @@ jobs:
         with:
           repository: AreChen/OpenPlayer
           # Release tags build against the matching published SDK.
-          ref: ${{ startsWith(github.ref, 'refs/tags/') && 'v3.3.0' || 'main' }}
+          ref: ${{ startsWith(github.ref, 'refs/tags/') && 'v3.4.0' || 'main' }}
           path: player
           sparse-checkout: crates/openplayer-plugin-sdk
       - name: Build and test Windows x64 DLLs

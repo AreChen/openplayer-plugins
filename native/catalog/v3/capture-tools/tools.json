@@ -4,15 +4,27 @@
       "id": "screenshot",
       "action": "save-screenshot",
       "description": {
-        "en": "Save the current frame using the capture settings",
-        "zhCn": "按当前截图设置保存画面"
+        "en": "Save a source or enhanced screenshot",
+        "zhCn": "保存原始或增强截图"
       },
       "permissions": [
         "capture"
       ],
       "inputSchema": {
         "type": "object",
-        "properties": {},
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "automatic",
+              "original",
+              "enhanced"
+            ]
+          },
+          "subtitles": {
+            "type": "boolean"
+          }
+        },
         "required": [],
         "additionalProperties": false
       },
@@ -31,6 +43,15 @@
       "examples": [
         {
           "input": {},
+          "output": {
+            "ok": true
+          }
+        },
+        {
+          "input": {
+            "source": "enhanced",
+            "subtitles": true
+          },
           "output": {
             "ok": true
           }
@@ -41,15 +62,30 @@
       "id": "start",
       "action": "open-capture",
       "description": {
-        "en": "Start recording with the current settings",
-        "zhCn": "按当前设置开始录制"
+        "en": "Start recording. Enhanced output allows a 1–240 FPS limit",
+        "zhCn": "开始录像，增强录像可限制为 1–240 FPS"
       },
       "permissions": [
         "capture"
       ],
       "inputSchema": {
         "type": "object",
-        "properties": {},
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "automatic",
+              "original",
+              "enhanced"
+            ]
+          },
+          "subtitles": {
+            "type": "boolean"
+          },
+          "maxFps": {
+            "type": "integer"
+          }
+        },
         "required": [],
         "additionalProperties": false
       },
@@ -71,6 +107,16 @@
           "output": {
             "ok": true
           }
+        },
+        {
+          "input": {
+            "source": "enhanced",
+            "subtitles": true,
+            "maxFps": 60
+          },
+          "output": {
+            "ok": true
+          }
         }
       ]
     },
@@ -78,8 +124,8 @@
       "id": "stop",
       "action": "open-capture",
       "description": {
-        "en": "Stop the current recording",
-        "zhCn": "停止当前录制"
+        "en": "Request recording finalization",
+        "zhCn": "停止录制并开始保存"
       },
       "permissions": [
         "capture"

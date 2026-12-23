@@ -16,7 +16,7 @@ OpenPlayer 3 uses independent plugin packages. [The API 3 declarations](catalog/
 | [IPTV](catalog/v3/iptv/SKILL.md) | `iptv.search`, `iptv.search-many`, `iptv.open` |
 | [Multi-Stream Wall](catalog/v3/multi-stream-wall/SKILL.md) | `wall.open`, `wall.focus` |
 | [Capture Tools](catalog/v3/capture-tools/SKILL.md) | `capture.screenshot`, `capture.start`, `capture.stop` |
-| [Segment Export](catalog/v3/segment-export/SKILL.md) | `segment.export` |
+| [Video Export](catalog/v3/segment-export/SKILL.md) | `segment.export`, `segment.queue` |
 | [Subtitle Typography](catalog/v3/subtitle-typography/SKILL.md) | `typography.scale` |
 | [AI Subtitles](catalog/v3/ai-subtitles/SKILL.md) | `subtitles.recognize`, `subtitles.translate`, `subtitles.export`, `subtitles.segments` on Windows x64 |
 | [DLSS NR](catalog/v3/dlssnr/SKILL.md) | `dlssnr.status`, `dlssnr.set` on supported Windows x64 hardware |

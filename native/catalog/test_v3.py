@@ -49,7 +49,26 @@ class Packages(unittest.TestCase):
                     self.assertEqual(manifest["settings"], [
                         s for s in legacy["settings"] if s["id"] != "assOverride"
                     ])
-                for key in ["id", "permissions", "actions", "repository"]:
+                if stem == "segment-export":
+                    self.assertEqual(manifest["minimumHostVersion"], "3.4.0")
+                    self.assertEqual(manifest["actions"][0]["command"]["view"]["placement"], "videoExport")
+                    self.assertTrue(manifest["iconPath"].startswith("M "))
+                    self.assertEqual(legacy["actions"][0]["command"]["view"]["placement"], "panel")
+                    self.assertEqual({entry["slot"] for entry in manifest["panelContributions"]},
+                                     {"browserFolder", "browserMedia"})
+                    export_tools = {tool["id"]: tool for tool in manifest["tools"]}
+                    self.assertEqual(set(export_tools), {"export", "queue"})
+                    self.assertEqual(export_tools["export"]["inputSchema"]["properties"]["enhanced"], {"type": "boolean"})
+                    self.assertIn("jobId", export_tools["export"]["outputSchema"]["required"])
+                    self.assertEqual(export_tools["queue"]["inputSchema"]["required"], ["jobId"])
+                    for tool in export_tools.values():
+                        self.assertNotIn("path", tool["inputSchema"]["properties"])
+                        self.assertNotIn("url", tool["inputSchema"]["properties"])
+                else:
+                    self.assertEqual(manifest["actions"], legacy["actions"])
+                expected_permissions = legacy["permissions"] + (["browserSelection", "capture"] if stem == "segment-export" else [])
+                self.assertEqual(manifest["permissions"], expected_permissions)
+                for key in ["id", "repository"]:
                     self.assertEqual(manifest[key], legacy[key])
                 guide = (self.output / manifest["ai"]["skill"]).read_bytes()
                 self.assertEqual(guide, (self.output / entry["skill"]["name"]).read_bytes())
@@ -76,6 +95,21 @@ class Packages(unittest.TestCase):
         for line in (self.output / "SHA256SUMS").read_text().splitlines():
             checksum, member = line.split("  ")
             self.assertEqual(hashlib.sha256((self.output / member).read_bytes()).hexdigest(), checksum)
+
+    def test_capture_overrides_do_not_require_new_permissions(self):
+        manifest = json.loads((self.output / "capture-tools.opplugin.json").read_bytes())
+        self.assertEqual(manifest["minimumHostVersion"], "3.4.0")
+        self.assertEqual(manifest["permissions"], ["capture"])
+        tools = {tool["id"]: tool for tool in manifest["tools"]}
+        for tool in ("screenshot", "start"):
+            schema = tools[tool]["inputSchema"]
+            self.assertFalse(schema["required"])
+            self.assertEqual(schema["properties"]["source"]["enum"],
+                             ["automatic", "original", "enhanced"])
+            self.assertEqual(schema["properties"]["subtitles"]["type"], "boolean")
+        self.assertNotIn("maxFps", tools["screenshot"]["inputSchema"]["properties"])
+        self.assertEqual(tools["start"]["inputSchema"]["properties"]["maxFps"]["type"], "integer")
+        self.assertEqual(tools["stop"]["examples"][0]["output"], {"ok": True})
 
     def test_lsfg4_is_a_separate_native_package(self):
         (self.modules / "lsfg4.dll").write_bytes(b"MZ")
