@@ -1,115 +1,105 @@
-# OpenPlayer 官方插件
+<p align="center">
+  <a href="https://github.com/AreChen/OpenPlayer"><img src="docs/assets/readme/openplayer-orbit.webp" alt="OpenPlayer" width="100%"></a>
+</p>
 
-[English](README.md) · [中文](README.zh-CN.md)
+<h1 align="center">OpenPlayer Plugins</h1>
 
-这里是 [OpenPlayer](https://github.com/AreChen/OpenPlayer) 的官方插件源码、示例、构建工具和 `.opplugin` 发布包仓库。
+<p align="center">
+  <strong>OpenPlayer 官方插件。按需添加媒体库、实时字幕和 GPU 画质增强。</strong>
+</p>
 
-原生版 OpenPlayer 的插件由 Rust 工作区独立构建。[SDK 3 构建指南](native/README.md)介绍十个插件的本地安装包、工具声明、Skill 和单独保留的 SDK 2 兼容目录。
+<p align="center">
+  <a href="https://github.com/AreChen/openplayer-plugins/releases/latest"><img src="https://img.shields.io/github/v/release/AreChen/openplayer-plugins?sort=semver&amp;display_name=tag&amp;label=release&amp;style=flat-square&amp;labelColor=302B3D&amp;color=7753B7&amp;logo=github&amp;logoColor=white" alt="Release"></a>
+  <a href="https://github.com/AreChen/openplayer-plugins/releases/latest"><img src="https://img.shields.io/github/downloads/AreChen/openplayer-plugins/total?label=downloads&amp;style=flat-square&amp;labelColor=302B3D&amp;color=7753B7" alt="Downloads"></a>
+  <a href="#stars"><img src="https://img.shields.io/github/stars/AreChen/openplayer-plugins?label=stars&amp;style=flat-square&amp;labelColor=302B3D&amp;color=7753B7" alt="Stars"></a>
+  <a href="https://github.com/AreChen/openplayer-plugins/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/AreChen/openplayer-plugins/release.yml?branch=main&amp;label=CI&amp;style=flat-square&amp;labelColor=302B3D&amp;color=7753B7&amp;logo=githubactions&amp;logoColor=white" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-7753B7?style=flat-square&amp;labelColor=302B3D" alt="MIT"></a>
+</p>
 
-使用 OpenPlayer 3.4.0 或更高版本，可在插件中心更新[视频导出](native/catalog/v3/segment-export/SKILL.md)和[截图录像](native/catalog/v3/capture-tools/SKILL.md)。安装 FFmpeg 后，可将整片或选区导出为 MP4、MKV、GIF 或动态 WebP。Windows 用户还可选择截取原画，或保留支持的 NR 和 LSFG4 增强效果。
+<p align="center">
+  <a href="#install"><img src="https://img.shields.io/badge/%E5%AE%89%E8%A3%85%E6%8F%92%E4%BB%B6-7652C5?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="安装插件"></a>
+  <a href="https://github.com/AreChen/OpenPlayer"><img src="https://img.shields.io/badge/OpenPlayer-292436?style=for-the-badge&amp;logo=homepage&amp;logoColor=white" alt="OpenPlayer"></a>
+  <a href="https://github.com/AreChen/OpenPlayer/blob/main/docs/plugins/native-sdk.md"><img src="https://img.shields.io/badge/SDK-292436?style=for-the-badge&amp;logo=readthedocs&amp;logoColor=white" alt="SDK"></a>
+  <a href="https://github.com/AreChen/openplayer-plugins/issues"><img src="https://img.shields.io/badge/%E5%8F%8D%E9%A6%88%E9%97%AE%E9%A2%98-292436?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="反馈问题"></a>
+</p>
 
-[媒体库 3.1.1](native/media-library/README.md)需要 OpenPlayer 3.1.0。它通过原生页面管理本地目录、Jellyfin、OpenList 和 WebDAV。可选的 TMDB 匹配、批量标注与中断续做见[媒体库助手指南](native/media-library/skills/media-library/SKILL.md)。
+<p align="center">
+  <a href="README.md"><img src="https://img.shields.io/badge/English-494458?style=flat" alt="English" height="24"></a>
+  <img src="https://img.shields.io/badge/%E2%9C%93_%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-7753C5?style=flat" alt="✓ 简体中文" height="24">
+  <a href="docs/readme/zh-Hant.md"><img src="https://img.shields.io/badge/%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-494458?style=flat" alt="繁體中文" height="24"></a>
+  <a href="docs/readme/ja-JP.md"><img src="https://img.shields.io/badge/%E6%97%A5%E6%9C%AC%E8%AA%9E-494458?style=flat" alt="日本語" height="24"></a>
+  <a href="docs/readme/ko-KR.md"><img src="https://img.shields.io/badge/%ED%95%9C%EA%B5%AD%EC%96%B4-494458?style=flat" alt="한국어" height="24"></a>
+  <a href="docs/readme/es-ES.md"><img src="https://img.shields.io/badge/Espa%C3%B1ol-494458?style=flat" alt="Español" height="24"></a>
+  <a href="docs/readme/pt-BR.md"><img src="https://img.shields.io/badge/Portugu%C3%AAs_%28Brasil%29-494458?style=flat" alt="Português (Brasil)" height="24"></a>
+  <a href="docs/readme/fr-FR.md"><img src="https://img.shields.io/badge/Fran%C3%A7ais-494458?style=flat" alt="Français" height="24"></a>
+  <a href="docs/readme/de-DE.md"><img src="https://img.shields.io/badge/Deutsch-494458?style=flat" alt="Deutsch" height="24"></a>
+</p>
 
-使用 OpenPlayer 3.1时，从**设置 → 插件中心 → 发现**安装插件或确认导入本地 `.opplugin` 包前，请先检查权限。新安装的插件默认启用，可在**设置 → 插件中心**停用。AI 接入仍默认关闭。
+<a name="install"></a>
 
-## OpenPlayer 1.x 归档
+## 安装插件
 
-下列历史插件面向 OpenPlayer SDK `1.6.0`。旧 SDK 类型覆盖宿主 API 兼容性检查、能力发现、运行时事件订阅、插件设置快照、支持前缀扫描和容量元数据的隔离存储、受校验网络请求、原生对话框、宿主受控的音视频片段导出、支持设置调节侧边栏透明度并带主题化 `.op-*` UI Kit 的自定义视图、AB 循环控制，以及受权限控制的 mpv 播放、滤镜、OSD 和脚本消息 API。
+打开 **设置 → 插件 → 发现**，选择插件并确认所需权限。新安装的插件默认启用，插件中心会根据系统和处理器架构筛选可用插件。
 
-Action icon 支持 `tv`，适合 IPTV 这类电视式频道浏览插件；`stream` 仍用于通用网络流入口。
+也可以把可信的 `.opplugin` 文件拖入播放窗口或设置窗口，预览后确认安装。插件与播放器独立分发。
 
-## 仓库结构
+[OpenPlayer](https://github.com/AreChen/OpenPlayer/releases/latest) · [.opplugin](https://github.com/AreChen/openplayer-plugins/releases/latest) · [打包指南](native/README.md)
 
-```text
-plugins/
-  capture-tools/
-    manifest.json
-    README.md
-  iptv-channel-switcher/
-    manifest.json
-    README.md
-    runtime/
-      plugin.js
-    view/
-      index.html
-      iptv.js
-  multi-stream-wall/
-    manifest.json
-    README.md
-    runtime/
-      plugin.js
-    view/
-      index.html
-  network-stream/
-    manifest.json
-    README.md
-    runtime/
-      plugin.js
-  segment-export/
-    manifest.json
-    README.md
-    runtime/
-      plugin.js
-    view/
-      index.html
-  subtitle-typography/
-    manifest.json
-    README.md
-packages/
-  sdk/
-    index.d.ts
-    index.js
-templates/
-  runtime-plugin/
-scripts/
-  validate-manifest.mjs
-  package-plugin.mjs
-dist/
-```
+## 插件清单
 
-`plugins/` 下的每个目录都是一个独立插件包。插件必须包含根目录 `manifest.json`。可选的运行时代码和资源文件应放在同一个插件目录中。
+以下 11 个插件需要 **OpenPlayer 3.6.0 或更高版本**。「全平台」包括 Windows x64、macOS Intel 与 Apple 芯片、Linux x64 与 ARM64。Linux ARM64 指插件支持，播放器的 Linux 官方安装包只提供 x64。点击插件名查看对应的 Skill。
 
-`packages/sdk` 提供注入式 `openplayer` 运行时 API 的 TypeScript 类型；`templates/runtime-plugin` 是 worker 插件的最小模板。
+| 插件 | 使用场景 | 系统与依赖 | AI 工具示例 |
+| --- | --- | --- | --- |
+| [媒体库](native/media-library/skills/media-library/SKILL.md) | 索引已授权的目录和已连接的媒体库，浏览影片与分集，纠正 TMDB 匹配并继续观看。 | 全平台 | `search` |
+| [网络流](native/catalog/v3/network-stream/SKILL.md) | 打开网络地址并播放媒体。 | 全平台 | `open` |
+| [IPTV 频道](native/catalog/v3/iptv/SKILL.md) | 加载 M3U 频道列表，搜索分组、选择频道和切换播放源。 | 全平台<br>M3U | `search` |
+| [多路播放墙](native/catalog/v3/multi-stream-wall/SKILL.md) | 同时观看最多 16 路本地视频和直播，切换声音或同步控制本地视频。 | 全平台 | `focus` |
+| [AI 实时字幕](native/catalog/v3/ai-subtitles/SKILL.md) | 在本机识别语音，使用 Responses 接口翻译字幕，支持导出双语 SRT。 | 全平台<br>语音模型 | `recognize` |
+| [字幕排版](native/catalog/v3/subtitle-typography/SKILL.md) | 在轨道与字幕面板调整字体、颜色、位置和样式。 | 全平台 | `scale` |
+| [截图录制](native/catalog/v3/capture-tools/SKILL.md) | 保存视频截图，录制当前媒体并选择封装与视频编码。 | 全平台 | `screenshot` |
+| [视频导出](native/catalog/v3/segment-export/SKILL.md) | 选取整片或片段，导出为 MP4、MKV、GIF 或动态 WebP。 | 全平台<br>FFmpeg | `export` |
+| [LSFG4 插帧](native/gpu/lsfg4/skills/lsfg4/SKILL.md) | 使用 LSFG4-VK 和已安装的 Lossless Scaling 27515791 为 SDR 视频插帧。 | Windows x64<br>Vulkan + Lossless Scaling | `set` |
+| [XeFG 插帧](native/catalog/v3/xefg/SKILL.md) | 在 Windows x64 上调节 CUDA XeMFG 插帧和倍数。 | Windows x64<br>CUDA + XeMFG | `set` |
+| [DLSS NR](native/catalog/v3/dlssnr/SKILL.md) | 调节 DLSS 神经渲染，并对比增强画面与原始帧。 | Windows x64<br>NVIDIA RTX + NGX | `set` |
 
-插件 manifest 会包含 SDK 兼容性和维护信息：`apiVersion`、`minHostVersion`、`author` 和 `updateUrl`。
+本地语音识别在 Windows 上支持 CPU 和 CUDA，在 macOS 上支持 CPU 和 Metal，在 Linux 上使用 CPU。语音模型需单独下载。画质增强插件需要兼容硬件和表中列出的运行库。
 
-插件作者参考：
+## AI 助手
 
-- [宿主插件总览](https://github.com/AreChen/OpenPlayer/blob/main/docs/plugins/README.md)
-  是 manifest 行为、自定义视图、标准 `.op-*` UI 类、权限和校验规则的权威文档。
-- [SDK 1.6 开发者指南](https://github.com/AreChen/OpenPlayer/blob/main/docs/plugins/sdk-1.6-developer-guide.md)
-  是运行时桥接、通用可组合媒体工作流和存储生命周期规则的权威文档，包括
-  `contributes.storage`、安装默认值、升级迁移和卸载清理。
+AI 接入默认关闭。在 **设置 → AI 接入** 中开启后，可选择 Codex、Claude Code、OpenCode 或 Pi。Pi 需要兼容的 MCP 适配器。
 
-## 官方插件
+> 读一下这集的字幕，给我一份带时间戳的摘要。
 
-- `Capture Tools`：截图和轻量录制工具，支持选择截图格式、录制封装和保存目录。
-- `Subtitle Typography`：字幕字体、字号、缩放、位置、颜色、描边和阴影控制。
-- `Network Stream`：RTSP、RTMP、HTTP(S) 和 HLS 网络流播放入口，通过插件自有运行时命令复用 OpenPlayer 原生网络流对话框和历史记录。
-- `IPTV Channel Switcher`：面向 best-fan IPTV M3U8 播放列表的电视式频道浏览器，支持频道图标、同名频道聚合、播放列表刷新、单频道多源切换和侧边面板透明度设置。
-- `Multi-Stream Wall`：支持 RTSP、RTMP、HTTP(S)、HLS 和 WebRTC/WHEP 的多路分屏监控墙，可选显示延迟和码率信息，支持原生圆角视口、浏览器 WebRTC 视口和弹窗时临时隐藏视频层。
-- `Segment Export`：侧边面板式片段导出工具，可把指定音频片段导出为 `wav`、`mp3`、`m4a` 或 `flac`，也可把指定视频片段导出为 `mp4` 或 `mkv`，由 OpenPlayer 宿主受控写入导出目录。
+> 把这个视频的字幕放大到 125%。
 
-## 构建
+每个插件都提供 Skill 和可调用的工具。通过 `plugin_list` 查看已启用插件的能力，再用 `plugin_call` 调用。
 
-```powershell
-npm run build
-```
+接入的助手可以访问本地媒体和历史记录，客户端可能将内容发送给云端模型。 [MCP & Agent Skills](https://github.com/AreChen/OpenPlayer/blob/main/docs/architecture/control-3.zh-CN.md)
 
-构建脚本会校验所有插件 manifest，并把 `.opplugin` 包写入 `dist/`。
+## 开发与贡献
 
-需要持久化状态的运行时插件可通过 `contributes.storage` 声明插件私有
-schema 版本和小型 JSON 默认值。OpenPlayer 会在安装/升级时初始化缺失的
-默认值，通过 `openplayer.storage.info()` 向插件暴露迁移判断所需元数据，并
-在插件迁移完成后接受 `openplayer.storage.markMigrated()` 标记，卸载插件时
-清理对应存储。缓存较多的插件可以使用
-`openplayer.storage.list({ prefix, limit })`，并结合 `storage.info()` 返回的
-`totalBytes` 和 `maxValueBytes` 清理私有缓存块，而不需要直接访问 redb。
+从 `native/` 下的插件清单入手，声明支持的平台、权限和 AI 能力，并在独立的播放器配置中测试打包结果。
 
-## 安装
+[Rust SDK 3](https://github.com/AreChen/OpenPlayer/blob/main/docs/plugins/native-sdk.md) · [Plugin CLI](https://github.com/AreChen/OpenPlayer/tree/main/tools/plugin-cli) · [构建指南](native/README.md) · [GPU](native/gpu/README.md) · [Issues](https://github.com/AreChen/openplayer-plugins/issues)
 
-从 Releases 页面下载 `.opplugin` 文件后，可以在 OpenPlayer 的插件设置页安装，也可以直接拖拽到播放器窗口中安装。
+## 贡献者
+
+<a href="https://github.com/AreChen/openplayer-plugins/graphs/contributors"><img src="https://contrib.rocks/image?repo=AreChen/openplayer-plugins" alt="贡献者"></a>
+
+[全部贡献者](https://github.com/AreChen/openplayer-plugins/graphs/contributors) · [参与翻译](native/catalog/locales) · [contrib.rocks](https://contrib.rocks/)
+
+<a name="stars"></a>
+
+## 星标增长曲线
+
+<a href="https://www.star-history.com/?repos=AreChen%2Fopenplayer-plugins&amp;type=date&amp;legend=top-left">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=AreChen/openplayer-plugins&amp;type=date&amp;legend=top-left&amp;theme=dark">
+    <img src="https://api.star-history.com/chart?repos=AreChen/openplayer-plugins&amp;type=date&amp;legend=top-left" width="720" alt="星标增长曲线 · AreChen/openplayer-plugins">
+  </picture>
+</a>
 
 ## 许可证
 
-MIT。详见 [LICENSE](LICENSE)。
+[MIT](LICENSE)

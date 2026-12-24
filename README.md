@@ -1,151 +1,105 @@
-# OpenPlayer Official Plugins
+<p align="center">
+  <a href="https://github.com/AreChen/OpenPlayer"><img src="docs/assets/readme/openplayer-orbit.webp" alt="OpenPlayer" width="100%"></a>
+</p>
 
-[English](README.md) · [中文](README.zh-CN.md)
+<h1 align="center">OpenPlayer Plugins</h1>
 
-Official plugin source, examples, build tooling, and release packages for
-[OpenPlayer](https://github.com/AreChen/OpenPlayer).
+<p align="center">
+  <strong>Official plugins for OpenPlayer. Add a media library, live captions or GPU video processing to your player.</strong>
+</p>
 
-The Rust workspaces build independent packages for the native OpenPlayer desktop app.
-The [SDK 3 build guide](native/README.md) covers the ten local plugin packages, their
-tool schemas, Skills and the separate SDK 2 compatibility catalog.
+<p align="center">
+  <a href="https://github.com/AreChen/openplayer-plugins/releases/latest"><img src="https://img.shields.io/github/v/release/AreChen/openplayer-plugins?sort=semver&amp;display_name=tag&amp;label=release&amp;style=flat-square&amp;labelColor=302B3D&amp;color=7753B7&amp;logo=github&amp;logoColor=white" alt="Release"></a>
+  <a href="https://github.com/AreChen/openplayer-plugins/releases/latest"><img src="https://img.shields.io/github/downloads/AreChen/openplayer-plugins/total?label=downloads&amp;style=flat-square&amp;labelColor=302B3D&amp;color=7753B7" alt="Downloads"></a>
+  <a href="#stars"><img src="https://img.shields.io/github/stars/AreChen/openplayer-plugins?label=stars&amp;style=flat-square&amp;labelColor=302B3D&amp;color=7753B7" alt="Stars"></a>
+  <a href="https://github.com/AreChen/openplayer-plugins/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/AreChen/openplayer-plugins/release.yml?branch=main&amp;label=CI&amp;style=flat-square&amp;labelColor=302B3D&amp;color=7753B7&amp;logo=githubactions&amp;logoColor=white" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-7753B7?style=flat-square&amp;labelColor=302B3D" alt="MIT"></a>
+</p>
 
-OpenPlayer 3.4.0 adds [Video Export](native/catalog/v3/segment-export/SKILL.md) and updates [Capture Tools](native/catalog/v3/capture-tools/SKILL.md). Export full videos or clips to MP4, MKV, GIF or animated WebP with FFmpeg. On Windows, capture the original video or include supported NR and LSFG4 effects. Both plugin updates require OpenPlayer 3.4.0 or later.
+<p align="center">
+  <a href="#install"><img src="https://img.shields.io/badge/Install_plugins-7652C5?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Install plugins"></a>
+  <a href="https://github.com/AreChen/OpenPlayer"><img src="https://img.shields.io/badge/OpenPlayer-292436?style=for-the-badge&amp;logo=homepage&amp;logoColor=white" alt="OpenPlayer"></a>
+  <a href="https://github.com/AreChen/OpenPlayer/blob/main/docs/plugins/native-sdk.md"><img src="https://img.shields.io/badge/SDK-292436?style=for-the-badge&amp;logo=readthedocs&amp;logoColor=white" alt="SDK"></a>
+  <a href="https://github.com/AreChen/openplayer-plugins/issues"><img src="https://img.shields.io/badge/Issues-292436?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Issues"></a>
+</p>
 
-The independent [Media Library 3.1.1 package](native/media-library/README.md)
-requires OpenPlayer 3.1.0. It uses native catalog pages for local folders, Jellyfin,
-OpenList and WebDAV. See its [assistant guide](native/media-library/skills/media-library/SKILL.md)
-for optional TMDB matching and resumable annotation.
+<p align="center">
+  <img src="https://img.shields.io/badge/%E2%9C%93_English-7753C5?style=flat" alt="✓ English" height="24">
+  <a href="README.zh-CN.md"><img src="https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-494458?style=flat" alt="简体中文" height="24"></a>
+  <a href="docs/readme/zh-Hant.md"><img src="https://img.shields.io/badge/%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-494458?style=flat" alt="繁體中文" height="24"></a>
+  <a href="docs/readme/ja-JP.md"><img src="https://img.shields.io/badge/%E6%97%A5%E6%9C%AC%E8%AA%9E-494458?style=flat" alt="日本語" height="24"></a>
+  <a href="docs/readme/ko-KR.md"><img src="https://img.shields.io/badge/%ED%95%9C%EA%B5%AD%EC%96%B4-494458?style=flat" alt="한국어" height="24"></a>
+  <a href="docs/readme/es-ES.md"><img src="https://img.shields.io/badge/Espa%C3%B1ol-494458?style=flat" alt="Español" height="24"></a>
+  <a href="docs/readme/pt-BR.md"><img src="https://img.shields.io/badge/Portugu%C3%AAs_%28Brasil%29-494458?style=flat" alt="Português (Brasil)" height="24"></a>
+  <a href="docs/readme/fr-FR.md"><img src="https://img.shields.io/badge/Fran%C3%A7ais-494458?style=flat" alt="Français" height="24"></a>
+  <a href="docs/readme/de-DE.md"><img src="https://img.shields.io/badge/Deutsch-494458?style=flat" alt="Deutsch" height="24"></a>
+</p>
 
-In OpenPlayer 3.1, review permissions before installing from **Settings → Plugins → Discover** or confirming a local `.opplugin` import. The player enables new plugins by default. You can disable them in **Settings → Plugins**. AI access stays off by default.
+<a name="install"></a>
 
-## OpenPlayer 1.x archive
+## Install plugins
 
-The plugin packages below target OpenPlayer SDK `1.6.0`. The legacy SDK
-types cover host API compatibility checks, capability discovery, runtime event
-subscriptions, setting snapshots, scoped storage with bounded prefix scans and
-quota metadata, validated network requests, native dialogs, host-mediated
-audio/video segment export, custom views with setting-backed side-panel opacity
-and a theme-aware `.op-*` UI Kit, AB loop controls, and permission-gated mpv
-playback, filter, OSD, and script-message APIs.
+Open **Settings → Plugins → Discover**, select a plugin and review its permissions. New installations start enabled. The catalog filters by platform and architecture.
 
-Action icons include `tv` for TV-like channel browsers such as IPTV plugins,
-while `stream` remains the generic network-stream entry icon. OpenPlayer 1.6.10
-adds `sparkles` for image enhancement and `frames` for multi-frame actions.
-Enabled plugin actions can be assigned optional player shortcuts in that version.
+You can also drop a trusted `.opplugin` file into the player or Settings and confirm the preview. Plugins ship separately from the player.
 
-## Repository Layout
+[OpenPlayer](https://github.com/AreChen/OpenPlayer/releases/latest) · [.opplugin](https://github.com/AreChen/openplayer-plugins/releases/latest) · [Package guide](native/README.md)
 
-```text
-plugins/
-  capture-tools/
-    manifest.json
-    README.md
-  iptv-channel-switcher/
-    manifest.json
-    README.md
-    runtime/
-      plugin.js
-    view/
-      index.html
-      iptv.js
-  multi-stream-wall/
-    manifest.json
-    README.md
-    runtime/
-      plugin.js
-    view/
-      index.html
-  network-stream/
-    manifest.json
-    README.md
-    runtime/
-      plugin.js
-  segment-export/
-    manifest.json
-    README.md
-    runtime/
-      plugin.js
-    view/
-      index.html
-  subtitle-typography/
-    manifest.json
-    README.md
-packages/
-  sdk/
-    index.d.ts
-    index.js
-templates/
-  runtime-plugin/
-scripts/
-  validate-manifest.mjs
-  package-plugin.mjs
-dist/
-```
+## Plugin catalog
 
-Each directory under `plugins/` is one plugin package. A plugin must include a
-root `manifest.json`. Optional runtime source and assets should live inside the
-same plugin directory.
+These 11 plugins require **OpenPlayer 3.6.0 or later**. **All** covers Windows x64, macOS on Intel and Apple silicon, and Linux x64 and ARM64. The Linux ARM64 entry describes plugin support. Official Linux player downloads are x64. Select a plugin name for its Skill.
 
-`packages/sdk` contains TypeScript authoring types for the injected
-`openplayer` runtime API. `templates/runtime-plugin` is a minimal starter for
-worker-based plugins.
+| Plugin | What you can do | Platform & requirements | AI tool example |
+| --- | --- | --- | --- |
+| [Media Library](native/media-library/skills/media-library/SKILL.md) | Index approved folders and connected libraries, find films and episodes, correct TMDB matches and resume playback. | All | `search` |
+| [Network Stream](native/catalog/v3/network-stream/SKILL.md) | Open and play media from a network URL. | All | `open` |
+| [IPTV](native/catalog/v3/iptv/SKILL.md) | Load an M3U list, browse groups and switch live streams. | All<br>M3U | `search` |
+| [Multi-Stream Wall](native/catalog/v3/multi-stream-wall/SKILL.md) | Watch up to 16 local videos and live streams. Select an audio source or synchronize local playback. | All | `focus` |
+| [AI Subtitles](native/catalog/v3/ai-subtitles/SKILL.md) | Transcribe audio on your device, translate subtitle text using Responses and export bilingual SRT files. | All<br>Speech model | `recognize` |
+| [Subtitle Typography](native/catalog/v3/subtitle-typography/SKILL.md) | Adjust fonts, colors, position and styling from the Tracks & Subtitles panel. | All | `scale` |
+| [Capture Tools](native/catalog/v3/capture-tools/SKILL.md) | Save video frames and record the current media with a choice of container and video codec. | All | `screenshot` |
+| [Video Export](native/catalog/v3/segment-export/SKILL.md) | Export a whole video or range as MP4, MKV, GIF or animated WebP. | All<br>FFmpeg | `export` |
+| [LSFG4](native/gpu/lsfg4/skills/lsfg4/SKILL.md) | Interpolate SDR video using LSFG4-VK and your installed Lossless Scaling build 27515791. | Windows x64<br>Vulkan + Lossless Scaling | `set` |
+| [XeFG](native/catalog/v3/xefg/SKILL.md) | Adjust CUDA XeMFG frame generation and its multiplier on Windows x64. | Windows x64<br>CUDA + XeMFG | `set` |
+| [DLSS NR](native/catalog/v3/dlssnr/SKILL.md) | Adjust DLSS Neural Rendering and compare its output with the source frame. | Windows x64<br>NVIDIA RTX + NGX | `set` |
 
-Plugin manifests include SDK compatibility and maintenance metadata:
-`apiVersion`, `minHostVersion`, `author`, and `updateUrl`.
+Local speech recognition uses CPU or CUDA on Windows, CPU or Metal on macOS, and CPU on Linux. Download the model separately. GPU effects need compatible hardware and the indicated runtimes.
 
-Authoring references:
+## AI assistants
 
-- [Host plugin overview](https://github.com/AreChen/OpenPlayer/blob/main/docs/plugins/README.md)
-  is the source of truth for manifest behavior, custom views, standardized
-  `.op-*` UI classes, permissions, and validation rules.
-- [SDK 1.6 developer guide](https://github.com/AreChen/OpenPlayer/blob/main/docs/plugins/sdk-1.6-developer-guide.md)
-  is the source of truth for the runtime bridge, generic composable media
-  workflows, and storage lifecycle rules including `contributes.storage`, install
-  defaults, upgrade migrations, and uninstall cleanup.
+AI access is off by default. In **Settings → AI access**, enable access and choose Codex, Claude Code, OpenCode or Pi. Pi needs a compatible MCP adapter.
 
-## Official Plugins
+> Read this episode’s subtitles and give me a summary with timestamps.
 
-- `Capture Tools` - screenshots and lightweight mpv stream recording with
-  selectable screenshot and recording formats.
-- `Subtitle Typography` - subtitle font, scale, position, color, outline, and
-  shadow controls.
-- `Network Stream` - RTSP, RTMP, HTTP(S), and HLS stream playback entry points
-  backed by a plugin-owned runtime command, OpenPlayer's native stream dialog,
-  and recent stream history.
-- `IPTV Channel Switcher` - TV-style channel browser for best-fan IPTV M3U8
-  playlists with channel logos, grouped duplicate entries, playlist refresh, and
-  per-channel source switching, plus a plugin setting for side-panel opacity.
-- `Multi-Stream Wall` - split-screen monitor wall for RTSP, RTMP, HTTP(S), HLS,
-  and WebRTC/WHEP streams with optional latency and bitrate overlays, rounded
-  native tiles, browser WebRTC tiles, and dialog-safe native wall visibility.
-- `Segment Export` - side-panel controls for exporting selected audio segments
-  as `wav`, `mp3`, `m4a`, or `flac`, and selected video segments as `mp4` or
-  `mkv` through OpenPlayer's host-managed export bridge.
+> Increase the subtitle size to 125% for this video.
 
-## Build
+Each plugin provides a Skill and callable tools. Select the tools for the active plugin with `plugin_list` and invoke them with `plugin_call`.
 
-```powershell
-npm run build
-```
+Connected assistants can access local media and history. Your client may send content to a cloud model. [MCP & Agent Skills](https://github.com/AreChen/OpenPlayer/blob/main/docs/architecture/control-3.md)
 
-The build validates every plugin manifest and writes `.opplugin` packages to
-`dist/`.
+## Development
 
-Runtime plugins that persist state use `contributes.storage` to declare a
-plugin-private schema version and small JSON defaults. OpenPlayer initializes
-missing defaults during install/upgrade, exposes `openplayer.storage.info()` for
-plugin-owned migrations, accepts `openplayer.storage.markMigrated()` after the
-plugin finishes migration, and removes that storage when the plugin is
-uninstalled. Cache-heavy plugins can use
-`openplayer.storage.list({ prefix, limit })` plus `totalBytes` and
-`maxValueBytes` from `storage.info()` to prune private cache chunks without raw
-redb access.
+Start from a manifest in `native/`. Declare supported platforms, permissions and AI capabilities, then test the package in an isolated player profile.
 
-## Install
+[Rust SDK 3](https://github.com/AreChen/OpenPlayer/blob/main/docs/plugins/native-sdk.md) · [Plugin CLI](https://github.com/AreChen/OpenPlayer/tree/main/tools/plugin-cli) · [Build guide](native/README.md) · [GPU](native/gpu/README.md) · [Issues](https://github.com/AreChen/openplayer-plugins/issues)
 
-Download an `.opplugin` file from the releases page and install it from
-OpenPlayer's Plugins settings page, or drag the package into the player window.
+## Contributors
+
+<a href="https://github.com/AreChen/openplayer-plugins/graphs/contributors"><img src="https://contrib.rocks/image?repo=AreChen/openplayer-plugins" alt="Contributors"></a>
+
+[All contributors](https://github.com/AreChen/openplayer-plugins/graphs/contributors) · [Help translate](native/catalog/locales) · [contrib.rocks](https://contrib.rocks/)
+
+<a name="stars"></a>
+
+## Star history
+
+<a href="https://www.star-history.com/?repos=AreChen%2Fopenplayer-plugins&amp;type=date&amp;legend=top-left">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=AreChen/openplayer-plugins&amp;type=date&amp;legend=top-left&amp;theme=dark">
+    <img src="https://api.star-history.com/chart?repos=AreChen/openplayer-plugins&amp;type=date&amp;legend=top-left" width="720" alt="Star history · AreChen/openplayer-plugins">
+  </picture>
+</a>
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+[MIT](LICENSE)
