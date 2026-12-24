@@ -1,0 +1,156 @@
+[
+  {
+    "en": "DLSS NR",
+    "zhCn": "DLSS NR",
+    "zhHant": "DLSS NR",
+    "ja": "DLSS NR",
+    "ko": "DLSS NR",
+    "es": "DLSS NR",
+    "ptBr": "DLSS NR",
+    "fr": "DLSS NR",
+    "de": "DLSS NR"
+  },
+  {
+    "en": "Adjust DLSS Neural Rendering and compare its output with the source frame.",
+    "zhCn": "调节 DLSS 神经渲染，并对比增强画面与原始帧。",
+    "zhHant": "調整 DLSS 神經渲染，比較增強畫面與原始畫面。",
+    "ja": "DLSS ニューラルレンダリングを調整し、処理後の映像を元のフレームと比較できます。",
+    "ko": "DLSS 뉴럴 렌더링을 조정하고 결과를 원본 프레임과 비교합니다.",
+    "es": "Ajusta el renderizado neuronal de DLSS y compara el resultado con el fotograma original.",
+    "ptBr": "Ajuste a renderização neural do DLSS e compare o resultado com o quadro original.",
+    "fr": "Réglez le rendu neuronal DLSS et comparez le résultat à l’image d’origine.",
+    "de": "Neuronales Rendering mit DLSS anpassen und das Ergebnis mit dem Originalbild vergleichen."
+  },
+  {
+    "en": "Open DLSS NR settings…",
+    "zhCn": "打开 DLSS NR 设置…",
+    "zhHant": "開啟 DLSS NR 設定…",
+    "ja": "DLSS NR 設定を開く…",
+    "ko": "DLSS NR 설정 열기…",
+    "es": "Abrir ajustes de DLSS NR…",
+    "ptBr": "Abrir configurações do DLSS NR…",
+    "fr": "Ouvrir les réglages de DLSS NR…",
+    "de": "DLSS NR-Einstellungen öffnen…"
+  },
+  {
+    "en": "Strength",
+    "zhCn": "增强强度",
+    "zhHant": "增強強度",
+    "ja": "強度",
+    "ko": "강도",
+    "es": "Intensidad",
+    "ptBr": "Intensidade",
+    "fr": "Intensité",
+    "de": "Stärke"
+  },
+  {
+    "en": "Texture detail",
+    "zhCn": "纹理细节",
+    "zhHant": "紋理細節",
+    "ja": "テクスチャの細部",
+    "ko": "텍스처 디테일",
+    "es": "Detalle de las texturas",
+    "ptBr": "Detalhes da textura",
+    "fr": "Détail des textures",
+    "de": "Texturdetails"
+  },
+  {
+    "en": "Local tone",
+    "zhCn": "局部色调",
+    "zhHant": "局部色調",
+    "ja": "局所的な色調",
+    "ko": "부분 색조",
+    "es": "Tono local",
+    "ptBr": "Tom local",
+    "fr": "Tonalité locale",
+    "de": "Lokaler Farbton"
+  },
+  {
+    "en": "Skin detail",
+    "zhCn": "肤色结构",
+    "zhHant": "肌膚細節",
+    "ja": "肌の細部",
+    "ko": "피부 디테일",
+    "es": "Detalle de la piel",
+    "ptBr": "Detalhes da pele",
+    "fr": "Détail de la peau",
+    "de": "Hautdetails"
+  },
+  {
+    "en": "Automatic skin mask",
+    "zhCn": "自动肤色蒙版",
+    "zhHant": "自動膚色遮色片",
+    "ja": "肌の自動マスク",
+    "ko": "자동 피부 마스크",
+    "es": "Máscara de piel automática",
+    "ptBr": "Máscara de pele automática",
+    "fr": "Masque automatique de la peau",
+    "de": "Automatische Hautmaske"
+  },
+  {
+    "en": "Style",
+    "zhCn": "风格",
+    "zhHant": "風格",
+    "ja": "スタイル",
+    "ko": "스타일",
+    "es": "Estilo",
+    "ptBr": "Estilo",
+    "fr": "Style",
+    "de": "Stil"
+  },
+  {
+    "en": "Standard",
+    "zhCn": "标准",
+    "zhHant": "標準",
+    "ja": "標準",
+    "ko": "표준",
+    "es": "Estándar",
+    "ptBr": "Padrão",
+    "fr": "Standard",
+    "de": "Standard"
+  },
+  {
+    "en": "Natural",
+    "zhCn": "自然",
+    "zhHant": "自然",
+    "ja": "ナチュラル",
+    "ko": "자연스럽게",
+    "es": "Natural",
+    "ptBr": "Natural",
+    "fr": "Naturel",
+    "de": "Natürlich"
+  },
+  {
+    "en": "Cinema",
+    "zhCn": "电影",
+    "zhHant": "電影",
+    "ja": "シネマ",
+    "ko": "시네마",
+    "es": "Cine",
+    "ptBr": "Cinema",
+    "fr": "Cinéma",
+    "de": "Kino"
+  },
+  {
+    "en": "Check DLSS NR availability and active state",
+    "zhCn": "查询 DLSS NR 的可用性及启用状态",
+    "zhHant": "檢查 DLSS NR 是否可用及是否已啟用",
+    "ja": "DLSS NR が利用可能か、有効かを確認",
+    "ko": "DLSS NR 사용 가능 여부 및 활성화 상태 확인",
+    "es": "Comprobar si DLSS NR está disponible y activado",
+    "ptBr": "Verificar se o DLSS NR está disponível e ativado",
+    "fr": "Vérifier si DLSS NR est disponible et activé",
+    "de": "Prüfen, ob DLSS NR verfügbar und aktiviert ist"
+  },
+  {
+    "en": "Enable or disable DLSS NR",
+    "zhCn": "启用或关闭 DLSS NR",
+    "zhHant": "啟用或停用 DLSS NR",
+    "ja": "DLSS NR を有効または無効にする",
+    "ko": "DLSS NR 켜기 또는 끄기",
+    "es": "Activar o desactivar DLSS NR",
+    "ptBr": "Ativar ou desativar o DLSS NR",
+    "fr": "Activer ou désactiver DLSS NR",
+    "de": "DLSS NR aktivieren oder deaktivieren"
+  }
+]

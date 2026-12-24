@@ -1,4 +1,6 @@
 //! Native IPTV sidebar. List parsing, filtering, paging and source selection live here.
+mod text;
+
 use openplayer_plugin_sdk::{
     Component, PlaybackContext, ViewCommand, ViewEvent, ViewRequest, ViewResponse, export_plugin,
     export_view,
@@ -96,7 +98,10 @@ fn render(req: ViewRequest) -> ViewResponse {
         ..Default::default()
     });
     let mut ui = ViewResponse::default();
-    let tr = |en, cn| if req.chinese { cn } else { en };
+    #[cfg(feature = "host35")]
+    let lang = req.language_index();
+    #[cfg(not(feature = "host35"))]
+    let lang = usize::from(req.chinese);
     let click = match &req.event {
         ViewEvent::Click { id } => id.as_str(),
         _ => "",
@@ -128,12 +133,8 @@ fn render(req: ViewRequest) -> ViewResponse {
             .join("\n");
         state.page = 0;
     }
-    ui.input(
-        "url",
-        tr("M3U address · HTTP(S)", "M3U 地址 · HTTP(S)"),
-        &url,
-    );
-    ui.button("load", tr("Load list", "加载频道"), true);
+    ui.input("url", text::ADDRESS[lang], &url);
+    ui.button("load", text::LOAD[lang], true);
     if click == "load" {
         if url.starts_with("https://") || url.starts_with("http://") {
             if prefs.url != url {
@@ -147,10 +148,7 @@ fn render(req: ViewRequest) -> ViewResponse {
                 field: "url".into(),
             });
         } else {
-            let message = tr(
-                "Enter an HTTP or HTTPS address.",
-                "请输入 HTTP 或 HTTPS 地址。",
-            );
+            let message = text::BAD_ADDRESS[lang];
             #[cfg(feature = "host35")]
             ui.components.push(Component::FieldError {
                 field: "url".into(),
@@ -161,16 +159,13 @@ fn render(req: ViewRequest) -> ViewResponse {
         }
     }
     if matches!(req.event, ViewEvent::Cancelled) {
-        ui.label(tr("Loading cancelled", "已取消加载"));
+        ui.label(text::CANCELLED[lang]);
     }
     let channels = stations(&state.list);
     if channels.is_empty() {
-        ui.label(tr(
-            "Load an M3U list with HTTP(S) streams. The address is saved locally.",
-            "加载包含 HTTP(S) 频道的 M3U 列表。地址会保存在本机。",
-        ));
+        ui.label(text::INTRO[lang]);
     } else {
-        let label = tr("Channel or group", "频道或分组");
+        let label = text::QUERY[lang];
         #[cfg(feature = "host35")]
         ui.components.push(Component::Search {
             id: "query".into(),
@@ -182,7 +177,7 @@ fn render(req: ViewRequest) -> ViewResponse {
         #[cfg(not(feature = "host35"))]
         {
             ui.input("query", label, query);
-            ui.button("search", tr("Search", "搜索"), false);
+            ui.button("search", text::SEARCH[lang], false);
         }
         let groups: Vec<_> = channels
             .iter()
@@ -216,7 +211,7 @@ fn render(req: ViewRequest) -> ViewResponse {
                 format!(
                     "{}  ›",
                     if prefs.group.is_empty() {
-                        tr("All groups", "所有分组")
+                        text::ALL_GROUPS[lang]
                     } else {
                         &prefs.group
                     }
@@ -224,7 +219,7 @@ fn render(req: ViewRequest) -> ViewResponse {
                 !prefs.group.is_empty(),
             );
             if !prefs.group.is_empty() {
-                ui.button("all", tr("All", "全部"), false);
+                ui.button("all", text::ALL[lang], false);
             }
         }
         if let Some(i) = click
@@ -256,10 +251,7 @@ fn render(req: ViewRequest) -> ViewResponse {
             })
             .collect::<Vec<_>>();
         if visible.is_empty() {
-            ui.label(tr(
-                "No matching channels. Check the group or search text.",
-                "没有匹配的频道，请检查分组或搜索内容。",
-            ));
+            ui.label(text::NO_MATCH[lang]);
         }
         let last = visible.len().saturating_sub(1) / PAGE;
         state.page = match click {
@@ -272,22 +264,22 @@ fn render(req: ViewRequest) -> ViewResponse {
         ui.label(format!(
             "{} {}  ·  {} / {}",
             visible.len(),
-            tr("channels", "个频道"),
+            text::CHANNELS[lang],
             state.page + 1,
             last + 1
         ));
         if state.page > 0 {
-            ui.button("prev", tr("Previous", "上一页"), false);
+            ui.button("prev", text::PREVIOUS[lang], false);
         }
         if state.page < last {
-            ui.button("next", tr("Next", "下一页"), false);
+            ui.button("next", text::NEXT[lang], false);
         }
         for (i, c) in visible.into_iter().skip(state.page * PAGE).take(PAGE) {
             let current = c.name == prefs.channel && c.group == prefs.station_group;
             let detail = if c.urls.len() > 1 {
                 format!(
                     "{} {}/{}",
-                    tr("Source", "切源"),
+                    text::SOURCE[lang],
                     if current {
                         prefs.source % c.urls.len() + 1
                     } else {
@@ -314,10 +306,7 @@ fn render(req: ViewRequest) -> ViewResponse {
         ui.state = data;
     } else {
         ui.components.truncate(2);
-        ui.label(tr(
-            "List too large. Try a smaller list.",
-            "列表过大，请换用更小的列表。",
-        ));
+        ui.label(text::TOO_LARGE[lang]);
     }
     ui
 }

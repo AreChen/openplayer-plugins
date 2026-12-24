@@ -1,0 +1,79 @@
+[
+  {
+    "en": "XeFG",
+    "zhCn": "XeFG 插帧",
+    "zhHant": "XeFG 補幀",
+    "ja": "XeFG フレーム生成",
+    "ko": "XeFG 프레임 생성",
+    "es": "Generación de fotogramas XeFG",
+    "ptBr": "Geração de quadros XeFG",
+    "fr": "Génération d’images XeFG",
+    "de": "XeFG-Framegenerierung"
+  },
+  {
+    "en": "Adjust CUDA XeMFG frame generation and its multiplier on Windows x64.",
+    "zhCn": "在 Windows x64 上调节 CUDA XeMFG 插帧和倍数。",
+    "zhHant": "在 Windows x64 上調整 CUDA XeMFG 補幀功能與倍率。",
+    "ja": "Windows x64 で CUDA XeMFG のフレーム生成と倍率を調整できます。",
+    "ko": "Windows x64에서 CUDA XeMFG 프레임 생성과 배율을 조정합니다.",
+    "es": "Configura la generación de fotogramas de CUDA XeMFG y su multiplicador en Windows x64.",
+    "ptBr": "Ajuste a geração de quadros do CUDA XeMFG e o multiplicador no Windows x64.",
+    "fr": "Réglez la génération d’images CUDA XeMFG et son multiplicateur sous Windows x64.",
+    "de": "CUDA XeMFG-Framegenerierung und Multiplikator unter Windows x64 anpassen."
+  },
+  {
+    "en": "Open XeFG settings…",
+    "zhCn": "打开 XeFG 设置…",
+    "zhHant": "開啟 XeFG 設定…",
+    "ja": "XeFG 設定を開く…",
+    "ko": "XeFG 설정 열기…",
+    "es": "Abrir ajustes de XeFG…",
+    "ptBr": "Abrir configurações do XeFG…",
+    "fr": "Ouvrir les réglages de XeFG…",
+    "de": "XeFG-Einstellungen öffnen…"
+  },
+  {
+    "en": "XeLL frame pacing",
+    "zhCn": "XeLL 帧节奏控制",
+    "zhHant": "XeLL 畫格節奏控制",
+    "ja": "XeLL フレームペーシング",
+    "ko": "XeLL 프레임 페이싱",
+    "es": "Ritmo de fotogramas de XeLL",
+    "ptBr": "Ritmo de quadros do XeLL",
+    "fr": "Cadencement des images XeLL",
+    "de": "XeLL-Frame-Pacing"
+  },
+  {
+    "en": "Allow XeLL to pace input frames before interpolation.",
+    "zhCn": "允许 XeLL 在插帧前调度输入帧。",
+    "zhHant": "允許 XeLL 在補幀前調節輸入畫格的間隔。",
+    "ja": "補間前に XeLL が入力フレームの間隔を調整できるようにします。",
+    "ko": "보간 전에 XeLL이 입력 프레임 간격을 조절하도록 허용합니다.",
+    "es": "Permite que XeLL regule el ritmo de los fotogramas de entrada antes de la interpolación.",
+    "ptBr": "Permita que o XeLL ajuste o intervalo entre os quadros de entrada antes da interpolação.",
+    "fr": "Autoriser XeLL à régler la cadence des images d’entrée avant l’interpolation.",
+    "de": "XeLL darf vor der Interpolation die Zeitabstände der Eingabebilder regeln."
+  },
+  {
+    "en": "Check XeFG availability and active state",
+    "zhCn": "查询 XeFG 的可用性及启用状态",
+    "zhHant": "檢查 XeFG 是否可用及是否已啟用",
+    "ja": "XeFG が利用可能か、有効かを確認",
+    "ko": "XeFG 사용 가능 여부 및 활성화 상태 확인",
+    "es": "Comprobar si XeFG está disponible y activado",
+    "ptBr": "Verificar se o XeFG está disponível e ativado",
+    "fr": "Vérifier si XeFG est disponible et activé",
+    "de": "Prüfen, ob XeFG verfügbar und aktiviert ist"
+  },
+  {
+    "en": "Enable or disable XeFG",
+    "zhCn": "启用或关闭 XeFG",
+    "zhHant": "啟用或停用 XeFG",
+    "ja": "XeFG を有効または無効にする",
+    "ko": "XeFG 켜기 또는 끄기",
+    "es": "Activar o desactivar XeFG",
+    "ptBr": "Ativar ou desativar o XeFG",
+    "fr": "Activer ou désactiver XeFG",
+    "de": "XeFG aktivieren oder deaktivieren"
+  }
+]

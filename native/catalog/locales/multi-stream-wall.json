@@ -1,0 +1,46 @@
+[
+  {
+    "en": "Open a tiled stream wall with one audible tile",
+    "zhCn": "打开多路播放墙并指定唯一发声的画面",
+    "zhHant": "開啟多路串流分割畫面，僅播放其中一路的音訊",
+    "ja": "複数のストリームをタイル表示し、1 つだけ音声を再生",
+    "ko": "여러 스트림을 격자로 열고 한 화면의 소리만 재생",
+    "es": "Abrir un mosaico de transmisiones con audio en una sola celda",
+    "ptBr": "Abrir um mosaico de transmissões com áudio em apenas uma delas",
+    "fr": "Ouvrir une mosaïque de flux avec le son d’une seule vignette",
+    "de": "Streams als Kacheln öffnen und den Ton einer einzigen Kachel wiedergeben"
+  },
+  {
+    "en": "Switch audio to a zero-based tile index",
+    "zhCn": "将音频切换到指定画面，序号从 0 开始",
+    "zhHant": "切換至指定畫面的音訊，編號從 0 開始",
+    "ja": "音声を指定のタイルに切り替える。番号は 0 から開始",
+    "ko": "지정한 화면의 오디오로 전환합니다. 번호는 0부터 시작합니다.",
+    "es": "Cambiar el audio a la celda indicada. La numeración empieza en 0.",
+    "ptBr": "Mudar para o áudio da célula indicada. A numeração começa em 0.",
+    "fr": "Basculer sur le son de la vignette indiquée. La numérotation commence à 0.",
+    "de": "Ton der angegebenen Kachel wiedergeben. Die Nummerierung beginnt bei 0."
+  },
+  {
+    "en": "Multi-Stream Wall",
+    "zhCn": "多路播放墙",
+    "zhHant": "多路播放牆",
+    "ja": "マルチストリーム表示",
+    "ko": "다중 스트림 화면",
+    "es": "Mosaico de transmisiones",
+    "ptBr": "Mosaico de transmissões",
+    "fr": "Mosaïque de flux",
+    "de": "Stream-Kachelansicht"
+  },
+  {
+    "en": "Watch up to 16 local videos and live streams. Select an audio source or synchronize local playback.",
+    "zhCn": "同时观看最多 16 路本地视频和直播，切换声音或同步控制本地视频。",
+    "zhHant": "同時觀看最多 16 路本機影片與直播。可選擇音訊來源或同步播放本機影片。",
+    "ja": "ローカル動画やライブ配信を最大 16 本まで同時に表示。音声の選択やローカル動画の同期再生ができます。",
+    "ko": "로컬 동영상과 실시간 방송을 최대 16개까지 동시에 시청합니다. 오디오 소스를 선택하거나 로컬 동영상 재생을 동기화할 수 있습니다.",
+    "es": "Ve hasta 16 vídeos locales y transmisiones en directo a la vez. Elige una fuente de audio o sincroniza la reproducción local.",
+    "ptBr": "Assista a até 16 vídeos locais e transmissões ao vivo ao mesmo tempo. Escolha uma fonte de áudio ou sincronize a reprodução local.",
+    "fr": "Regardez jusqu’à 16 vidéos locales et flux en direct à la fois. Choisissez une source audio ou synchronisez la lecture locale.",
+    "de": "Bis zu 16 lokale Videos und Livestreams gleichzeitig ansehen. Eine Tonquelle auswählen oder die lokale Wiedergabe synchronisieren."
+  }
+]

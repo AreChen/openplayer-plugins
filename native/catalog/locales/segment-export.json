@@ -1,0 +1,68 @@
+[
+  {
+    "en": "Queue an export of the current video or selection. Check completion with queue.",
+    "zhCn": "将当前整片或选区加入导出队列，使用 queue 查询进度。",
+    "zhHant": "將目前影片或選取的片段加入匯出佇列。使用 queue 確認是否已完成。",
+    "ja": "現在の動画または選択範囲をエクスポートキューに追加。完了の確認には queue を使用。",
+    "ko": "현재 동영상 또는 선택 구간을 내보내기 대기열에 추가합니다. queue로 완료 여부를 확인하세요.",
+    "es": "Añadir el vídeo actual o la selección a la cola de exportación. Usar queue para comprobar si ha finalizado.",
+    "ptBr": "Adicionar o vídeo atual ou a seleção à fila de exportação. Use queue para verificar a conclusão.",
+    "fr": "Ajouter la vidéo actuelle ou la sélection à la file d’exportation. Vérifier la fin de l’exportation avec queue.",
+    "de": "Aktuelles Video oder Auswahl zur Exportwarteschlange hinzufügen. Mit queue prüfen, ob der Export abgeschlossen ist."
+  },
+  {
+    "en": "Check or control a video export by job ID",
+    "zhCn": "按任务编号查询进度、暂停、恢复、取消、重试或优先处理导出任务",
+    "zhHant": "依工作 ID 查詢或控制影片匯出",
+    "ja": "ジョブ ID で動画のエクスポートを確認または操作",
+    "ko": "작업 ID로 동영상 내보내기 상태 확인 또는 제어",
+    "es": "Consultar o controlar una exportación de vídeo por ID de tarea",
+    "ptBr": "Consultar ou controlar uma exportação de vídeo pelo ID da tarefa",
+    "fr": "Consulter ou gérer une exportation vidéo par identifiant de tâche",
+    "de": "Videoexport anhand der Auftrags-ID prüfen oder steuern"
+  },
+  {
+    "en": "Segment Export",
+    "zhCn": "片段导出",
+    "zhHant": "片段匯出",
+    "ja": "区間の書き出し",
+    "ko": "구간 내보내기",
+    "es": "Exportar fragmento",
+    "ptBr": "Exportar trecho",
+    "fr": "Export d’extrait",
+    "de": "Abschnitt exportieren"
+  },
+  {
+    "en": "Mark a range in a local video and export it as MP4 or MKV.",
+    "zhCn": "标记本地视频的起止位置，导出为 MP4 或 MKV。",
+    "zhHant": "標記本機影片的起訖位置，匯出為 MP4 或 MKV。",
+    "ja": "ローカル動画の範囲を指定して MP4 または MKV で書き出します。",
+    "ko": "로컬 동영상의 구간을 지정해 MP4 또는 MKV로 내보냅니다.",
+    "es": "Marca un intervalo de un vídeo local y expórtalo como MP4 o MKV.",
+    "ptBr": "Marque um trecho de um vídeo local e exporte em MP4 ou MKV.",
+    "fr": "Délimitez un extrait d’une vidéo locale et exportez-le au format MP4 ou MKV.",
+    "de": "Abschnitt eines lokalen Videos markieren und als MP4 oder MKV exportieren."
+  },
+  {
+    "en": "Video Export",
+    "zhCn": "视频导出",
+    "zhHant": "影片匯出",
+    "ja": "動画の書き出し",
+    "ko": "동영상 내보내기",
+    "es": "Exportar vídeo",
+    "ptBr": "Exportar vídeo",
+    "fr": "Export vidéo",
+    "de": "Videoexport"
+  },
+  {
+    "en": "Export a whole video or range as MP4, MKV, GIF or animated WebP.",
+    "zhCn": "选取整片或片段，导出为 MP4、MKV、GIF 或动态 WebP。",
+    "zhHant": "將整部影片或選取的片段匯出為 MP4、MKV、GIF 或動態 WebP。",
+    "ja": "動画全体または選択範囲を MP4、MKV、GIF、アニメーション WebP で書き出します。",
+    "ko": "동영상 전체 또는 선택한 구간을 MP4, MKV, GIF 또는 애니메이션 WebP로 내보냅니다.",
+    "es": "Exporta el vídeo completo o un fragmento como MP4, MKV, GIF o WebP animado.",
+    "ptBr": "Exporte o vídeo inteiro ou um trecho em MP4, MKV, GIF ou WebP animado.",
+    "fr": "Exportez la vidéo entière ou un extrait au format MP4, MKV, GIF ou WebP animé.",
+    "de": "Gesamtes Video oder einen Abschnitt als MP4, MKV, GIF oder animiertes WebP exportieren."
+  }
+]

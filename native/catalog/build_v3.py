@@ -9,6 +9,9 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 CATALOG = Path(__file__).resolve().parent
 NATIVE = CATALOG.parent
 VERSION = "3.0.0"
+LOCALIZED_VERSION = "3.6.0"
+DESKTOP_PLATFORMS = ("windows-x64", "macos-x64", "macos-arm64", "linux-x64", "linux-arm64")
+LOCALES = {"en", "zhCn", "zhHant", "ja", "ko", "es", "ptBr", "fr", "de"}
 FORM_GUESTS = ("media-library", "iptv", "multi-stream-wall", "segment-export")
 BASE = {
     "iptv": NATIVE / "iptv/manifest.json",
@@ -31,7 +34,54 @@ def local_module(name, runtime):
     return base / f"target/wasm32-unknown-unknown/release/{name.replace('-', '_')}.wasm"
 
 
-def package(name, modules=None):
+def localized_texts(value):
+    if isinstance(value, list):
+        for item in value:
+            yield from localized_texts(item)
+    elif isinstance(value, dict):
+        if value.keys() == {"en", "zhCn"}:
+            yield value
+        else:
+            for child in value.values():
+                yield from localized_texts(child)
+
+
+def localize(name, manifest):
+    # Older SDKs reject additional LocalizedText keys. Only enrich the new
+    # catalog, matching both source strings so stale translations fail the build.
+    rows = json.loads((CATALOG / "locales" / f"{name}.json").read_bytes())
+    translations = {}
+    for row in rows:
+        if row.keys() != LOCALES or not all(
+            isinstance(text, str) and text.strip() and text.isprintable() and len(text.encode()) <= 256
+            for text in row.values()
+        ):
+            raise ValueError(f"Invalid localized text for {name}: {row.get('en')}")
+        key = row["en"], row["zhCn"]
+        if key in translations:
+            raise ValueError(f"Duplicate localized text for {name}: {key}")
+        translations[key] = row
+    for setting in manifest.get("videoSettings", []):
+        if options := setting.get("zhOptions"):
+            setting["localizedOptions"] = [
+                {"en": en, "zhCn": zh} for en, zh in zip(setting["widget"]["options"], options, strict=True)
+            ]
+    for text in localized_texts(manifest):
+        key = text["en"], text["zhCn"]
+        if key not in translations:
+            raise ValueError(f"Missing localized text for {name}: {key}")
+        text.update(translations[key])
+    manifest.update(version=LOCALIZED_VERSION, minimumHostVersion=LOCALIZED_VERSION)
+    # The current native providers and subtitle worker ship as x64 Windows binaries.
+    manifest["platforms"] = (["windows-x64"] if manifest.get("runtime") in ("native", "service")
+                             else list(DESKTOP_PLATFORMS))
+    for action in manifest["actions"]:
+        command = action["command"]
+        if command["type"] == "openView":
+            command["view"].update(localized=True, minimumHostVersion=LOCALIZED_VERSION)
+
+
+def package(name, modules=None, localized=False):
     filename = f"{name}.opplugin.json"
     skill = f"skills/{name}/SKILL.md"
     if name in ("media-library", "lsfg4"):
@@ -79,8 +129,12 @@ def package(name, modules=None):
         if name == "subtitle-typography":
             # The 3.0 host applies only explicitly edited ASS attributes.
             manifest["settings"] = [s for s in base["settings"] if s["id"] != "assOverride"]
+    if localized:
+        localize(name, manifest)
     guide = guide_path.read_text(encoding="utf-8").encode()
-    data = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode()
+    # Compact the nine-language media library to fit the existing 64 KiB limit.
+    formatting = {"separators": (",", ":")} if localized else {"indent": 2}
+    data = (json.dumps(manifest, ensure_ascii=False, **formatting) + "\n").encode()
     if not guide.strip() or max(len(guide), len(data)) > 65536:
         raise ValueError(f"Invalid package document size for {name}")
     # The local loader resolves ai.skill relative to the manifest. GitHub release
@@ -104,14 +158,14 @@ def package(name, modules=None):
     return files
 
 
-def stage(output, modules=None, media_library=False, lsfg4=False, only=None):
+def stage(output, modules=None, media_library=False, lsfg4=False, only=None, localized=False):
     files = {}
     for name in ([only] if only else BASE):
-        files.update(package(name, modules))
+        files.update(package(name, modules, localized))
     if media_library:
-        files.update(package("media-library", modules))
+        files.update(package("media-library", modules, localized))
     if lsfg4:
-        files.update(package("lsfg4", modules))
+        files.update(package("lsfg4", modules, localized))
     if output.exists() and any(output.iterdir()):
         raise ValueError(f"Use a fresh SDK 3 destination: {output}")
     for filename, data in files.items():
@@ -128,7 +182,9 @@ if __name__ == "__main__":
     parser.add_argument("--modules", type=Path, help="directory of same-stem API 3 release modules")
     parser.add_argument("--media-library", action="store_true", help="include the standalone API 3 guest")
     parser.add_argument("--lsfg4", action="store_true", help="include the standalone LSFG4 provider")
+    parser.add_argument("--localized", action="store_true",
+                        help="stage nine-language API 3 packages for catalog-v4 and OpenPlayer 3.6+")
     parser.add_argument("--only", choices=[*BASE, "lsfg4", "media-library"],
                         help="stage one local SDK 3 package")
     args = parser.parse_args()
-    stage(args.output, args.modules, args.media_library, args.lsfg4, args.only)
+    stage(args.output, args.modules, args.media_library, args.lsfg4, args.only, args.localized)

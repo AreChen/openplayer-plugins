@@ -4,6 +4,7 @@ mod library;
 #[cfg(test)]
 mod tests;
 mod tools;
+mod tr;
 
 use openplayer_plugin_sdk::{
     CatalogAction as Action, CatalogItem as Item, CatalogPage as Page, CatalogQuery as Query,
@@ -555,6 +556,7 @@ fn render(req: ViewRequest) -> ViewResponse {
         }
         return out;
     }
+    let language = req.language_index();
     let mut state: State = serde_json::from_str(&req.state).unwrap_or_else(|_| State {
         query: State::query(Section::Home),
         recursive: true,
@@ -569,10 +571,10 @@ fn render(req: ViewRequest) -> ViewResponse {
             "match-id" | "series-id" => &["tmdb-id"],
             _ => &[],
         };
-        let mut reject = |field: &str, cn: &str, en: &str| {
+        let mut reject = |field: &str, text: tr::Text| {
             out.components.push(Component::FieldError {
                 field: field.into(),
-                message: if req.chinese { cn } else { en }.to_owned(),
+                message: text[language].to_owned(),
             })
         };
         for field in fields {
@@ -580,11 +582,7 @@ fn render(req: ViewRequest) -> ViewResponse {
                 && (*field == "tmdb-id" || !value.trim().is_empty())
                 && value.trim().parse::<u32>().is_err()
             {
-                reject(
-                    field,
-                    "请输入有效的非负整数。",
-                    "Enter a non-negative whole number.",
-                );
+                reject(field, tr::NUMBER_ERROR);
             }
         }
         let number = |key: &str| {
@@ -594,18 +592,10 @@ fn render(req: ViewRequest) -> ViewResponse {
                 .unwrap_or(0)
         };
         if id == "save-skip" && number("end") > 0 && number("end") <= number("intro") {
-            reject(
-                "end",
-                "片尾开始时间应晚于片头结束时间。",
-                "Credits must start after the intro ends.",
-            );
+            reject("end", tr::CREDITS_ERROR);
         }
         if id == "save" && req.fields.get("summary").is_some_and(|v| v.len() > 1800) {
-            reject(
-                "summary",
-                "简介最多 1800 字节。",
-                "Keep the overview within 1800 bytes.",
-            );
+            reject("summary", tr::SUMMARY_ERROR);
         }
         if id == "search"
             && req
@@ -613,11 +603,7 @@ fn render(req: ViewRequest) -> ViewResponse {
                 .get("query")
                 .is_some_and(|v| v.trim().len() > 512)
         {
-            reject(
-                "query",
-                "搜索内容最多 512 字节。",
-                "Keep the search within 512 bytes.",
-            );
+            reject("query", tr::SEARCH_ERROR);
         }
         if !out.components.is_empty() {
             return out;
@@ -630,29 +616,23 @@ fn render(req: ViewRequest) -> ViewResponse {
             state.pane = "local".into();
             Some(Action::Read)
         }
-        ViewEvent::Open | ViewEvent::Playback { .. } => Some(Action::Read),
+        ViewEvent::Open | ViewEvent::LanguageChanged | ViewEvent::Playback { .. } => {
+            Some(Action::Read)
+        }
         ViewEvent::Click { id } => match state.click(id, &req.fields) {
             Ok(action) => Some(action),
             Err(_) => {
-                out.label(if req.chinese {
-                    "请检查输入的编号和选项。"
-                } else {
-                    "Check the selected item and numbers."
-                });
-                out.button("back", if req.chinese { "返回" } else { "Back" }, false);
+                out.label(tr::SELECTION_ERROR[language]);
+                out.button("back", tr::BACK[language], false);
                 None
             }
         },
         ViewEvent::Completed { text } if state.pending => {
             state.pending = false;
             if let Ok(page) = serde_json::from_str::<Page>(text) {
-                state.render_page(page, req.chinese, &mut out);
+                state.render_page(page, language, &mut out);
             } else {
-                out.label(if req.chinese {
-                    "无法读取媒体库。"
-                } else {
-                    "Unable to read the library."
-                });
+                out.label(tr::READ_ERROR[language]);
             }
             None
         }

@@ -140,7 +140,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: AreChen/OpenPlayer
-          ref: ${{ startsWith(github.ref, 'refs/tags/') && 'v3.5.0' || 'main' }}
+          ref: ${{ startsWith(github.ref, 'refs/tags/') && 'v3.6.0' || 'main' }}
           path: native/target/guest/OpenPlayer
           persist-credentials: false
       - name: Validate and build the API 3 guests
@@ -164,13 +164,16 @@ jobs:
           node catalog/test_form_guests.cjs target/packages-v3
           python3 catalog/build-index.py target/catalog-v2.json --local target/packages
           python3 catalog/build-index.py target/catalog-v3.json --local target/packages-v3
-          cd target/packages-v3
-          sha256sum --check --strict SHA256SUMS
+          python3 catalog/build_v3.py target/packages-v4 --modules target/modules-v3 --lsfg4 --media-library --localized
+          node catalog/test_form_guests.cjs target/packages-v4
+          python3 catalog/build-index.py target/catalog-v4.json --local target/packages-v4
+          (cd target/packages-v3 && sha256sum --check --strict SHA256SUMS)
+          (cd target/packages-v4 && sha256sum --check --strict SHA256SUMS)
       - name: Select matching API 3 release assets
         if: startsWith(github.ref, 'refs/tags/v3.')
         run: |
           mkdir target/release-plugins
-          for manifest in target/packages-v3/*.opplugin.json; do
+          for manifest in target/packages-v{3,4}/*.opplugin.json; do
             if [[ "v$(jq -er .version "$manifest")" == "$GITHUB_REF_NAME" ]]; then
               stem="${manifest%.opplugin.json}"
               cp "$manifest" "$stem.opplugin" "$stem.SKILL.md" target/release-plugins/
@@ -189,6 +192,8 @@ jobs:
             native/target/packages-v3/
             native/target/catalog-v2.json
             native/target/catalog-v3.json
+            native/target/packages-v4/
+            native/target/catalog-v4.json
           if-no-files-found: error
       - name: Verify release version
         if: startsWith(github.ref, 'refs/tags/v2.')
@@ -254,7 +259,9 @@ jobs:
         run: |
           python3 native/catalog/build-index.py catalog-v2.json
           gh release upload "$GITHUB_REF_NAME" catalog-v2.json --repo "$GITHUB_REPOSITORY"
-          python3 native/catalog/build-index.py catalog-v3.json --optional
-          if [[ -f catalog-v3.json ]]; then
-            gh release upload "$GITHUB_REF_NAME" catalog-v3.json --repo "$GITHUB_REPOSITORY"
-          fi
+          for index in catalog-v3.json catalog-v4.json; do
+            python3 native/catalog/build-index.py "$index" --optional
+            if [[ -f "$index" ]]; then
+              gh release upload "$GITHUB_REF_NAME" "$index" --repo "$GITHUB_REPOSITORY"
+            fi
+          done

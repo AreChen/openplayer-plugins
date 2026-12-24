@@ -11,6 +11,7 @@ fn sample() -> Page {
     let movie = Item {
         id: "m123".into(),
         title: "无名之城".into(),
+        category: "movie".into(),
         image: "m123".into(),
         group: "g123".into(),
         season: Some(1),
@@ -46,9 +47,24 @@ fn page_for(mut state: State, page: Page) -> ViewResponse {
         chinese: true,
         ..Default::default()
     };
+    let permissions = grants();
     let out = render(req.clone());
-    out.validate(&req, &grants())
+    out.validate(&req, &permissions)
         .unwrap_or_else(|e| panic!("{} {:?}: {e}", state.pane, state.query.section));
+    for locale in [
+        "en-US", "zh-CN", "zh-Hant", "ja-JP", "ko-KR", "es-ES", "pt-BR", "fr-FR", "de-DE",
+    ] {
+        let localized = ViewRequest {
+            locale: Some(locale.into()),
+            ..req.clone()
+        };
+        let reply = render(localized.clone());
+        reply
+            .validate(&localized, &permissions)
+            .unwrap_or_else(|e| panic!("{locale} {} {:?}: {e}", state.pane, state.query.section));
+        assert_eq!(reply.state, out.state);
+        assert_eq!(reply.components.len(), out.components.len());
+    }
     assert!(!out.components.is_empty());
     out
 }
@@ -83,6 +99,10 @@ fn every_panel_uses_the_bounded_host_contract() {
         "confirm-source",
         "confirm-remove",
         "backup",
+        "sections",
+        "organize",
+        "confirm-delete",
+        "results",
         "tmdb",
         "connect",
         "discovery",
@@ -104,6 +124,66 @@ fn every_panel_uses_the_bounded_host_contract() {
         );
     }
     page_for(State::default(), Page::default());
+}
+
+#[test]
+fn language_change_reads_the_same_record_and_preserves_the_form_scope() {
+    let mut state = State {
+        query: State::query(Section::Detail),
+        pane: "edit".into(),
+        ..Default::default()
+    };
+    state.query.item = "m123".into();
+    let mut request = ViewRequest {
+        action: "open".into(),
+        event: ViewEvent::LanguageChanged,
+        state: serde_json::to_string(&state).unwrap(),
+        fields: BTreeMap::from([("title".into(), "Unsaved".into())]),
+        ..Default::default()
+    };
+    let mut scope = None;
+    for (locale, overview) in [
+        ("en-US", "Overview"),
+        ("zh-CN", "简介"),
+        ("zh-Hant", "簡介"),
+        ("ja-JP", "概要"),
+        ("ko-KR", "개요"),
+        ("es-ES", "Sinopsis"),
+        ("pt-BR", "Sinopse"),
+        ("fr-FR", "Résumé"),
+        ("de-DE", "Übersicht"),
+    ] {
+        request.locale = Some(locale.into());
+        let read = render(request.clone());
+        read.validate(&request, &grants()).unwrap();
+        assert!(
+            matches!(read.command, Some(ViewCommand::Catalog { request })
+            if request.action == Action::Read && request.query.item == "m123")
+        );
+        let done = ViewRequest {
+            event: ViewEvent::Completed {
+                text: serde_json::to_string(&sample()).unwrap(),
+            },
+            state: read.state,
+            ..request.clone()
+        };
+        let page = render(done.clone());
+        page.validate(&done, &grants()).unwrap();
+        let id = page
+            .components
+            .iter()
+            .find_map(|c| match c {
+                Component::FormScope { id } => Some(id),
+                _ => None,
+            })
+            .unwrap();
+        assert_eq!(scope.get_or_insert_with(|| id.clone()), id);
+        assert!(page.components.iter().any(|c|
+            matches!(c, Component::TextArea { id, label, .. } if id == "summary" && label == overview)));
+        assert!(page.components.iter().any(|c|
+            matches!(c, Component::Input { id, value, .. } if id == "title" && value == "无名之城")));
+        request.state = page.state;
+    }
 }
 
 #[test]

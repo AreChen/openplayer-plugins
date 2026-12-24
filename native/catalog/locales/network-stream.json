@@ -1,0 +1,46 @@
+[
+  {
+    "en": "Network Stream",
+    "zhCn": "网络流",
+    "zhHant": "網路串流",
+    "ja": "ネットワークストリーム",
+    "ko": "네트워크 스트림",
+    "es": "Transmisión en red",
+    "ptBr": "Transmissão em rede",
+    "fr": "Flux réseau",
+    "de": "Netzwerkstream"
+  },
+  {
+    "en": "Open and play media from a network URL.",
+    "zhCn": "打开网络地址并播放媒体。",
+    "zhHant": "開啟網址並播放媒體。",
+    "ja": "ネットワーク上の URL からメディアを開いて再生します。",
+    "ko": "네트워크 URL로 미디어를 열고 재생합니다.",
+    "es": "Abre y reproduce contenido multimedia desde una URL de red.",
+    "ptBr": "Abra e reproduza mídia a partir de uma URL de rede.",
+    "fr": "Ouvrez et lisez un contenu multimédia à partir d’une URL réseau.",
+    "de": "Medien über eine Netzwerk-URL öffnen und abspielen."
+  },
+  {
+    "en": "Open network stream…",
+    "zhCn": "打开网络流…",
+    "zhHant": "開啟網路串流…",
+    "ja": "ネットワークストリームを開く…",
+    "ko": "네트워크 스트림 열기…",
+    "es": "Abrir transmisión en red…",
+    "ptBr": "Abrir transmissão em rede…",
+    "fr": "Ouvrir un flux réseau…",
+    "de": "Netzwerkstream öffnen…"
+  },
+  {
+    "en": "Play a network video URL",
+    "zhCn": "播放网络视频地址",
+    "zhHant": "播放網址指定的網路影片",
+    "ja": "ネットワーク上の動画を URL から再生",
+    "ko": "네트워크 URL로 동영상 재생",
+    "es": "Reproducir un vídeo en red desde una URL",
+    "ptBr": "Reproduzir um vídeo da rede a partir de uma URL",
+    "fr": "Lire une vidéo en réseau à partir d’une URL",
+    "de": "Netzwerkvideo über eine URL abspielen"
+  }
+]

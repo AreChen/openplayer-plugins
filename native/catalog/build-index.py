@@ -12,6 +12,16 @@ from concurrent.futures import ThreadPoolExecutor
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "AreChen/openplayer-plugins")
 SUFFIX = ".opplugin.json"
+LOCALIZED_FROM = (3, 6, 0)
+
+
+def matches_catalog(schema, tag):
+    # Catalog v4 still uses plugin API 3. Older hosts reject extra translation
+    # keys, so select the compatible release before taking the latest per plugin.
+    if not re.fullmatch(r"v[23]\.\d+\.\d+", tag):
+        return False
+    version = tuple(map(int, tag[1:].split(".")))
+    return version[0] == min(schema, 3) and (version >= LOCALIZED_FROM) == (schema == 4)
 
 
 def github(path, accept="application/vnd.github+json"):
@@ -42,7 +52,8 @@ def package(job):
     if "panelOpacity" in plugin:
         raise ValueError(f"Official plugins must inherit global panel opacity: {name}")
     repo = plugin["repository"]
-    if (plugin["apiVersion"] != schema or plugin["version"] != tag.removeprefix("v")
+    if (not matches_catalog(schema, tag) or plugin["apiVersion"] != min(schema, 3)
+            or plugin["version"] != tag.removeprefix("v")
             or f"{repo['owner']}/{repo['name']}".lower() != REPO.lower()
             or repo["manifest"] != name):
         raise ValueError(f"Invalid source for {name}")
@@ -51,7 +62,7 @@ def package(job):
         ext = {"native": "dll", "wasm": "wasm", "service": "exe"}[plugin["runtime"]]
         module = verified(assets[name.removesuffix(SUFFIX) + "." + ext])
     item = dict(tag=tag, manifest=data.decode("utf-8"), digest=meta["digest"], module=module)
-    if schema == 3 and plugin["ai"]["supported"]:
+    if schema >= 3 and plugin["ai"]["supported"]:
         guide = verified(assets[name.removesuffix(SUFFIX) + ".SKILL.md"])
         if not 0 < guide["size"] <= 65536:
             raise ValueError(f"Invalid guide size for {name}")
@@ -64,7 +75,7 @@ def remote(schema):
     for page in range(1, 101):
         group = json.loads(github(f"releases?per_page=100&page={page}"))
         releases.extend(r for r in group if not r["draft"] and not r["prerelease"]
-                        and re.fullmatch(rf"v{schema}\.\d+\.\d+", r["tag_name"]))
+                        and matches_catalog(schema, r["tag_name"]))
         if len(group) < 100:
             break
     releases.sort(key=lambda r: tuple(map(int, r["tag_name"][1:].split("."))), reverse=True)
@@ -109,11 +120,11 @@ def build(schema, folder=None, optional=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--schema", type=int, choices=(2, 3))
+    parser.add_argument("--schema", type=int, choices=(2, 3, 4))
     parser.add_argument("--local", type=Path, help="use staged packages without network access")
     parser.add_argument("--optional", action="store_true", help="skip if no matching stable release exists")
     args = parser.parse_args()
-    version = args.schema or (3 if args.output.name == "catalog-v3.json" else 2)
+    version = args.schema or {"catalog-v3.json": 3, "catalog-v4.json": 4}.get(args.output.name, 2)
     if args.local:
         REPO = "AreChen/openplayer-plugins"
     if data := build(version, args.local, args.optional):

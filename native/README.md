@@ -21,9 +21,14 @@ OpenPlayer 3 uses independent plugin packages. [The API 3 declarations](catalog/
 | [AI Subtitles](catalog/v3/ai-subtitles/SKILL.md) | `subtitles.recognize`, `subtitles.translate`, `subtitles.export`, `subtitles.segments` on Windows x64 |
 | [DLSS NR](catalog/v3/dlssnr/SKILL.md) | `dlssnr.status`, `dlssnr.set` on supported Windows x64 hardware |
 | [XeFG](catalog/v3/xefg/SKILL.md) | `xefg.status`, `xefg.set` on supported Windows x64 hardware |
+| [LSFG4](gpu/lsfg4/skills/lsfg4/SKILL.md) | `lsfg4.status`, `lsfg4.set` on Windows x64 with a compatible Lossless Scaling installation and Vulkan device |
 | [Media Library](media-library/skills/media-library/SKILL.md) | `library.scan` and `library.search` at 2.0.0, plus 20 other `library.*` capabilities for source browsing, metadata, collections, progress, tasks and playback. See the [manifest](media-library/manifest.json). |
 
-Media Library, IPTV, Multi-Stream Wall and Video Export 3.5 use the [SDK 3.5 workspace](media-library/README.md). The API 2 builds share source files while retaining their own manifests and SDK dependencies. Verify every tool example with its own grants, then exercise the packaged plugin in an isolated player profile. Recursive indexing, account authorization and credential storage run on the host. Keep secrets and live account data out of examples, fixtures and release assets.
+Media Library, IPTV, Multi-Stream Wall and Video Export use the [shared guest workspace](media-library/README.md). The API 2 builds share source files while retaining their own manifests and SDK dependencies. Verify every tool example with its own grants, then exercise the packaged plugin in an isolated player profile. Recursive indexing, account authorization and credential storage run on the host. Keep secrets and live account data out of examples, fixtures and release assets.
+
+OpenPlayer 3.6 reads `catalog-v4.json`. Its API 3 manifests include nine languages and an explicit `platforms` list. The current LSFG4, XeFG and DLSS NR DLLs and AI Subtitles service executable target `windows-x64` only. The seven Wasm and manifest-only packages target `windows-x64`, `macos-x64`, `macos-arm64`, `linux-x64` and `linux-arm64`. The player still checks runtime and hardware availability. Compatibility catalogs v2 and v3 retain their original bilingual manifests.
+
+OpenPlayer 3.6 读取 `catalog-v4.json`。其中的 API 3 清单提供九种语言，并通过 `platforms` 声明适用平台。目前 LSFG4、XeFG、DLSS NR 的 DLL 和 AI 字幕服务的 EXE 仅适用于 Windows x64。其余七个插件适用于 Windows x64、macOS x64 和 ARM64、Linux x64 和 ARM64。播放器仍会检查运行环境和硬件是否可用。兼容目录 v2 和 v3 保留原有双语清单。
 
 Run from `native` using Python 3.10 or later. Build the same-stem Wasm, DLL and EXE modules through the existing [workflow](../.github/workflows/release.yml) first. Pass their staged directory with `--modules` as below, or omit that option to read the individual release build directories. Choose a fresh output folder. Add `--media-library` after building the separate media library guest to include that API 3 package.
 
@@ -34,13 +39,17 @@ python catalog/build_v3.py target/packages-v3 --media-library
 node catalog/test_form_guests.cjs target/packages-v3
 python catalog/build-index.py target/catalog-v2.json --local target/packages
 python catalog/build-index.py target/catalog-v3.json --local target/packages-v3
+python catalog/build_v3.py target/packages-v4 --media-library --lsfg4 --localized
+node catalog/test_form_guests.cjs target/packages-v4
+python catalog/build-index.py target/catalog-v4.json --local target/packages-v4
+openplayer-plugin check target/packages-v4/iptv.opplugin
 openplayer-plugin check target/packages-v3/iptv.opplugin
 openplayer-plugin check target/packages-v3/multi-stream-wall.opplugin.json
 ~~~
 
-Each portable `.opplugin` contains only the manifest, its declared guide and any required module. The loose files include a flat `<stem>.SKILL.md` release asset with the same bytes as the guide under `skills/`. Verify `SHA256SUMS` before testing. The offline tests check package contents, permissions, examples, the four-channel IPTV to wall binding, and both catalog formats. Running these checks leaves playback, hardware availability and external service behavior for a desktop test.
+Each portable `.opplugin` contains only the manifest, its declared guide and any required module. The loose files include a flat `<stem>.SKILL.md` release asset with the same bytes as the guide under `skills/`. Verify `SHA256SUMS` before testing. The offline tests check package contents, permissions, examples, the four-channel IPTV to wall binding, supported platforms, language changes and all three catalog formats. Running these checks leaves playback, hardware availability and external service behavior for a desktop test.
 
-Stable v2 and v3 release tags each select their own package version. The workflow builds all four SDK 3.5 guests against OpenPlayer v3.5.0. Publish the player tag first. Keep their Wasm files in a separate staging directory when staging modules manually. Both catalog indexes remain available after the first stable API 3 release. Local indexes are fixtures and are never uploaded by the release job.
+Stable v2 and v3 release tags each select their own package version. The release workflow builds all four API 3 form guests against OpenPlayer v3.6.0. Publish the player tag first. Keep their Wasm files in a separate staging directory when staging modules manually. The v3 index selects API 3 packages older than 3.6.0. The v4 index selects API 3 packages from 3.6.0 onward. Local indexes are fixtures and are never uploaded by the release job.
 
 ## API 2 compatibility
 

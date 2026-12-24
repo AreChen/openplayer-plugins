@@ -1,4 +1,6 @@
 //! Views have no access to local paths. Only display choices are persisted.
+mod text;
+
 use openplayer_plugin_sdk::{
     Component, Control, PlaybackContext, SessionCommand as Cmd, VideoSession, VideoState,
     ViewCommand, ViewEvent, ViewRequest, ViewResponse, Widget, export_plugin, export_view,
@@ -49,7 +51,10 @@ fn position(text: &str) -> Option<u64> {
     (seconds < 360000.).then_some((seconds * 1000.).round() as u64)
 }
 fn render(req: ViewRequest) -> ViewResponse {
-    let t = |en, zh| if req.chinese { zh } else { en };
+    #[cfg(feature = "host35")]
+    let lang = req.language_index();
+    #[cfg(not(feature = "host35"))]
+    let lang = usize::from(req.chinese);
     let mut out = ViewResponse::default();
     let mut s: State = serde_json::from_str(&req.state).unwrap_or_default();
     let mut command = None;
@@ -95,10 +100,7 @@ fn render(req: ViewRequest) -> ViewResponse {
                         s.urls.clear();
                         s.network = false;
                     } else {
-                        error = Some(t(
-                            "Check the addresses and the 16-view limit.",
-                            "请检查地址格式，总路数不能超过 16。",
-                        ));
+                        error = Some(text::BAD_ADDRESS[lang]);
                     }
                 }
                 "columns" | "stats" | "gapless" | "reset" => {
@@ -135,10 +137,7 @@ fn render(req: ViewRequest) -> ViewResponse {
                             milliseconds,
                         });
                     } else {
-                        error = Some(t(
-                            "Use seconds or a time such as 01:30.",
-                            "请输入秒数或时间，例如 01:30。",
-                        ));
+                        error = Some(text::BAD_TIME[lang]);
                     }
                 }
                 _ => {
@@ -159,9 +158,9 @@ fn render(req: ViewRequest) -> ViewResponse {
         });
     }
     let tabs = [
-        ("watch", t("Sources", "播放源"), "frames"),
-        ("layout", t("Layout", "布局"), "category"),
-        ("controls", t("Controls", "控制"), "settings"),
+        ("watch", text::SOURCES[lang], "frames"),
+        ("layout", text::LAYOUT[lang], "category"),
+        ("controls", text::CONTROLS[lang], "settings"),
     ];
     #[cfg(feature = "host35")]
     out.components.push(Component::IconTabs {
@@ -206,73 +205,50 @@ fn render(req: ViewRequest) -> ViewResponse {
     }
     match s.tab {
         0 => {
-            out.button("files", t("Open files", "本地视频"), true);
-            out.button("network", t("Add URL", "网络流"), s.network);
+            out.button("files", text::FILES[lang], true);
+            out.button("network", text::ADD_URL[lang], s.network);
             if s.network {
                 #[cfg(feature = "host35")]
                 out.components.push(Component::TextArea {
                     id: "sources".into(),
-                    label: t(
-                        "Stream URLs · one per line or separated by spaces",
-                        "网络地址 · 换行或空格分隔",
-                    )
-                    .into(),
+                    label: text::URLS[lang].into(),
                     value: s.urls.clone(),
                 });
                 #[cfg(not(feature = "host35"))]
-                out.input(
-                    "sources",
-                    t(
-                        "Stream URLs · separate with spaces",
-                        "网络地址 · 多个地址用空格分隔",
-                    ),
-                    &s.urls,
-                );
+                out.input("sources", text::URLS_LEGACY[lang], &s.urls);
                 out.label("HTTP(S)  ·  HLS  ·  RTSP  ·  RTMP");
-                let label = t("Connect", "连接播放");
+                let label = text::CONNECT[lang];
                 #[cfg(feature = "host35")]
                 out.components.push(Component::ActionBar {
                     items: vec![openplayer_plugin_sdk::ViewAction {
                         id: "add".into(),
                         label: label.into(),
                         primary: true,
-                        disabled_reason: (s.sessions.len() >= 16).then(|| {
-                            t(
-                                "Close a view to add a source.",
-                                "已达 16 路上限，请先关闭一个画面。",
-                            )
-                            .into()
-                        }),
+                        disabled_reason: (s.sessions.len() >= 16).then(|| text::LIMIT[lang].into()),
                     }],
                 });
                 #[cfg(not(feature = "host35"))]
                 out.button("add", label, true);
             }
             if s.sessions.is_empty() {
-                out.components.push(control(
-                    "start",
-                    t("Get started", "开始观看"),
-                    Widget::Group,
-                ));
-                out.label(t(
-                    "Drop videos here or open multiple files. Add up to 16 views.",
-                    "拖入视频或一次选择多个文件，最多同时观看 16 路。",
-                ));
+                out.components
+                    .push(control("start", text::GET_STARTED[lang], Widget::Group));
+                out.label(text::INTRO[lang]);
             } else {
                 out.components.push(control(
                     "count",
-                    &format!("{}    {} / 16", t("Views", "当前画面"), s.sessions.len()),
+                    &format!("{}    {} / 16", text::VIEWS[lang], s.sessions.len()),
                     Widget::Group,
                 ));
                 for item in &s.sessions {
                     let detail = match item.state {
-                        VideoState::Failed => t("Failed", "失败"),
-                        VideoState::Ended => t("Ended", "已结束"),
-                        VideoState::Paused => t("Paused", "已暂停"),
-                        VideoState::Reconnecting => t("Retrying", "重连中"),
-                        VideoState::Connecting => t("Opening", "连接中"),
-                        _ if item.audible => t("Listening", "收听中"),
-                        _ => t("Playing", "播放中"),
+                        VideoState::Failed => text::FAILED[lang],
+                        VideoState::Ended => text::ENDED[lang],
+                        VideoState::Paused => text::PAUSED[lang],
+                        VideoState::Reconnecting => text::RETRYING[lang],
+                        VideoState::Connecting => text::OPENING[lang],
+                        _ if item.audible => text::LISTENING[lang],
+                        _ => text::PLAYING[lang],
                     };
                     out.components.push(Component::SessionRow {
                         id: format!("listen-{}", item.id),
@@ -280,88 +256,63 @@ fn render(req: ViewRequest) -> ViewResponse {
                         detail: detail.into(),
                     });
                 }
-                out.label(t(
-                    "Click to listen. Double-click to zoom. Drag to move the window, or hold Shift and drag to swap views.",
-                    "单击收听，双击放大。拖动画面移动窗口，按住 Shift 拖动可交换位置。",
-                ));
+                out.label(text::GESTURES[lang]);
             }
         }
         1 => {
             out.components.push(control(
                 "columns",
-                t("Columns", "每行画面数"),
+                text::COLUMNS[lang],
                 Widget::SegmentedControl {
                     index: s.layout.columns as usize,
-                    options: [t("Auto", "自动"), "1", "2", "3", "4"]
+                    options: [text::AUTO[lang], "1", "2", "3", "4"]
                         .map(str::to_owned)
                         .to_vec(),
                 },
             ));
-            out.label(t(
-                "Auto adapts to your window and the number of views.",
-                "自动布局会根据窗口大小和播放路数调整。",
-            ));
+            out.label(text::AUTO_HINT[lang]);
             out.components.push(control(
                 "gapless",
-                t("Remove gaps", "无间距排列"),
+                text::GAPLESS[lang],
                 Widget::Switch {
                     checked: s.layout.gapless,
                 },
             ));
             out.components.push(control(
                 "stats",
-                t("Playback statistics", "显示性能统计"),
+                text::STATISTICS[lang],
                 Widget::Switch {
                     checked: s.layout.statistics,
                 },
             ));
-            out.label(t(
-                "See decoder, output rate and dropped frames on each video.",
-                "查看各路解码方式、实际提交帧率和丢帧数。",
-            ));
-            out.button("reset", t("Reset layout", "恢复默认布局"), false);
+            out.label(text::STATS_HINT[lang]);
+            out.button("reset", text::RESET[lang], false);
         }
         _ => {
             if !s.sessions.is_empty() {
                 out.components
-                    .push(control("group", t("All views", "全部画面"), Widget::Group));
-                out.button("play", t("Play", "播放"), false);
-                out.button("pause", t("Pause", "暂停"), false);
-                out.button("silent", t("Mute", "静音"), false);
-                out.components.push(control(
-                    "sync",
-                    t("Local videos", "本地视频"),
-                    Widget::Group,
-                ));
-                out.input(
-                    "seconds",
-                    t("Position · seconds or hh:mm:ss", "定位到 · 秒数或 00:00:00"),
-                    &s.seconds,
-                );
-                out.button("seek", t("Seek together", "同步跳转"), true);
+                    .push(control("group", text::ALL_VIEWS[lang], Widget::Group));
+                out.button("play", text::PLAY[lang], false);
+                out.button("pause", text::PAUSE[lang], false);
+                out.button("silent", text::MUTE[lang], false);
+                out.components
+                    .push(control("sync", text::LOCAL_VIDEOS[lang], Widget::Group));
+                out.input("seconds", text::POSITION[lang], &s.seconds);
+                out.button("seek", text::SEEK[lang], true);
             }
-            out.components.push(control(
-                "shortcuts",
-                t("Shortcuts", "快捷键"),
-                Widget::Group,
-            ));
+            out.components
+                .push(control("shortcuts", text::SHORTCUTS[lang], Widget::Group));
             out.components.push(Component::TextBlock {
                 id: "keys".into(),
-                text: t(
-                    "← / →    Seek −5 / +5 seconds\n↑ / ↓    Adjust volume\nCtrl + arrows    Select a view\nSpace    Play / pause selection\nShift + Space    Play / pause all\nMiddle-click / F11    Full screen\nShift + drag    Swap views\nEsc    Restore view",
-                    "← / →　后退 / 前进 5 秒\n↑ / ↓　调节音量\nCtrl + 方向键　切换收听\n空格　播放 / 暂停选中画面\nShift + 空格　播放 / 暂停全部\n鼠标中键 / F11　切换全屏\nShift + 拖动　交换画面\nEsc　还原画面",
-                ).into(),
+                text: text::KEYS[lang].into(),
             });
             if !s.sessions.is_empty() {
                 if s.confirm {
-                    out.label(t(
-                        "Close all views and remove all sources?",
-                        "关闭全部画面并清空播放源？",
-                    ));
-                    out.button("cancel", t("Cancel", "取消"), false);
-                    out.button("stop", t("Close all", "确认关闭"), true);
+                    out.label(text::CONFIRM_CLOSE[lang]);
+                    out.button("cancel", text::CANCEL[lang], false);
+                    out.button("stop", text::CLOSE_ALL[lang], true);
                 } else {
-                    out.button("close-all", t("Close all views", "关闭全部画面"), false);
+                    out.button("close-all", text::CLOSE_VIEWS[lang], false);
                 }
             }
         }

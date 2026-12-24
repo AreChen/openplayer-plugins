@@ -1,0 +1,57 @@
+[
+  {
+    "en": "Search the selected IPTV playlist",
+    "zhCn": "搜索当前 IPTV 播放列表",
+    "zhHant": "搜尋選取的 IPTV 播放清單",
+    "ja": "選択した IPTV プレイリストを検索",
+    "ko": "선택한 IPTV 재생목록 검색",
+    "es": "Buscar en la lista de reproducción de IPTV seleccionada",
+    "ptBr": "Pesquisar na lista de reprodução de IPTV selecionada",
+    "fr": "Rechercher dans la liste de lecture IPTV sélectionnée",
+    "de": "Ausgewählte IPTV-Wiedergabeliste durchsuchen"
+  },
+  {
+    "en": "Resolve each requested channel in order or fail the entire lookup",
+    "zhCn": "按顺序查找全部指定频道，缺少任一频道时停止",
+    "zhHant": "依序查找指定頻道，任一頻道找不到即視為整次查詢失敗",
+    "ja": "指定された順にチャンネルを検索し、1 つでも見つからない場合は検索全体を失敗とする",
+    "ko": "요청한 채널을 순서대로 찾고 하나라도 찾지 못하면 전체 검색을 실패로 처리",
+    "es": "Buscar los canales solicitados en orden. Si falta alguno, falla toda la búsqueda.",
+    "ptBr": "Buscar os canais solicitados na ordem indicada. Se faltar algum, toda a busca falhará.",
+    "fr": "Rechercher les chaînes dans l’ordre demandé. La recherche échoue si l’une d’elles est introuvable.",
+    "de": "Angeforderte Sender der Reihe nach suchen. Fehlt ein Sender, schlägt die gesamte Suche fehl."
+  },
+  {
+    "en": "Play the selected IPTV stream",
+    "zhCn": "播放选定的 IPTV 频道",
+    "zhHant": "播放選取的 IPTV 串流",
+    "ja": "選択した IPTV ストリームを再生",
+    "ko": "선택한 IPTV 스트림 재생",
+    "es": "Reproducir la transmisión de IPTV seleccionada",
+    "ptBr": "Reproduzir a transmissão de IPTV selecionada",
+    "fr": "Lire le flux IPTV sélectionné",
+    "de": "Ausgewählten IPTV-Stream abspielen"
+  },
+  {
+    "en": "IPTV",
+    "zhCn": "IPTV 频道",
+    "zhHant": "IPTV 頻道",
+    "ja": "IPTV チャンネル",
+    "ko": "IPTV 채널",
+    "es": "Canales IPTV",
+    "ptBr": "Canais IPTV",
+    "fr": "Chaînes IPTV",
+    "de": "IPTV-Sender"
+  },
+  {
+    "en": "Load an M3U list, browse groups and switch live streams.",
+    "zhCn": "加载 M3U 频道列表，搜索分组、选择频道和切换播放源。",
+    "zhHant": "載入 M3U 清單、瀏覽群組並切換直播串流。",
+    "ja": "M3U リストを読み込み、グループを閲覧してライブ配信を切り替えます。",
+    "ko": "M3U 목록을 불러와 그룹을 탐색하고 실시간 방송을 전환합니다.",
+    "es": "Carga una lista M3U, explora los grupos y cambia de transmisión en directo.",
+    "ptBr": "Carregue uma lista M3U, explore os grupos e alterne entre transmissões ao vivo.",
+    "fr": "Chargez une liste M3U, parcourez les groupes et changez de flux en direct.",
+    "de": "M3U-Liste laden, Gruppen durchsuchen und zwischen Livestreams wechseln."
+  }
+]

@@ -1,0 +1,79 @@
+[
+  {
+    "en": "LSFG4",
+    "zhCn": "LSFG4 插帧",
+    "zhHant": "LSFG4 補幀",
+    "ja": "LSFG4 フレーム生成",
+    "ko": "LSFG4 프레임 생성",
+    "es": "Generación de fotogramas LSFG4",
+    "ptBr": "Geração de quadros LSFG4",
+    "fr": "Génération d’images LSFG4",
+    "de": "LSFG4-Framegenerierung"
+  },
+  {
+    "en": "Interpolate SDR video using LSFG4-VK and your installed Lossless Scaling build 27515791.",
+    "zhCn": "使用 LSFG4-VK 和已安装的 Lossless Scaling 27515791 为 SDR 视频插帧。",
+    "zhHant": "使用 LSFG4-VK 與已安裝的 Lossless Scaling 組建 27515791 為 SDR 影片補幀。",
+    "ja": "LSFG4-VK とインストール済みの Lossless Scaling ビルド 27515791 で SDR 動画のフレームを補間します。",
+    "ko": "LSFG4-VK와 설치된 Lossless Scaling 빌드 27515791로 SDR 동영상의 프레임을 보간합니다.",
+    "es": "Interpola fotogramas de vídeo SDR con LSFG4-VK y la compilación 27515791 de Lossless Scaling instalada.",
+    "ptBr": "Interpole quadros de vídeos SDR com o LSFG4-VK e a compilação 27515791 do Lossless Scaling instalada.",
+    "fr": "Interpolez les images d’une vidéo SDR avec LSFG4-VK et la version 27515791 de Lossless Scaling installée.",
+    "de": "Zwischenbilder für SDR-Videos mit LSFG4-VK und dem installierten Lossless Scaling (Build 27515791) berechnen."
+  },
+  {
+    "en": "Open LSFG4 settings…",
+    "zhCn": "打开 LSFG4 设置…",
+    "zhHant": "開啟 LSFG4 設定…",
+    "ja": "LSFG4 設定を開く…",
+    "ko": "LSFG4 설정 열기…",
+    "es": "Abrir ajustes de LSFG4…",
+    "ptBr": "Abrir configurações do LSFG4…",
+    "fr": "Ouvrir les réglages de LSFG4…",
+    "de": "LSFG4-Einstellungen öffnen…"
+  },
+  {
+    "en": "Optical flow resolution (%)",
+    "zhCn": "光流分辨率（%）",
+    "zhHant": "光流解析度（%）",
+    "ja": "オプティカルフロー解像度（%）",
+    "ko": "광학 흐름 해상도(%)",
+    "es": "Resolución del flujo óptico (%)",
+    "ptBr": "Resolução do fluxo óptico (%)",
+    "fr": "Résolution du flux optique (%)",
+    "de": "Auflösung des optischen Flusses (%)"
+  },
+  {
+    "en": "Mixed FP16 precision",
+    "zhCn": "FP16 混合精度",
+    "zhHant": "FP16 混合精度",
+    "ja": "FP16 混合精度",
+    "ko": "FP16 혼합 정밀도",
+    "es": "Precisión mixta FP16",
+    "ptBr": "Precisão mista FP16",
+    "fr": "Précision mixte FP16",
+    "de": "Gemischte FP16-Präzision"
+  },
+  {
+    "en": "Check LSFG4 availability and active state",
+    "zhCn": "查询 LSFG4 的可用性及启用状态",
+    "zhHant": "檢查 LSFG4 是否可用及是否已啟用",
+    "ja": "LSFG4 が利用可能か、有効かを確認",
+    "ko": "LSFG4 사용 가능 여부 및 활성화 상태 확인",
+    "es": "Comprobar si LSFG4 está disponible y activado",
+    "ptBr": "Verificar se o LSFG4 está disponível e ativado",
+    "fr": "Vérifier si LSFG4 est disponible et activé",
+    "de": "Prüfen, ob LSFG4 verfügbar und aktiviert ist"
+  },
+  {
+    "en": "Enable or disable LSFG4",
+    "zhCn": "启用或关闭 LSFG4",
+    "zhHant": "啟用或停用 LSFG4",
+    "ja": "LSFG4 を有効または無効にする",
+    "ko": "LSFG4 켜기 또는 끄기",
+    "es": "Activar o desactivar LSFG4",
+    "ptBr": "Ativar ou desativar o LSFG4",
+    "fr": "Activer ou désactiver LSFG4",
+    "de": "LSFG4 aktivieren oder deaktivieren"
+  }
+]

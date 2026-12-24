@@ -10,13 +10,17 @@ fn titles_page(q: &Query) -> String {
     format!("titles-{:x}", id.finish())
 }
 
-fn home_shelf(title: &str) -> &'static str {
+// The host returns English or Chinese headings. Keep stable shelf IDs across languages.
+fn shelf(title: &str) -> (&'static str, Option<tr::Text>) {
     match title {
-        "继续观看" | "Continue watching" => "continue",
-        "最近添加" | "Recently added" => "recent",
-        "最近更新的剧集" | "New episodes" => "shows",
-        "我的收藏" | "Favorites" => "favorites",
-        _ => "collections",
+        "继续观看" | "Continue watching" => ("continue", Some(tr::CONTINUE)),
+        "最近添加" | "Recently added" => ("recent", Some(tr::RECENT)),
+        "最近更新的剧集" | "New episodes" => ("shows", Some(tr::NEW_EPISODES)),
+        "我的收藏" | "Favorites" => ("favorites", Some(tr::MY_FAVORITES)),
+        "我的合集" | "Collections" => ("collections", Some(tr::MY_COLLECTIONS)),
+        "来自同一媒体库" | "From the same library" => ("same", Some(tr::SAME_LIBRARY)),
+        "相关影片" | "Related" => ("related", Some(tr::RELATED)),
+        _ => ("collections", None),
     }
 }
 
@@ -50,33 +54,33 @@ fn tile(item: &Item, id: String, wide: bool) -> PageItem {
 
 struct Ui<'a> {
     out: &'a mut ViewResponse,
-    zh: bool,
+    language: usize,
 }
 impl Ui<'_> {
-    fn t<'a>(&self, cn: &'a str, en: &'a str) -> &'a str {
-        if self.zh { cn } else { en }
+    fn t(&self, text: tr::Text) -> &'static str {
+        text[self.language]
     }
-    fn button(&mut self, id: &str, cn: &str, en: &str) {
-        self.out.button(id, self.t(cn, en), false)
+    fn button(&mut self, id: &str, text: tr::Text) {
+        self.out.button(id, self.t(text), false)
     }
-    fn primary(&mut self, id: &str, cn: &str, en: &str) {
-        self.out.button(id, self.t(cn, en), true)
+    fn primary(&mut self, id: &str, text: tr::Text) {
+        self.out.button(id, self.t(text), true)
     }
-    fn submit(&mut self, id: &str, cn: &str, en: &str) {
+    fn submit(&mut self, id: &str, text: tr::Text) {
         self.out.components.push(Component::ActionBar {
             items: vec![openplayer_plugin_sdk::ViewAction {
                 id: id.into(),
-                label: self.t(cn, en).into(),
+                label: self.t(text).into(),
                 primary: true,
                 disabled_reason: None,
             }],
         })
     }
-    fn label(&mut self, cn: &str, en: &str) {
-        self.out.label(self.t(cn, en))
+    fn label(&mut self, text: tr::Text) {
+        self.out.label(self.t(text))
     }
-    fn input(&mut self, id: &str, cn: &str, en: &str, value: &str) {
-        self.out.input(id, self.t(cn, en), value)
+    fn input(&mut self, id: &str, text: tr::Text, value: &str) {
+        self.out.input(id, self.t(text), value)
     }
     fn row(&mut self, id: &str, label: &str, detail: &str) {
         self.out.components.push(Component::Row {
@@ -89,107 +93,73 @@ impl Ui<'_> {
             detail: detail.into(),
         })
     }
-    fn toggle(&mut self, id: &str, cn: &str, en: &str, on: bool) {
+    fn toggle(&mut self, id: &str, text: tr::Text, on: bool) {
         self.row(
             id,
-            self.t(cn, en),
-            if on {
-                self.t("已开启", "On")
-            } else {
-                self.t("已关闭", "Off")
-            },
+            self.t(text),
+            if on { self.t(tr::ON) } else { self.t(tr::OFF) },
         )
     }
     fn add(&mut self, first: bool) {
         let items = [
-            (
-                "local",
-                "folder",
-                "本地文件夹",
-                "Local folder",
-                "电脑、移动硬盘或映射的网络目录",
-                "This computer, external drives or mounted shares",
-            ),
+            ("local", "folder", tr::LOCAL, tr::LOCAL_HINT),
             (
                 "protocol.jellyfin",
                 "tv",
-                "Jellyfin",
-                "Jellyfin",
-                "浏览服务器上的影片、分集和收藏",
-                "Browse server libraries, episodes and favorites",
+                &["Jellyfin"; 9],
+                tr::JELLYFIN_HINT,
             ),
             (
                 "protocol.openlist",
                 "category",
-                "OpenList",
-                "OpenList",
-                "通过文件接口选择要加入的目录",
-                "Pick folders through the file API",
+                &["OpenList"; 9],
+                tr::OPENLIST_HINT,
             ),
-            (
-                "protocol.webdav",
-                "stream",
-                "WebDAV",
-                "WebDAV",
-                "连接 NAS 或支持 WebDAV 的网盘",
-                "Connect a NAS or WebDAV storage",
-            ),
+            ("protocol.webdav", "stream", &["WebDAV"; 9], tr::WEBDAV_HINT),
             (
                 "protocol.openlist-media",
                 "frames",
-                "OpenList Media · 实验",
-                "OpenList Media · Experimental",
-                "使用服务器的媒体接口浏览",
-                "Browse through the server’s Media API",
+                tr::OPENLIST_MEDIA,
+                tr::MEDIA_HINT,
             ),
         ]
         .into_iter()
         .map(
-            |(id, icon, cn, en, zh, help)| openplayer_plugin_sdk::ActionChoice {
+            |(id, icon, text, help)| openplayer_plugin_sdk::ActionChoice {
                 id: id.into(),
                 icon: icon.into(),
-                title: self.t(cn, en).into(),
-                description: self.t(zh, help).into(),
+                title: self.t(text).into(),
+                description: self.t(help).into(),
             },
         )
         .collect();
         self.out.components.push(Component::Choices {
             title: if first {
-                self.t("创建你的媒体库", "Build your library")
+                self.t(tr::BUILD)
             } else {
-                self.t("添加媒体源", "Add a source")
+                self.t(tr::ADD_SOURCE)
             }
             .into(),
-            description: self
-                .t(
-                    "选择视频目录或连接服务器。原文件会保留在原来的位置。",
-                    "Choose a video folder or connect a server. Original files stay in place.",
-                )
-                .into(),
+            description: self.t(tr::ADD_HINT).into(),
             items,
         });
     }
     fn name(&mut self) {
-        self.input("name", "名称（可选）", "Name (optional)", "");
-        self.input(
-            "category",
-            "分类 · 电影、剧集、课程、合集或自定义",
-            "Category · Movies, TV, Courses, Collection or custom",
-            "",
-        );
+        self.input("name", tr::OPTIONAL_NAME, "");
+        self.input("category", tr::CATEGORY_HINT, "");
     }
     fn pagination(&mut self, q: &Query, total: u32) {
         if q.offset > 0 {
-            self.button("prev", "上一页", "Previous")
+            self.button("prev", tr::PREVIOUS)
         }
         if q.offset.saturating_add(u32::from(q.limit)) < total {
-            self.button("next", "下一页", "Next")
+            self.button("next", tr::NEXT)
         }
     }
 }
 
 impl State {
-    pub(super) fn render_page(&mut self, mut page: Page, zh: bool, out: &mut ViewResponse) {
+    pub(super) fn render_page(&mut self, mut page: Page, language: usize, out: &mut ViewResponse) {
         if let Some(account) = page.options.remove("remoteSource")
             && self.query.section != Section::Remote
         {
@@ -210,7 +180,7 @@ impl State {
         }
         self.options = std::mem::take(&mut page.options);
         let q = &self.query;
-        let mut u = Ui { out, zh };
+        let mut u = Ui { out, language };
         let active = match q.section {
             Section::Home => 0,
             Section::Collections => 2,
@@ -227,22 +197,22 @@ impl State {
         u.out.components.push(Component::IconTabs {
             active,
             items: [
-                ("home", "home", "首页", "Home"),
-                ("browse", "frames", "浏览", "Browse"),
-                ("collections", "bookmark", "合集", "Collections"),
-                ("sources", "drive", "媒体源", "Sources"),
-                ("settings", "settings", "设置", "Settings"),
+                ("home", "home", tr::HOME),
+                ("browse", "frames", tr::BROWSE),
+                ("collections", "bookmark", tr::COLLECTIONS),
+                ("sources", "drive", tr::SOURCES),
+                ("settings", "settings", tr::SETTINGS),
             ]
             .into_iter()
-            .map(|(id, icon, cn, en)| openplayer_plugin_sdk::ViewTab {
+            .map(|(id, icon, text)| openplayer_plugin_sdk::ViewTab {
                 id: id.into(),
                 icon: icon.into(),
-                label: u.t(cn, en).into(),
+                label: u.t(text).into(),
             })
             .collect(),
         });
         if !self.parents.is_empty() || !self.pane.is_empty() || q.section != Section::Home {
-            u.button("back", "返回", "Back")
+            u.button("back", tr::BACK)
         }
         if !page.message.is_empty() {
             u.out.label(&page.message)
@@ -266,12 +236,12 @@ impl State {
             let action = if i.position > 0 && !i.watched {
                 format!(
                     "{}  {}:{:02}",
-                    u.t("继续观看", "Resume"),
+                    u.t(tr::RESUME),
                     i.position / 60000,
                     i.position / 1000 % 60
                 )
             } else {
-                u.t("播放", "Play").into()
+                u.t(tr::PLAY).into()
             };
             u.out.components.push(Component::Spotlight {
                 item,
@@ -286,19 +256,14 @@ impl State {
             Section::Home => {
                 u.out.components.push(Component::Search {
                     id: "query".into(),
-                    label: u
-                        .t(
-                            "搜索媒体库 · 支持拼音和首字母",
-                            "Search your library · Titles, cast or summary",
-                        )
-                        .into(),
+                    label: u.t(tr::LIBRARY_SEARCH).into(),
                     value: String::new(),
                     submit: "search".into(),
                     clear: Some("clear".into()),
                 });
-                u.button("resume", "继续观看", "Continue watching");
-                u.button("favorites", "我的收藏", "Favorites");
-                u.button("unmatched", "待匹配", "Unmatched");
+                u.button("resume", tr::CONTINUE);
+                u.button("favorites", tr::MY_FAVORITES);
+                u.button("unmatched", tr::UNMATCHED);
             }
             Section::Sources => {
                 for item in page.sources.iter().filter(|s| s.group.is_empty()).take(96) {
@@ -317,53 +282,46 @@ impl State {
                         &format!("{prefix}.{}", i.id),
                         &i.title,
                         if i.folder {
-                            u.t("打开目录", "Open folder")
+                            u.t(tr::OPEN_FOLDER)
                         } else {
-                            u.t("播放", "Play")
+                            u.t(tr::PLAY)
                         },
                     );
                 }
                 u.pagination(q, page.total);
                 u.name();
-                u.submit(
-                    "import",
-                    "将当前目录加入媒体库",
-                    "Add this directory to library",
-                );
+                u.submit("import", tr::IMPORT_FOLDER);
             }
             Section::Settings => self.settings(&mut u),
             Section::Tasks => {
                 if page.items.is_empty() {
-                    u.label("暂无后台任务", "No active tasks")
+                    u.label(tr::NO_TASKS)
                 }
                 for item in &page.items {
                     u.out.label(format!("{} · {}%", item.title, item.position));
                     if item.watched {
-                        u.button(&format!("resumejob.{}", item.id), "继续", "Resume")
+                        u.button(&format!("resumejob.{}", item.id), tr::RESUME_TASK)
                     } else {
-                        u.button(&format!("pause.{}", item.id), "暂停", "Pause")
+                        u.button(&format!("pause.{}", item.id), tr::PAUSE)
                     }
-                    u.button(&format!("cancel.{}", item.id), "取消", "Cancel");
+                    u.button(&format!("cancel.{}", item.id), tr::CANCEL);
                 }
             }
             Section::Detail => {
                 if let Some(i) = &page.feature {
                     if i.hidden {
-                        u.primary("reveal", "显示本集内容", "Reveal this episode");
+                        u.primary("reveal", tr::REVEAL);
                     }
                     if !i.unavailable {
-                        u.primary("play", "播放", "Play");
+                        u.primary("play", tr::PLAY);
                         if i.position > 0 {
-                            u.button("restart", "从头播放", "Start over")
+                            u.button("restart", tr::RESTART)
                         }
                     } else {
-                        u.label(
-                            "文件失联，请检查媒体源。",
-                            "File unavailable. Check the source.",
-                        )
+                        u.label(tr::UNAVAILABLE)
                     }
                     if !i.unavailable {
-                        u.button("inspect", "媒体信息", "Media info");
+                        u.button("inspect", tr::MEDIA_INFO);
                     }
                     if !self.text("technical").is_empty() {
                         u.out.components.push(Component::TextBlock {
@@ -372,18 +330,18 @@ impl State {
                         });
                     }
                     if !i.group.is_empty() {
-                        u.button(&format!("show.{}", i.group), "全部分集", "All episodes");
-                        u.button("skip", "片头片尾", "Intro & credits")
+                        u.button(&format!("show.{}", i.group), tr::ALL_EPISODES);
+                        u.button("skip", tr::INTRO_CREDITS)
                     }
                     if i.favorite {
-                        u.button("unfavorite", "取消收藏", "Unfavorite")
+                        u.button("unfavorite", tr::UNFAVORITE)
                     } else {
-                        u.button("favorite", "收藏", "Favorite")
+                        u.button("favorite", tr::FAVORITE)
                     }
                     if i.watched {
-                        u.button("unwatch", "标为未看", "Mark unwatched")
+                        u.button("unwatch", tr::UNWATCH)
                     } else {
-                        u.button("watch", "标为已看", "Mark watched")
+                        u.button("watch", tr::WATCH)
                     }
                     if i.season.is_some() {
                         u.button(
@@ -393,14 +351,9 @@ impl State {
                                 "watch-season"
                             },
                             if i.watched {
-                                "整季未看"
+                                tr::RESET_SEASON
                             } else {
-                                "整季已看"
-                            },
-                            if i.watched {
-                                "Reset season"
-                            } else {
-                                "Watched season"
+                                tr::WATCH_SEASON
                             },
                         )
                     }
@@ -416,46 +369,45 @@ impl State {
                                 text: i.description.clone(),
                             })
                         }
-                        u.button("edit", "编辑资料", "Edit details");
+                        u.button("edit", tr::EDIT);
                     }
-                    u.button("correct", "匹配影片", "Find match");
-                    u.button("manage", "管理", "Manage");
+                    u.button("correct", tr::FIND_MATCH);
+                    u.button("manage", tr::MANAGE);
                 }
             }
             _ => {
                 if q.section == Section::Collections && q.group.is_empty() {
-                    u.input("collection", "新合集名称", "New collection name", "");
-                    u.button("new-collection", "创建合集", "Create collection");
+                    u.input("collection", tr::NEW_COLLECTION, "");
+                    u.button("new-collection", tr::CREATE);
                 }
                 if matches!(q.section, Section::Collections | Section::Episodes)
                     && !q.group.is_empty()
                 {
                     if page.total > 0 {
-                        u.primary("play-all", "顺序播放", "Play all");
-                        u.button("shuffle", "随机播放", "Shuffle");
+                        u.primary("play-all", tr::PLAY_ALL);
+                        u.button("shuffle", tr::SHUFFLE);
                     }
                     if q.group.starts_with('c') {
-                        u.button("organize", "编辑合集", "Edit collection");
+                        u.button("organize", tr::EDIT_COLLECTION);
                     }
                 }
                 let label = match q.section {
-                    Section::Continue => u.t("继续观看", "Continue watching"),
-                    Section::Favorites => u.t("收藏", "Favorites"),
-                    Section::Episodes => u.t("分集", "Episodes"),
-                    Section::Collections => u.t("合集", "Collections"),
-                    Section::Maintenance => u.t("缺失文件或海报", "Missing files or posters"),
-                    Section::Unmatched => u.t("待匹配", "Unmatched"),
-                    _ => u.t("全部影片", "All titles"),
+                    Section::Continue => u.t(tr::CONTINUE),
+                    Section::Favorites => u.t(tr::FAVORITES),
+                    Section::Episodes => u.t(tr::EPISODES),
+                    Section::Collections => u.t(tr::COLLECTIONS),
+                    Section::Maintenance => u.t(tr::MISSING_MEDIA),
+                    Section::Unmatched => u.t(tr::UNMATCHED),
+                    _ => u.t(tr::ALL_TITLES),
                 };
                 if q.section == Section::Episodes {
-                    u.button("season.all", "全部", "All");
+                    u.button("season.all", tr::ALL);
                     for season in page.seasons.iter().take(48) {
                         u.out.button(
                             &format!("season.s{season}"),
                             match season {
-                                0 => u.t("特别篇", "Specials").into(),
-                                s if zh => format!("第 {s} 季"),
-                                s => format!("Season {s}"),
+                                0 => u.t(tr::SPECIALS).into(),
+                                s => u.t(tr::SEASON).replace("{s}", &s.to_string()),
                             },
                             Some(*season) == q.season,
                         );
@@ -463,12 +415,7 @@ impl State {
                 }
                 u.out.components.push(Component::Search {
                     id: "query".into(),
-                    label: u
-                        .t(
-                            "影片、演员、简介 · 支持拼音和首字母",
-                            "Title, cast or summary · Pinyin and initials supported",
-                        )
-                        .into(),
+                    label: u.t(tr::SEARCH).into(),
                     value: q.text.clone(),
                     submit: "search".into(),
                     clear: Some("clear".into()),
@@ -483,28 +430,25 @@ impl State {
                     "landscape" => PageLayout::Landscape { density },
                     _ => PageLayout::Posters { density },
                 };
-                u.button("layout", "切换视图", "Change view");
+                u.button("layout", tr::LAYOUT);
                 if q.section == Section::Browse {
                     let order = match q.order.as_str() {
-                        "name" => u.t("名称", "Title"),
-                        "year" => u.t("年份", "Year"),
-                        "rating" => u.t("评分", "Rating"),
-                        "flat" => u.t("不分组", "Ungrouped"),
-                        _ => u.t("最近添加", "Newest"),
+                        "name" => u.t(tr::TITLE),
+                        "year" => u.t(tr::YEAR),
+                        "rating" => u.t(tr::RATING),
+                        "flat" => u.t(tr::UNGROUPED),
+                        _ => u.t(tr::NEWEST),
                     };
                     u.out.button("sort", order, false);
                 }
                 if q.section == Section::Unmatched {
-                    u.primary("match", "自动匹配", "Match automatically")
+                    u.primary("match", tr::AUTO_MATCH)
                 }
                 if page.items.is_empty() {
                     if q.text.is_empty() {
-                        u.label("这里还没有内容", "No items here yet");
+                        u.label(tr::EMPTY);
                     } else {
-                        u.label(
-                            "没有匹配的影片，请更换关键词或清空搜索。",
-                            "No matches. Try another keyword or clear the search.",
-                        );
+                        u.label(tr::NO_RESULTS);
                     }
                 } else {
                     u.out.components.push(Component::Page {
@@ -534,19 +478,20 @@ impl State {
         }
         if q.section == Section::Home {
             let layout = self.home_order();
-            let rank = |title: &str| layout.iter().position(|v| *v == home_shelf(title));
+            let rank = |title: &str| layout.iter().position(|v| *v == shelf(title).0);
             page.shelves.retain(|(title, _)| rank(title).is_some());
             page.shelves.sort_by_key(|(title, _)| rank(title));
         }
         for (n, (title, items)) in page.shelves.into_iter().enumerate() {
-            let landscape = home_shelf(&title) == "continue";
+            let (key, text) = shelf(&title);
+            let landscape = key == "continue";
             u.out.components.push(Component::Shelf {
                 id: if q.section == Section::Home {
-                    format!("shelf-{}", home_shelf(&title))
+                    format!("shelf-{key}")
                 } else {
                     format!("shelf-{n}")
                 },
-                title,
+                title: text.map_or(title, |row| u.t(row).to_owned()),
                 landscape,
                 items: items
                     .iter()
@@ -564,97 +509,77 @@ impl State {
     }
     fn settings(&self, u: &mut Ui<'_>) {
         let start = match self.text("start") {
-            "library" => u.t("媒体库", "Library"),
-            "last" => u.t("上次页面", "Last page"),
-            "browser" => u.t("资源浏览器", "Browser"),
-            _ => u.t("播放器", "Player"),
+            "library" => u.t(tr::LIBRARY),
+            "last" => u.t(tr::LAST),
+            "browser" => u.t(tr::BROWSER),
+            _ => u.t(tr::PLAYER),
         };
-        u.row("start", u.t("启动首页", "Start page"), start);
+        u.row("start", u.t(tr::START), start);
         u.row(
             "default-layout",
-            u.t("默认视图", "Default view"),
+            u.t(tr::DEFAULT_VIEW),
             match self.text("layout") {
-                "list" => u.t("列表", "List"),
-                "landscape" => u.t("宽幅", "Wide"),
-                _ => u.t("海报", "Posters"),
+                "list" => u.t(tr::LIST),
+                "landscape" => u.t(tr::WIDE),
+                _ => u.t(tr::POSTERS),
             },
         );
         u.row(
             "density",
-            u.t("海报密度", "Poster density"),
+            u.t(tr::DENSITY),
             match self.text("density") {
-                "compact" => u.t("紧凑", "Compact"),
-                "comfortable" => u.t("宽松", "Comfortable"),
-                _ => u.t("标准", "Standard"),
+                "compact" => u.t(tr::COMPACT),
+                "comfortable" => u.t(tr::COMFORTABLE),
+                _ => u.t(tr::STANDARD),
             },
         );
-        u.toggle(
-            "spoilers",
-            "防剧透",
-            "Hide spoilers",
-            self.text("spoilers") != "show",
-        );
-        u.toggle(
-            "autoplay",
-            "连续播放",
-            "Autoplay",
-            self.text("autoplay") != "off",
-        );
+        u.toggle("spoilers", tr::SPOILERS, self.text("spoilers") != "show");
+        u.toggle("autoplay", tr::AUTOPLAY, self.text("autoplay") != "off");
         u.toggle(
             "auto-refresh",
-            "打开时刷新",
-            "Refresh on open",
+            tr::AUTO_REFRESH,
             self.text("refresh") == "on",
         );
         u.row(
             "tmdb",
             "TMDB",
             if self.text("tmdb") == "on" {
-                u.t("已配置", "Configured")
+                u.t(tr::CONFIGURED)
             } else {
-                u.t("设置凭据", "Set credentials")
+                u.t(tr::CREDENTIALS)
             },
         );
         u.toggle(
             "auto-match",
-            "扫描后自动匹配",
-            "Match after scan",
+            tr::MATCH_AFTER_SCAN,
             self.text("scrape") == "on",
         );
         let used = self.text("cacheBytes").parse::<u64>().unwrap_or_default() / 1048576;
         let budget = self.text("cache").parse::<u64>().unwrap_or(2);
         u.row(
             "cache",
-            u.t("图片缓存", "Image cache"),
+            u.t(tr::IMAGE_CACHE),
             &format!("{used} MiB / {budget} GiB"),
         );
-        u.button("clear-cache", "清理缓存", "Clear cache");
-        u.button("sections", "首页栏目", "Home sections");
-        u.toggle(
-            "auto-skip",
-            "跳过已标记的片头片尾",
-            "Skip marked intros & credits",
-            self.text("skip") != "off",
-        );
-        u.button("tasks", "任务", "Tasks");
-        u.button("maintenance", "检查缺失", "Missing items");
-        u.button("backup", "备份与恢复", "Backup & restore");
-        u.button("about", "关于", "About");
+        u.button("clear-cache", tr::CLEAR_CACHE);
+        u.button("sections", tr::SECTIONS);
+        u.toggle("auto-skip", tr::SKIP, self.text("skip") != "off");
+        u.button("tasks", tr::TASKS);
+        u.button("maintenance", tr::MISSING);
+        u.button("backup", tr::BACKUP);
+        u.button("about", tr::ABOUT);
     }
     fn panel(&self, u: &mut Ui<'_>, p: &Page) {
         match self.pane.as_str() {
             "sections" => {
                 let layout = self.home_order();
-                u.label(
-                    "用数字排列栏目顺序，填 0 隐藏。",
-                    "Number sections in order. Enter 0 to hide.",
-                );
-                for (k, cn, en) in [
-                    ("continue", "继续观看", "Continue watching"),
-                    ("recent", "最近添加", "Recently added"),
-                    ("shows", "最新剧集", "New episodes"),
-                    ("favorites", "我的收藏", "Favorites"),
-                    ("collections-order", "我的合集", "Collections"),
+                u.label(tr::ORDER_HINT);
+                for (k, text) in [
+                    ("continue", tr::CONTINUE),
+                    ("recent", tr::RECENT),
+                    ("shows", tr::NEW_EPISODES),
+                    ("favorites", tr::MY_FAVORITES),
+                    ("collections-order", tr::MY_COLLECTIONS),
                 ] {
                     let key = if k == "collections-order" {
                         "collections"
@@ -663,8 +588,7 @@ impl State {
                     };
                     u.input(
                         k,
-                        cn,
-                        en,
+                        text,
                         &layout
                             .iter()
                             .position(|v| *v == key)
@@ -672,21 +596,18 @@ impl State {
                             .to_string(),
                     );
                 }
-                u.primary("save-home", "保存首页", "Save layout");
+                u.primary("save-home", tr::SAVE_LAYOUT);
             }
             "organize" => {
-                u.input("collection", "名称", "Name", self.text("collectionTitle"));
-                u.input("from", "移动第几项", "Move item number", "");
-                u.input("to", "至第几项", "To position", "");
-                u.primary("save-order", "保存", "Save");
-                u.button("confirm-delete", "删除合集", "Delete collection");
+                u.input("collection", tr::NAME, self.text("collectionTitle"));
+                u.input("from", tr::MOVE_ITEM, "");
+                u.input("to", tr::POSITION, "");
+                u.primary("save-order", tr::SAVE);
+                u.button("confirm-delete", tr::DELETE_COLLECTION);
             }
             "confirm-delete" => {
-                u.label(
-                    "移除合集，保留其中的影片。",
-                    "Delete the collection and keep the titles.",
-                );
-                u.primary("delete", "确认删除", "Delete");
+                u.label(tr::DELETE_HINT);
+                u.primary("delete", tr::DELETE);
             }
             "local" => {
                 if !self.selection.is_empty() {
@@ -694,16 +615,11 @@ impl State {
                         .label(&self.selection[..self.selection.floor_char_boundary(512)]);
                 }
                 u.name();
-                u.toggle(
-                    "recursive",
-                    "包含子目录",
-                    "Include subfolders",
-                    self.recursive,
-                );
+                u.toggle("recursive", tr::RECURSIVE, self.recursive);
                 if self.selection.is_empty() {
-                    u.primary("pick", "选择文件夹", "Choose folder")
+                    u.primary("pick", tr::CHOOSE_FOLDER)
                 } else {
-                    u.primary("preview", "加入媒体库", "Add to library")
+                    u.primary("preview", tr::ADD_TO_LIBRARY)
                 }
             }
             "connect" => {
@@ -714,24 +630,19 @@ impl State {
                     _ => "OpenList",
                 });
                 if self.protocol == "jellyfin" {
-                    u.button("discover", "发现局域网服务器", "Find LAN servers")
+                    u.button("discover", tr::DISCOVER)
                 }
-                u.input(
-                    "address",
-                    "服务地址（含协议和端口）",
-                    "Server URL including port",
-                    &self.address,
-                );
-                u.input("name", "显示名称", "Display name", "");
-                u.input("username", "用户名", "Username", "");
-                u.input("catalog-secret", "密码或令牌", "Password or token", "");
-                u.submit("connect", "测试并连接", "Test & connect");
+                u.input("address", tr::ADDRESS, &self.address);
+                u.input("name", tr::DISPLAY_NAME, "");
+                u.input("username", tr::USERNAME, "");
+                u.input("catalog-secret", tr::SECRET, "");
+                u.submit("connect", tr::CONNECT);
             }
             "discovery" => {
                 for i in p.items.iter().take(64) {
                     u.row(&format!("discovered.{}", i.id), &i.title, &i.subtitle)
                 }
-                u.button("protocol.jellyfin", "手动填写", "Enter manually")
+                u.button("protocol.jellyfin", tr::MANUAL)
             }
             "source" => {
                 if let Some(s) = p.sources.iter().find(|i| i.id == self.selected) {
@@ -743,35 +654,22 @@ impl State {
                             .filter(|child| child.group == s.id)
                             .peekable();
                         if libraries.peek().is_some() {
-                            u.label("已导入的媒体库", "Imported libraries");
+                            u.label(tr::IMPORTED);
                             for child in libraries.take(40) {
                                 u.row(
                                     &format!("filter.{}", child.id),
                                     &child.title,
                                     &child.subtitle,
                                 );
-                                u.button(
-                                    &format!("source.{}", child.id),
-                                    "管理此媒体库",
-                                    "Manage this library",
-                                );
+                                u.button(&format!("source.{}", child.id), tr::MANAGE_LIBRARY);
                             }
-                            u.label("服务器设置", "Server settings");
+                            u.label(tr::SERVER_SETTINGS);
                         }
-                        u.primary(&format!("remote.{}", s.id), "浏览服务器", "Browse server");
-                        u.button(
-                            &format!("protocol.{}", s.original),
-                            "重新登录",
-                            "Sign in again",
-                        );
-                        u.input(
-                            "consumer",
-                            "只读共享 · 目标插件 ID",
-                            "Read access · plugin ID",
-                            "",
-                        );
-                        u.button("share", "授权浏览", "Share listing");
-                        u.button("unshare", "撤销共享", "Revoke");
+                        u.primary(&format!("remote.{}", s.id), tr::BROWSE_SERVER);
+                        u.button(&format!("protocol.{}", s.original), tr::SIGN_IN);
+                        u.input("consumer", tr::CONSUMER, "");
+                        u.button("share", tr::SHARE);
+                        u.button("unshare", tr::REVOKE);
                         if s.original == "jellyfin" {
                             u.toggle(
                                 if s.favorite {
@@ -779,8 +677,7 @@ impl State {
                                 } else {
                                     "toggle.sync.on"
                                 },
-                                "同步进度与收藏",
-                                "Sync progress & favorites",
+                                tr::SYNC,
                                 s.favorite,
                             );
                             u.toggle(
@@ -789,90 +686,61 @@ impl State {
                                 } else {
                                     "toggle.transcode.on"
                                 },
-                                "允许转码回退",
-                                "Allow transcoding",
+                                tr::TRANSCODE,
                                 s.watched,
                             );
                         }
                     } else {
-                        u.primary(&format!("filter.{}", s.id), "浏览媒体库", "Browse library");
-                        u.button("refresh", "刷新", "Refresh");
+                        u.primary(&format!("filter.{}", s.id), tr::BROWSE_LIBRARY);
+                        u.button("refresh", tr::REFRESH);
                         if s.original == "local" {
-                            u.button("relocate", "重映射路径", "Remap path")
+                            u.button("relocate", tr::REMAP)
                         }
-                        u.input("category", "分类", "Category", &s.category);
-                        u.button("source-category", "保存分类", "Save category");
+                        u.input("category", tr::CATEGORY, &s.category);
+                        u.button("source-category", tr::SAVE_CATEGORY);
                     }
-                    u.button("test", "检测连接", "Check connection");
-                    u.input("name", "名称", "Name", &s.title);
-                    u.button("save-source", "保存名称", "Save name");
-                    u.button("confirm-source", "移除媒体源", "Remove source");
+                    u.button("test", tr::TEST);
+                    u.input("name", tr::NAME, &s.title);
+                    u.button("save-source", tr::SAVE_NAME);
+                    u.button("confirm-source", tr::REMOVE_SOURCE);
                 }
             }
             "confirm-source" | "confirm-remove" => {
-                u.label(
-                    "只移除索引和关联资料，源文件会保留。",
-                    "Only the index and related details will be removed. Original files are kept.",
-                );
+                u.label(tr::REMOVE_HINT);
                 u.primary(
                     if self.pane == "confirm-source" {
                         "remove-source"
                     } else {
                         "remove"
                     },
-                    "确认移除",
-                    "Remove",
+                    tr::REMOVE,
                 );
             }
             "backup" => {
-                u.toggle(
-                    "backups-history",
-                    "进度和收藏",
-                    "Progress & favorites",
-                    self.flags[0],
-                );
-                u.toggle("backups-art", "自定义图片", "Custom images", self.flags[1]);
-                u.toggle(
-                    "backups-host",
-                    "服务器地址（排除凭据）",
-                    "Server addresses without credentials",
-                    self.flags[2],
-                );
-                u.primary("export", "导出到文件夹", "Export to folder");
-                u.label(
-                    "导入会保留已有条目。导入后请重新连接服务器或重映射目录。",
-                    "Import keeps existing entries. Reconnect servers or remap folders afterwards.",
-                );
-                u.button("restore", "从 .oplibrary 恢复", "Restore .oplibrary");
+                u.toggle("backups-history", tr::PROGRESS, self.flags[0]);
+                u.toggle("backups-art", tr::ART, self.flags[1]);
+                u.toggle("backups-host", tr::SERVER_ADDRESSES, self.flags[2]);
+                u.primary("export", tr::EXPORT);
+                u.label(tr::IMPORT_HINT);
+                u.button("restore", tr::RESTORE);
             }
             "tmdb" => {
-                u.label(
-                    "在 themoviedb.org/settings/api 申请凭据。留空保存将移除凭据。",
-                    "Apply at themoviedb.org/settings/api. Save blank to disconnect.",
-                );
-                u.input(
-                    "language",
-                    "资料语言 · 留空跟随界面",
-                    "Language · blank follows app",
-                    self.text("language"),
-                );
-                u.input(
-                    "catalog-secret",
-                    "TMDB 读取令牌或 API 密钥",
-                    "TMDB read token or API key",
-                    "",
-                );
-                u.submit("set-tmdb", "测试并保存", "Test & save");
+                u.label(tr::TMDB_HINT);
+                u.input("language", tr::LANGUAGE, self.text("language"));
+                u.input("catalog-secret", tr::TMDB_SECRET, "");
+                u.submit("set-tmdb", tr::TEST_SAVE);
             }
             "about" => {
-                u.label("媒体库 · 3.5.0", "Media Library · 3.5.0");
-                u.out.label(
-                    "This product uses the TMDB API but is not endorsed or certified by TMDB.",
-                )
+                u.out.label(format!(
+                    "{} · {}",
+                    u.t(tr::MEDIA_LIBRARY),
+                    env!("CARGO_PKG_VERSION")
+                ));
+                u.out.label(u.t(tr::TMDB_NOTICE))
             }
             "results" => {
                 if p.items.is_empty() {
-                    u.label("没有匹配结果", "No matches")
+                    u.label(tr::NO_MATCH)
                 }
                 for i in &p.items {
                     u.row(
@@ -886,73 +754,59 @@ impl State {
                 if let Some(i) = &p.feature {
                     match self.pane.as_str() {
                         "manage" => {
-                            u.input("collection", "合集名称", "Collection name", "");
-                            u.button("add-to", "加入合集", "Add to collection");
-                            u.button("remove-from", "从合集移除", "Remove from collection");
-                            u.button("picture", "更换海报", "Change poster");
-                            u.button("background", "更换背景", "Change backdrop");
+                            u.input("collection", tr::COLLECTION_NAME, "");
+                            u.button("add-to", tr::ADD_COLLECTION);
+                            u.button("remove-from", tr::REMOVE_COLLECTION);
+                            u.button("picture", tr::POSTER);
+                            u.button("background", tr::BACKDROP);
                             if self.text("location") == "local" {
-                                u.button("locate", "定位文件", "Locate file")
+                                u.button("locate", tr::LOCATE)
                             }
-                            u.button("confirm-remove", "从媒体库移除", "Remove from library");
+                            u.button("confirm-remove", tr::REMOVE_LIBRARY);
                         }
                         "correct" => {
                             u.input(
                                 "title",
-                                "片名",
-                                "Title",
+                                tr::MOVIE_TITLE,
                                 if i.series.is_empty() {
                                     &i.title
                                 } else {
                                     &i.series
                                 },
                             );
-                            u.primary("candidates", "搜索 TMDB", "Search TMDB");
+                            u.primary("candidates", tr::SEARCH_TMDB);
                             u.input(
                                 "tmdb-id",
-                                "TMDB ID",
-                                "TMDB ID",
+                                &["TMDB ID"; 9],
                                 &i.tmdb.map(|n| n.to_string()).unwrap_or_default(),
                             );
-                            u.button("match-id", "按电影 ID 匹配", "Use movie ID");
-                            u.button("series-id", "按剧集 ID 匹配", "Use TV ID");
+                            u.button("match-id", tr::MOVIE_ID);
+                            u.button("series-id", tr::TV_ID);
                         }
                         "edit" => {
-                            u.input("title", "标题", "Title", &i.title);
+                            u.input("title", tr::EDIT_TITLE, &i.title);
                             u.out.components.push(Component::TextArea {
                                 id: "summary".into(),
-                                label: u.t("简介", "Overview").into(),
+                                label: u.t(tr::OVERVIEW).into(),
                                 value: i.description.clone(),
                             });
-                            u.input("series", "剧集名称", "Series", &i.series);
+                            u.input("series", tr::SERIES, &i.series);
                             u.input(
                                 "season",
-                                "季 · 0 为特别篇",
-                                "Season · 0 for specials",
+                                tr::SEASON_HINT,
                                 &i.season.map(|s| s.to_string()).unwrap_or_default(),
                             );
                             u.input(
                                 "episode",
-                                "集",
-                                "Episode",
+                                tr::EPISODE,
                                 &i.episode.map(|s| s.to_string()).unwrap_or_default(),
                             );
-                            u.submit("save", "保存资料", "Save details");
+                            u.submit("save", tr::SAVE_DETAILS);
                         }
                         "skip" => {
-                            u.input(
-                                "intro",
-                                "片头结束时间（秒）",
-                                "Intro end (seconds)",
-                                self.text("intro"),
-                            );
-                            u.input(
-                                "end",
-                                "片尾开始时间（秒）",
-                                "Credits start (seconds)",
-                                self.text("end"),
-                            );
-                            u.submit("save-skip", "应用到本剧", "Apply to series");
+                            u.input("intro", tr::INTRO_END, self.text("intro"));
+                            u.input("end", tr::CREDITS_START, self.text("end"));
+                            u.submit("save-skip", tr::APPLY_SERIES);
                         }
                         _ => (),
                     }

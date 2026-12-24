@@ -4,11 +4,11 @@ const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
 
-function call(name, event = { type: "open" }, fields = {}, state = "", playback = null) {
+function call(name, event = { type: "open" }, fields = {}, state = "", playback = null, locale) {
     const bytes = fs.readFileSync(path.join(process.argv[2], name + ".wasm"));
     const { exports } = new WebAssembly.Instance(new WebAssembly.Module(bytes));
     const message = Buffer.from(JSON.stringify({
-        action: "open", chinese: true, event, fields, state, preference: null, playback
+        action: "open", chinese: true, locale, event, fields, state, preference: null, playback
     }));
     const ptr = exports.openplayer_view_buffer_v2(message.length);
     new Uint8Array(exports.memory.buffer).set(message, ptr);
@@ -63,3 +63,50 @@ const accepted = submit("2.1");
 assert.equal(accepted.command.startMs, 2000);
 assert.equal(accepted.command.endMs, 2100);
 console.log("Verified all four SDK 3.5 form guests.");
+
+// Only the new catalog opts in to the locale field and refresh event.
+const manifest = JSON.parse(fs.readFileSync(path.join(process.argv[2], "iptv.opplugin.json")));
+if (manifest.actions[0].command.view.localized) {
+    const refresh = { type: "languageChanged" };
+    const draft = { sources: "rtsp://host.invalid/test" };
+    const sources = call("multi-stream-wall", click("network"));
+    const layout = call("multi-stream-wall", click("layout"), draft, sources.state);
+    const range = { start: "1.001", end: "4.0" };
+    const locales = ["en-US", "zh-CN", "zh-Hant", "ja-JP", "ko-KR", "es-ES", "pt-BR", "fr-FR", "de-DE"];
+    const matched = [
+        ["Load list", "Sources", "Mark in"],
+        ["加载频道", "播放源", "标记起点"],
+        ["載入清單", "播放來源", "標記起點"],
+        ["リストを読み込む", "ソース", "開始点を設定"],
+        ["목록 불러오기", "소스", "시작점 지정"],
+        ["Cargar lista", "Fuentes", "Marcar inicio"],
+        ["Carregar lista", "Fontes", "Marcar início"],
+        ["Charger la liste", "Sources", "Marquer le début"],
+        ["Liste laden", "Quellen", "Anfang setzen"]
+    ];
+    const home = ["Home", "首页", "首頁", "ホーム", "홈", "Inicio", "Início", "Accueil", "Startseite"];
+    for (const [i, locale] of locales.entries()) {
+        const read = call(library, refresh, {}, "", null, locale);
+        assert.equal(read.command.request.action.op, "read");
+        const result = call(library, completed(JSON.stringify({total: 1, feature})), {}, read.state, null, locale);
+        assert.equal(result.components.find(c => c.type === "iconTabs").items[0].label, home[i]);
+        assert(!result.save && !result.command, locale);
+        const channels = call("iptv", refresh, { query: "News" }, iptv.state, null, locale);
+        const grid = call("multi-stream-wall", refresh, draft, layout.state, null, locale);
+        const video = call("segment-export", refresh, range, "mkv", media, locale);
+        for (const result of [channels, grid, video]) {
+            assert(!result.command && !result.save, locale);
+        }
+        assert.equal(channels.state, iptv.state);
+        assert.equal(channels.components.find(c => c.id === "query").value, "News");
+        assert.equal(channels.components.find(c => c.id === "load").label, matched[i][0]);
+        assert.equal(grid.state, layout.state);
+        const tabs = grid.components.find(c => c.type === "iconTabs");
+        assert.equal(tabs.active, 1);
+        assert.equal(tabs.items[0].label, matched[i][1]);
+        assert.equal(video.state, "mkv");
+        assert.equal(video.components.find(c => c.id === "mark-start").label, matched[i][2]);
+        assert.deepEqual(video.components.filter(c => c.type === "input").map(c => c.value), ["1.001", "4.0"]);
+    }
+    console.log("Verified language changes in Media Library, IPTV, multi-stream wall and export for all nine locales.");
+}

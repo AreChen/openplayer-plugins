@@ -1,3 +1,5 @@
+mod text;
+
 use openplayer_plugin_sdk::{
     PlaybackContext, RecordingFormat, ViewCommand, ViewEvent, ViewRequest, ViewResponse,
     export_plugin, export_view,
@@ -44,13 +46,12 @@ fn parse(value: &str) -> Option<u64> {
 
 fn render(req: ViewRequest) -> ViewResponse {
     let mut ui = ViewResponse::default();
-    let zh = req.chinese;
-    let tr = |en, cn| if zh { cn } else { en };
+    #[cfg(feature = "host35")]
+    let lang = req.language_index();
+    #[cfg(not(feature = "host35"))]
+    let lang = usize::from(req.chinese);
     let Some(player) = req.playback.filter(|p| p.loaded && p.duration_ms > 0) else {
-        ui.label(tr(
-            "Open a video to mark a range.",
-            "请先打开视频，再选取片段。",
-        ));
+        ui.label(text::INTRO[lang]);
         return ui;
     };
     let click = match &req.event {
@@ -125,16 +126,8 @@ fn render(req: ViewRequest) -> ViewResponse {
     };
     ui.state = if mkv { "mkv" } else { "mp4" }.into();
 
-    ui.input(
-        "start",
-        tr("Start · hh:mm:ss.mmm", "起点 · 时:分:秒.毫秒"),
-        &start,
-    );
-    ui.input(
-        "end",
-        tr("End · hh:mm:ss.mmm", "终点 · 时:分:秒.毫秒"),
-        &end,
-    );
+    ui.input("start", text::START[lang], &start);
+    ui.input("end", text::END[lang], &end);
     #[cfg(feature = "host35")]
     ui.components
         .push(openplayer_plugin_sdk::Component::TimeRange {
@@ -144,11 +137,11 @@ fn render(req: ViewRequest) -> ViewResponse {
             duration_ms: player.duration_ms,
             minimum_ms: 100,
         });
-    ui.button("mark-start", tr("Mark in", "标记起点"), false);
-    ui.button("mark-end", tr("Mark out", "标记终点"), false);
-    ui.button("whole", tr("Whole", "整片"), false);
+    ui.button("mark-start", text::MARK_IN[lang], false);
+    ui.button("mark-end", text::MARK_OUT[lang], false);
+    ui.button("whole", text::WHOLE[lang], false);
     if !req.fields.contains_key("videoExport") {
-        ui.label(tr("Container · H.264", "封装格式 · H.264"));
+        ui.label(text::CONTAINER[lang]);
         ui.button("mp4", "MP4", !mkv);
         ui.button("mkv", "MKV", mkv);
     }
@@ -163,7 +156,7 @@ fn render(req: ViewRequest) -> ViewResponse {
         #[cfg(not(feature = "host35"))]
         ui.label(format!(
             "{}  {}",
-            tr("Duration", "时长"),
+            text::DURATION[lang],
             stamp(end_ms - start_ms)
         ));
 
@@ -180,12 +173,9 @@ fn render(req: ViewRequest) -> ViewResponse {
         }
     } else {
         #[cfg(not(feature = "host35"))]
-        ui.label(tr(
-            "Choose at least 0.1 s within this video.",
-            "请选取视频范围内至少 0.1 秒的片段。",
-        ));
+        ui.label(text::INVALID_RANGE[lang]);
     }
-    let submit = tr("Add to queue", "加入队列");
+    let submit = text::QUEUE[lang];
     #[cfg(not(feature = "host35"))]
     ui.button("export", submit, true);
     #[cfg(feature = "host35")]
@@ -199,8 +189,8 @@ fn render(req: ViewRequest) -> ViewResponse {
             }],
         });
     match req.event {
-        ViewEvent::Completed { .. } => ui.label(tr("Export saved", "导出已保存")),
-        ViewEvent::Cancelled => ui.label(tr("Export cancelled", "导出已取消")),
+        ViewEvent::Completed { .. } => ui.label(text::SAVED[lang]),
+        ViewEvent::Cancelled => ui.label(text::CANCELLED[lang]),
         _ => {}
     }
     ui

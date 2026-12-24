@@ -45,6 +45,7 @@ class Packages(unittest.TestCase):
             with self.subTest(plugin=stem):
                 legacy = self.legacy[stem]
                 self.assertEqual(legacy["apiVersion"], 2)
+                self.assertNotIn("platforms", legacy)
                 if stem == "subtitle-typography":
                     self.assertEqual(manifest["settings"], [
                         s for s in legacy["settings"] if s["id"] != "assOverride"
@@ -118,6 +119,66 @@ class Packages(unittest.TestCase):
         self.assertEqual(tools["start"]["inputSchema"]["properties"]["maxFps"]["type"], "integer")
         self.assertEqual(tools["stop"]["examples"][0]["output"], {"ok": True})
 
+    def test_localized_catalog_covers_all_official_text_and_keeps_legacy_packages(self):
+        (self.modules / "lsfg4.dll").write_bytes(b"MZ")
+        (self.modules / "media-library.wasm").write_bytes(b"\0asm\x01\0\0\0")
+        destination = self.output.parent / "localized"
+        build_v3.stage(destination, self.modules, media_library=True, lsfg4=True, localized=True)
+        catalog = json.loads(index["build"](4, destination))
+        self.assertEqual(catalog["schema"], 4)
+        self.assertEqual(len(catalog["entries"]), 11)
+        for entry in catalog["entries"]:
+            plugin = json.loads(entry["manifest"])
+            filename = plugin["repository"]["manifest"]
+            name = filename.removesuffix(".opplugin.json")
+            with self.subTest(plugin=name):
+                self.assertEqual(plugin["apiVersion"], 3)
+                self.assertEqual(plugin["minimumHostVersion"], "3.6.0")
+                self.assertEqual(entry["tag"], "v3.6.0")
+                self.assertIn("skill", entry)
+                with ZipFile(destination / f"{name}.opplugin") as bundle:
+                    self.assertEqual(bundle.read("plugin.opplugin.json").decode(), entry["manifest"])
+                legacy = json.loads(build_v3.package(name, self.modules)[filename])
+                self.assertNotIn("platforms", legacy)
+                legacy["platforms"] = ["windows-x64"]
+                if name not in {"lsfg4", "xefg", "dlssnr", "ai-subtitles"}:
+                    legacy["platforms"].extend(["macos-x64", "macos-arm64", "linux-x64", "linux-arm64"])
+                self.assertEqual(plugin["platforms"], legacy["platforms"])
+                if name == "dlssnr":
+                    style = next(s for s in legacy["videoSettings"] if s["id"] == "style")
+                    self.assertNotIn("localizedOptions", style)
+                    style["localizedOptions"] = [
+                        {"en": "Standard", "zhCn": "标准"},
+                        {"en": "Natural", "zhCn": "自然"},
+                        {"en": "Cinema", "zhCn": "电影"},
+                    ]
+                    options = next(s for s in plugin["videoSettings"] if s["id"] == "style")["localizedOptions"]
+                    self.assertEqual([o["fr"] for o in options], ["Standard", "Naturel", "Cinéma"])
+                rows = json.loads((build_v3.CATALOG / "locales" / f"{name}.json").read_bytes())
+                expected = {(t["en"], t["zhCn"]) for source in [legacy, self.legacy.get(name)]
+                            for t in build_v3.localized_texts(source)}
+                self.assertEqual({(t["en"], t["zhCn"]) for t in rows}, expected)
+                for action in legacy["actions"]:
+                    if view := action["command"].get("view"):
+                        self.assertNotIn("localized", view)
+                        view.update(localized=True, minimumHostVersion="3.6.0")
+                legacy.update(version="3.6.0", minimumHostVersion="3.6.0")
+                for text in build_v3.localized_texts(legacy):
+                    row = next(r for r in rows if r["en"] == text["en"] and r["zhCn"] == text["zhCn"])
+                    self.assertEqual(row.keys(), {"en", "zhCn", "zhHant", "ja", "ko", "es", "ptBr", "fr", "de"})
+                    text.update(row)
+                self.assertEqual(plugin, legacy)
+        with self.assertRaises(ValueError):
+            index["build"](3, destination)
+        with self.assertRaises(ValueError):
+            index["build"](4, self.output)
+
+    def test_localization_rejects_stale_source_text(self):
+        manifest = self.legacy["iptv"]
+        manifest["name"]["zhCn"] = "未翻译"
+        with self.assertRaisesRegex(ValueError, "Missing localized text"):
+            build_v3.localize("iptv", manifest)
+
     def test_lsfg4_is_a_separate_native_package(self):
         (self.modules / "lsfg4.dll").write_bytes(b"MZ")
         assets = build_v3.package("lsfg4", self.modules)
@@ -167,11 +228,13 @@ class Packages(unittest.TestCase):
         def release(tag):
             return dict(tag_name=tag, draft=False, prerelease=False,
                         assets=[dict(name="iptv.opplugin.json")])
-        rows = [release("v2.2.0"), release("v3.0.0"), release("v2.4.0"), release("v3.0.1")]
+        rows = [release("v2.2.0"), release("v3.0.0"), release("v2.4.0"), release("v3.6.0"),
+                release("v3.6.1"), release("v3.7.0")]
         rows[-1]["draft"] = True
         with patch.dict(index["remote"].__globals__, github=lambda _: json.dumps(rows)):
             self.assertEqual(next(iter(index["remote"](2)))[1], "v2.4.0")
             self.assertEqual(next(iter(index["remote"](3)))[1], "v3.0.0")
+            self.assertEqual(next(iter(index["remote"](4)))[1], "v3.6.1")
 
 
 if __name__ == "__main__":

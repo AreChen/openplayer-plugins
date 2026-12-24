@@ -1,0 +1,79 @@
+[
+  {
+    "en": "Capture Tools",
+    "zhCn": "截图录制",
+    "zhHant": "截圖與錄影",
+    "ja": "スクリーンショットと録画",
+    "ko": "스크린샷 및 녹화",
+    "es": "Capturas y grabación",
+    "ptBr": "Capturas e gravação",
+    "fr": "Captures et enregistrement",
+    "de": "Screenshots und Aufnahme"
+  },
+  {
+    "en": "Save video frames and record the current media with a choice of container and video codec.",
+    "zhCn": "保存视频截图，录制当前媒体并选择封装与视频编码。",
+    "zhHant": "儲存影片畫面，或選擇容器格式與視訊編碼器來錄製目前的媒體。",
+    "ja": "動画のフレームを保存したり、コンテナ形式と映像コーデックを選んで再生中のメディアを録画したりできます。",
+    "ko": "영상의 한 장면을 저장하거나 컨테이너 형식과 비디오 코덱을 선택해 현재 미디어를 녹화합니다.",
+    "es": "Guarda fotogramas y graba el contenido actual con el formato de contenedor y el códec de vídeo que elijas.",
+    "ptBr": "Salve quadros do vídeo e grave a mídia atual com o formato de contêiner e o codec de vídeo de sua escolha.",
+    "fr": "Capturez des images de la vidéo et enregistrez le contenu en cours de lecture en choisissant le conteneur et le codec vidéo.",
+    "de": "Einzelbilder speichern und die aktuellen Medien mit dem gewünschten Containerformat und Videocodec aufnehmen."
+  },
+  {
+    "en": "Save PNG screenshot",
+    "zhCn": "保存 PNG 截图",
+    "zhHant": "儲存 PNG 截圖",
+    "ja": "スクリーンショットを PNG で保存",
+    "ko": "PNG 스크린샷 저장",
+    "es": "Guardar captura en PNG",
+    "ptBr": "Salvar captura em PNG",
+    "fr": "Enregistrer une capture au format PNG",
+    "de": "Screenshot als PNG speichern"
+  },
+  {
+    "en": "Open capture tools…",
+    "zhCn": "打开截图录制工具…",
+    "zhHant": "開啟截圖與錄影工具…",
+    "ja": "スクリーンショットと録画のツールを開く…",
+    "ko": "스크린샷 및 녹화 도구 열기…",
+    "es": "Abrir herramientas de captura y grabación…",
+    "ptBr": "Abrir ferramentas de captura e gravação…",
+    "fr": "Ouvrir les outils de capture et d’enregistrement…",
+    "de": "Werkzeuge für Screenshots und Aufnahmen öffnen…"
+  },
+  {
+    "en": "Save a source or enhanced screenshot",
+    "zhCn": "保存原始或增强截图",
+    "zhHant": "儲存原始或增強畫面的截圖",
+    "ja": "元の映像または補正後の映像のスクリーンショットを保存",
+    "ko": "원본 또는 화질 개선 화면의 스크린샷 저장",
+    "es": "Guardar una captura de la imagen original o mejorada",
+    "ptBr": "Salvar uma captura da imagem original ou aprimorada",
+    "fr": "Enregistrer une capture de l’image d’origine ou améliorée",
+    "de": "Screenshot des Originalbilds oder des verbesserten Bilds speichern"
+  },
+  {
+    "en": "Start recording. Enhanced output allows a 1–240 FPS limit",
+    "zhCn": "开始录像，增强录像可限制为 1–240 FPS",
+    "zhHant": "開始錄影。錄製增強畫面時可將影格率上限設為 1–240 FPS",
+    "ja": "録画を開始。補正後の映像はフレームレートの上限を 1～240 FPS に設定可能",
+    "ko": "녹화를 시작합니다. 화질 개선 영상은 프레임 속도 상한을 1~240 FPS로 설정할 수 있습니다.",
+    "es": "Iniciar la grabación. La salida mejorada admite un límite de entre 1 y 240 FPS.",
+    "ptBr": "Iniciar gravação. Na saída aprimorada, é possível definir um limite de 1 a 240 FPS.",
+    "fr": "Lancer l’enregistrement. Pour l’image améliorée, la limite peut être fixée entre 1 et 240 FPS.",
+    "de": "Aufnahme starten. Für das verbesserte Bild lässt sich eine Obergrenze von 1 bis 240 FPS festlegen."
+  },
+  {
+    "en": "Request recording finalization",
+    "zhCn": "停止录制并开始保存",
+    "zhHant": "要求停止錄影並儲存檔案",
+    "ja": "録画の停止と保存を要求",
+    "ko": "녹화 중지 및 저장 요청",
+    "es": "Solicitar que se detenga y se guarde la grabación",
+    "ptBr": "Solicitar o encerramento e o salvamento da gravação",
+    "fr": "Demander l’arrêt et la sauvegarde de l’enregistrement",
+    "de": "Beenden und Speichern der Aufnahme anfordern"
+  }
+]
