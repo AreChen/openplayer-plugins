@@ -1,5 +1,24 @@
 use super::*;
 use openplayer_plugin_sdk::NativePage;
+use std::hash::{DefaultHasher, Hash, Hasher};
+
+// A new result set starts at the top, while density and layout changes keep
+// the current item in view. Never put a search string in a component ID.
+fn titles_page(q: &Query) -> String {
+    let mut id = DefaultHasher::new();
+    (&q.text, &q.order, q.season).hash(&mut id);
+    format!("titles-{:x}", id.finish())
+}
+
+fn home_shelf(title: &str) -> &'static str {
+    match title {
+        "继续观看" | "Continue watching" => "continue",
+        "最近添加" | "Recently added" => "recent",
+        "最近更新的剧集" | "New episodes" => "shows",
+        "我的收藏" | "Favorites" => "favorites",
+        _ => "collections",
+    }
+}
 
 fn tile(item: &Item, id: String, wide: bool) -> PageItem {
     let image = if wide && !item.backdrop.is_empty() {
@@ -42,6 +61,16 @@ impl Ui<'_> {
     }
     fn primary(&mut self, id: &str, cn: &str, en: &str) {
         self.out.button(id, self.t(cn, en), true)
+    }
+    fn submit(&mut self, id: &str, cn: &str, en: &str) {
+        self.out.components.push(Component::ActionBar {
+            items: vec![openplayer_plugin_sdk::ViewAction {
+                id: id.into(),
+                label: self.t(cn, en).into(),
+                primary: true,
+                disabled_reason: None,
+            }],
+        })
     }
     fn label(&mut self, cn: &str, en: &str) {
         self.out.label(self.t(cn, en))
@@ -189,17 +218,27 @@ impl State {
             Section::Settings | Section::Tasks | Section::Maintenance => 4,
             _ => 1,
         };
-        u.out.components.push(Component::Tabs {
+        u.out.components.push(Component::FormScope {
+            id: format!(
+                "{:?}/{}/{}/{}/{}/{}/{}",
+                q.section, self.pane, q.item, q.source, q.group, self.selected, self.protocol
+            ),
+        });
+        u.out.components.push(Component::IconTabs {
             active,
             items: [
-                ("home", "首页", "Home"),
-                ("browse", "浏览", "Browse"),
-                ("collections", "合集", "Collections"),
-                ("sources", "媒体源", "Sources"),
-                ("settings", "设置", "Settings"),
+                ("home", "home", "首页", "Home"),
+                ("browse", "frames", "浏览", "Browse"),
+                ("collections", "bookmark", "合集", "Collections"),
+                ("sources", "drive", "媒体源", "Sources"),
+                ("settings", "settings", "设置", "Settings"),
             ]
             .into_iter()
-            .map(|(id, cn, en)| (id.into(), u.t(cn, en).into()))
+            .map(|(id, icon, cn, en)| openplayer_plugin_sdk::ViewTab {
+                id: id.into(),
+                icon: icon.into(),
+                label: u.t(cn, en).into(),
+            })
             .collect(),
         });
         if !self.parents.is_empty() || !self.pane.is_empty() || q.section != Section::Home {
@@ -245,6 +284,18 @@ impl State {
                 u.add(true);
             }
             Section::Home => {
+                u.out.components.push(Component::Search {
+                    id: "query".into(),
+                    label: u
+                        .t(
+                            "搜索媒体库 · 支持拼音和首字母",
+                            "Search your library · Titles, cast or summary",
+                        )
+                        .into(),
+                    value: String::new(),
+                    submit: "search".into(),
+                    clear: Some("clear".into()),
+                });
                 u.button("resume", "继续观看", "Continue watching");
                 u.button("favorites", "我的收藏", "Favorites");
                 u.button("unmatched", "待匹配", "Unmatched");
@@ -274,7 +325,7 @@ impl State {
                 }
                 u.pagination(q, page.total);
                 u.name();
-                u.primary(
+                u.submit(
                     "import",
                     "将当前目录加入媒体库",
                     "Add this directory to library",
@@ -410,16 +461,18 @@ impl State {
                         );
                     }
                 }
-                u.input(
-                    "query",
-                    "影片、演员、简介 · 支持拼音和首字母",
-                    "Title, cast or summary · Pinyin and initials supported",
-                    &q.text,
-                );
-                u.button("search", "搜索", "Search");
-                if !q.text.is_empty() {
-                    u.button("clear", "清空", "Clear")
-                }
+                u.out.components.push(Component::Search {
+                    id: "query".into(),
+                    label: u
+                        .t(
+                            "影片、演员、简介 · 支持拼音和首字母",
+                            "Title, cast or summary · Pinyin and initials supported",
+                        )
+                        .into(),
+                    value: q.text.clone(),
+                    submit: "search".into(),
+                    clear: Some("clear".into()),
+                });
                 let density = match self.text("density") {
                     "compact" => PosterDensity::Compact,
                     "comfortable" => PosterDensity::Comfortable,
@@ -445,11 +498,18 @@ impl State {
                     u.primary("match", "自动匹配", "Match automatically")
                 }
                 if page.items.is_empty() {
-                    u.label("这里还没有内容", "No items here yet");
+                    if q.text.is_empty() {
+                        u.label("这里还没有内容", "No items here yet");
+                    } else {
+                        u.label(
+                            "没有匹配的影片，请更换关键词或清空搜索。",
+                            "No matches. Try another keyword or clear the search.",
+                        );
+                    }
                 } else {
                     u.out.components.push(Component::Page {
                         page: NativePage {
-                            page: "titles".into(),
+                            page: titles_page(q),
                             title: format!("{label} · {}", page.total),
                             layout,
                             offset: q.offset,
@@ -474,24 +534,18 @@ impl State {
         }
         if q.section == Section::Home {
             let layout = self.home_order();
-            let rank = |title: &str| {
-                layout.iter().position(|v| {
-                    *v == match title {
-                        "继续观看" | "Continue watching" => "continue",
-                        "最近添加" | "Recently added" => "recent",
-                        "最近更新的剧集" | "New episodes" => "shows",
-                        "我的收藏" | "Favorites" => "favorites",
-                        _ => "collections",
-                    }
-                })
-            };
+            let rank = |title: &str| layout.iter().position(|v| *v == home_shelf(title));
             page.shelves.retain(|(title, _)| rank(title).is_some());
             page.shelves.sort_by_key(|(title, _)| rank(title));
         }
         for (n, (title, items)) in page.shelves.into_iter().enumerate() {
-            let landscape = title == "继续观看" || title == "Continue watching";
+            let landscape = home_shelf(&title) == "continue";
             u.out.components.push(Component::Shelf {
-                id: format!("shelf-{n}"),
+                id: if q.section == Section::Home {
+                    format!("shelf-{}", home_shelf(&title))
+                } else {
+                    format!("shelf-{n}")
+                },
                 title,
                 landscape,
                 items: items
@@ -671,7 +725,7 @@ impl State {
                 u.input("name", "显示名称", "Display name", "");
                 u.input("username", "用户名", "Username", "");
                 u.input("catalog-secret", "密码或令牌", "Password or token", "");
-                u.primary("connect", "测试并连接", "Test & connect");
+                u.submit("connect", "测试并连接", "Test & connect");
             }
             "discovery" => {
                 for i in p.items.iter().take(64) {
@@ -808,10 +862,10 @@ impl State {
                     "TMDB read token or API key",
                     "",
                 );
-                u.primary("set-tmdb", "测试并保存", "Test & save");
+                u.submit("set-tmdb", "测试并保存", "Test & save");
             }
             "about" => {
-                u.label("媒体库 · 3.1.1", "Media Library · 3.1.1");
+                u.label("媒体库 · 3.5.0", "Media Library · 3.5.0");
                 u.out.label(
                     "This product uses the TMDB API but is not endorsed or certified by TMDB.",
                 )
@@ -865,7 +919,11 @@ impl State {
                         }
                         "edit" => {
                             u.input("title", "标题", "Title", &i.title);
-                            u.input("summary", "简介", "Overview", &i.description);
+                            u.out.components.push(Component::TextArea {
+                                id: "summary".into(),
+                                label: u.t("简介", "Overview").into(),
+                                value: i.description.clone(),
+                            });
                             u.input("series", "剧集名称", "Series", &i.series);
                             u.input(
                                 "season",
@@ -879,7 +937,7 @@ impl State {
                                 "Episode",
                                 &i.episode.map(|s| s.to_string()).unwrap_or_default(),
                             );
-                            u.primary("save", "保存资料", "Save details");
+                            u.submit("save", "保存资料", "Save details");
                         }
                         "skip" => {
                             u.input(
@@ -894,7 +952,7 @@ impl State {
                                 "Credits start (seconds)",
                                 self.text("end"),
                             );
-                            u.primary("save-skip", "应用到本剧", "Apply to series");
+                            u.submit("save-skip", "应用到本剧", "Apply to series");
                         }
                         _ => (),
                     }

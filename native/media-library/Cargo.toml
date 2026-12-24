@@ -1,8 +1,17 @@
 [workspace]
+members = ["guests/iptv", "guests/multi-stream-wall", "guests/segment-export"]
+resolver = "3"
+
+[workspace.package]
+version = "3.5.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
 
 [package]
 name = "media-library"
-version = "3.1.1"
+version = "3.5.0"
 edition = "2024"
 license = "MIT"
 publish = false
@@ -11,7 +20,12 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-openplayer-plugin-sdk = { path = "../../../OpenPlayer/crates/openplayer-plugin-sdk", version = "3.1.0" }
+openplayer-plugin-sdk.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[workspace.dependencies]
+openplayer-plugin-sdk = { path = "../../../OpenPlayer/crates/openplayer-plugin-sdk", version = "3.5.0" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 

@@ -122,6 +122,62 @@ fn open_does_not_import_a_previous_snapshot() {
     assert!(!out.state.contains("obsolete"));
 }
 #[test]
+fn card_scroll_keys_follow_content_not_row_numbers() {
+    let shelf = |mut page: Page| {
+        let movie = page.items[0].clone();
+        page.shelves.push(("最近添加".into(), vec![movie]));
+        page_for(
+            State {
+                query: State::query(Section::Home),
+                ..Default::default()
+            },
+            page,
+        )
+        .components
+        .into_iter()
+        .find_map(|c| match c {
+            Component::Shelf { id, title, .. } if title == "最近添加" => Some(id),
+            _ => None,
+        })
+        .unwrap()
+    };
+    let mut home = sample();
+    home.shelves.clear();
+    let first = shelf(home.clone());
+    home.shelves.push(("继续观看".into(), home.items.clone()));
+    assert_eq!(shelf(home), first);
+
+    let key = |query| {
+        page_for(
+            State {
+                query,
+                ..Default::default()
+            },
+            sample(),
+        )
+        .components
+        .into_iter()
+        .find_map(|c| match c {
+            Component::Page { page } => Some(page.page),
+            _ => None,
+        })
+        .unwrap()
+    };
+    let mut query = State::query(Section::Browse);
+    let initial = key(query.clone());
+    query.text = "私有查询".into();
+    let search = key(query.clone());
+    assert_ne!(search, initial);
+    assert!(!search.contains(&query.text));
+    assert_eq!(search, key(query.clone()));
+    query.order = "year".into();
+    let sorted = key(query.clone());
+    assert_ne!(search, sorted);
+    query.season = Some(0);
+    assert_ne!(sorted, key(query));
+}
+
+#[test]
 fn back_keeps_query_and_offset_and_play_uses_opaque_id() {
     let mut s = State {
         query: Query {
@@ -232,5 +288,59 @@ fn source_list_groups_imports_under_their_server() {
             .components
             .iter()
             .any(|c| matches!(c,Component::Button{id,..} if id=="source.s456"))
+    );
+}
+
+#[test]
+fn home_search_and_field_errors_survive_round_trips() {
+    let home = page_for(State::default(), sample());
+    assert!(
+        home.components
+            .iter()
+            .any(|c| matches!(c,Component::Search{submit,..} if submit=="search"))
+    );
+    let mut state = State::default();
+    state
+        .click(
+            "search",
+            &BTreeMap::from([("query".into(), " lbxx ".into())]),
+        )
+        .unwrap();
+    assert_eq!(state.query.section, Section::Browse);
+    assert_eq!(state.query.text, "lbxx");
+    state.back();
+    assert_eq!(state.query.section, Section::Home);
+    let request = ViewRequest {
+        event: ViewEvent::Click { id: "save".into() },
+        fields: BTreeMap::from([
+            ("season".into(), "A".into()),
+            ("summary".into(), "First\nSecond".into()),
+        ]),
+        ..Default::default()
+    };
+    let reply = render(request.clone());
+    reply.validate(&request, &grants()).unwrap();
+    assert!(
+        matches!(reply.components.as_slice(),[Component::FieldError{field,..}] if field=="season")
+    );
+    assert!(reply.command.is_none());
+    let mut page = sample();
+    page.feature.as_mut().unwrap().description = "First\nSecond".into();
+    let edit = page_for(
+        State {
+            pane: "edit".into(),
+            ..Default::default()
+        },
+        page,
+    );
+    assert!(
+        edit.components
+            .iter()
+            .any(|c| matches!(c,Component::TextArea{value,..} if value=="First\nSecond"))
+    );
+    assert!(
+        edit.components
+            .iter()
+            .any(|c| matches!(c,Component::ActionBar{items} if items[0].id=="save"))
     );
 }

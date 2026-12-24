@@ -13,3 +13,7 @@ crate-type = ["cdylib"]
 openplayer-plugin-sdk = { workspace = true, features = ["manifest"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+# The API 3 build uses the same source via media-library/guests.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("host35"))'] }

@@ -1,0 +1,19 @@
+[package]
+name = "iptv"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+path = "../../../iptv/src/lib.rs"
+
+[features]
+default = ["host35"]
+host35 = []
+
+[dependencies]
+openplayer-plugin-sdk.workspace = true
+serde.workspace = true
+serde_json.workspace = true

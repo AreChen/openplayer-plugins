@@ -1,8 +1,8 @@
 {
   "apiVersion": 3,
-  "minimumHostVersion": "3.1.0",
+  "minimumHostVersion": "3.5.0",
   "id": "dev.openplayer.media.library",
-  "version": "3.1.1",
+  "version": "3.5.0",
   "name": {
     "en": "Media Library",
     "zhCn": "媒体库"
@@ -45,7 +45,7 @@
       "command": {
         "type": "openView",
         "view": {
-          "minimumHostVersion": "3.1.0",
+          "minimumHostVersion": "3.5.0",
           "placement": "workspace",
           "events": []
         }

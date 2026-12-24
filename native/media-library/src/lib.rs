@@ -128,6 +128,9 @@ impl State {
                 Action::Read
             }
             "search" => {
+                if self.query.section == Section::Home {
+                    self.enter(Self::query(Section::Browse));
+                }
                 self.query.offset = 0;
                 self.query.text = s("query").trim().to_owned();
                 Action::Read
@@ -557,6 +560,69 @@ fn render(req: ViewRequest) -> ViewResponse {
         recursive: true,
         ..Default::default()
     });
+    // A rejected form is a field-only reply. The host keeps the remaining
+    // values and the current record, including credentials that never enter Wasm.
+    if let ViewEvent::Click { id } = &req.event {
+        let fields = match id.as_str() {
+            "save" => &["season", "episode"][..],
+            "save-skip" => &["intro", "end"],
+            "match-id" | "series-id" => &["tmdb-id"],
+            _ => &[],
+        };
+        let mut reject = |field: &str, cn: &str, en: &str| {
+            out.components.push(Component::FieldError {
+                field: field.into(),
+                message: if req.chinese { cn } else { en }.to_owned(),
+            })
+        };
+        for field in fields {
+            if let Some(value) = req.fields.get(*field)
+                && (*field == "tmdb-id" || !value.trim().is_empty())
+                && value.trim().parse::<u32>().is_err()
+            {
+                reject(
+                    field,
+                    "请输入有效的非负整数。",
+                    "Enter a non-negative whole number.",
+                );
+            }
+        }
+        let number = |key: &str| {
+            req.fields
+                .get(key)
+                .and_then(|s| s.trim().parse::<u32>().ok())
+                .unwrap_or(0)
+        };
+        if id == "save-skip" && number("end") > 0 && number("end") <= number("intro") {
+            reject(
+                "end",
+                "片尾开始时间应晚于片头结束时间。",
+                "Credits must start after the intro ends.",
+            );
+        }
+        if id == "save" && req.fields.get("summary").is_some_and(|v| v.len() > 1800) {
+            reject(
+                "summary",
+                "简介最多 1800 字节。",
+                "Keep the overview within 1800 bytes.",
+            );
+        }
+        if id == "search"
+            && req
+                .fields
+                .get("query")
+                .is_some_and(|v| v.trim().len() > 512)
+        {
+            reject(
+                "query",
+                "搜索内容最多 512 字节。",
+                "Keep the search within 512 bytes.",
+            );
+        }
+        if !out.components.is_empty() {
+            return out;
+        }
+    }
     let action = match &req.event {
         ViewEvent::BrowserOpen { path, folder: true } => {
             state.switch(Section::Sources);

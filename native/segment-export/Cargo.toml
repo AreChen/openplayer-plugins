@@ -11,3 +11,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 openplayer-plugin-sdk = { workspace = true, features = ["manifest"] }
+
+# The API 3 build uses the same source via media-library/guests.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("host35"))'] }

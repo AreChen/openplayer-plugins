@@ -19,6 +19,10 @@ fn stamp(ms: u64) -> String {
     )
 }
 
+#[cfg(feature = "host35")]
+use openplayer_plugin_sdk::parse_timecode as parse;
+
+#[cfg(not(feature = "host35"))]
 fn parse(value: &str) -> Option<u64> {
     let mut parts = value.trim().rsplit(':');
     let seconds = parts.next()?.parse::<f64>().ok()?;
@@ -131,6 +135,15 @@ fn render(req: ViewRequest) -> ViewResponse {
         tr("End · hh:mm:ss.mmm", "终点 · 时:分:秒.毫秒"),
         &end,
     );
+    #[cfg(feature = "host35")]
+    ui.components
+        .push(openplayer_plugin_sdk::Component::TimeRange {
+            start: "start".into(),
+            end: "end".into(),
+            submit: "export".into(),
+            duration_ms: player.duration_ms,
+            minimum_ms: 100,
+        });
     ui.button("mark-start", tr("Mark in", "标记起点"), false);
     ui.button("mark-end", tr("Mark out", "标记终点"), false);
     ui.button("whole", tr("Whole", "整片"), false);
@@ -139,11 +152,15 @@ fn render(req: ViewRequest) -> ViewResponse {
         ui.button("mp4", "MP4", !mkv);
         ui.button("mkv", "MKV", mkv);
     }
-    if let (Some(start_ms), Some(end_ms)) = (parse(&start), parse(&end))
-        && start_ms < end_ms
-        && end_ms <= player.duration_ms
-        && end_ms - start_ms >= 100
-    {
+    #[cfg(feature = "host35")]
+    let bounds =
+        openplayer_plugin_sdk::validate_time_range(&start, &end, player.duration_ms, 100).ok();
+    #[cfg(not(feature = "host35"))]
+    let bounds = parse(&start)
+        .zip(parse(&end))
+        .filter(|(a, b)| b.saturating_sub(*a) >= 100 && *b <= player.duration_ms);
+    if let Some((start_ms, end_ms)) = bounds {
+        #[cfg(not(feature = "host35"))]
         ui.label(format!(
             "{}  {}",
             tr("Duration", "时长"),
@@ -162,14 +179,25 @@ fn render(req: ViewRequest) -> ViewResponse {
             });
         }
     } else {
+        #[cfg(not(feature = "host35"))]
         ui.label(tr(
             "Choose at least 0.1 s within this video.",
             "请选取视频范围内至少 0.1 秒的片段。",
         ));
     }
-    // Inputs are edited in the host. Keep the action reachable so the next
-    // click validates the corrected values without another mark or a reopen.
-    ui.button("export", tr("Add to queue", "加入队列"), true);
+    let submit = tr("Add to queue", "加入队列");
+    #[cfg(not(feature = "host35"))]
+    ui.button("export", submit, true);
+    #[cfg(feature = "host35")]
+    ui.components
+        .push(openplayer_plugin_sdk::Component::ActionBar {
+            items: vec![openplayer_plugin_sdk::ViewAction {
+                id: "export".into(),
+                label: submit.into(),
+                primary: true,
+                disabled_reason: None,
+            }],
+        });
     match req.event {
         ViewEvent::Completed { .. } => ui.label(tr("Export saved", "导出已保存")),
         ViewEvent::Cancelled => ui.label(tr("Export cancelled", "导出已取消")),
@@ -207,6 +235,11 @@ fn mark_and_export() {
     req.fields.insert("end".into(), "3".into());
     let output = render(req.clone());
     assert!(output.command.is_none());
+    #[cfg(feature = "host35")]
+    assert!(output.components.iter().any(
+        |c| matches!(c,openplayer_plugin_sdk::Component::TimeRange{submit,..} if submit=="export")
+    ));
+    #[cfg(not(feature = "host35"))]
     assert!(output.components.iter().any(|c| matches!(c,
         openplayer_plugin_sdk::Component::Button { id, .. } if id == "export"
     )));

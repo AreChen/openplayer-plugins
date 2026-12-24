@@ -108,7 +108,11 @@ fn render(req: ViewRequest) -> ViewResponse {
         .unwrap_or(&prefs.url)
         .trim()
         .to_owned();
-    let query = req.fields.get("query").map_or("", String::as_str);
+    let query = if click == "clear" {
+        ""
+    } else {
+        req.fields.get("query").map_or("", String::as_str)
+    };
     if let ViewEvent::Completed { text } = &req.event {
         state.list = text
             .trim_start_matches('\u{feff}')
@@ -143,10 +147,17 @@ fn render(req: ViewRequest) -> ViewResponse {
                 field: "url".into(),
             });
         } else {
-            ui.label(tr(
+            let message = tr(
                 "Enter an HTTP or HTTPS address.",
                 "请输入 HTTP 或 HTTPS 地址。",
-            ));
+            );
+            #[cfg(feature = "host35")]
+            ui.components.push(Component::FieldError {
+                field: "url".into(),
+                message: message.into(),
+            });
+            #[cfg(not(feature = "host35"))]
+            ui.label(message);
         }
     }
     if matches!(req.event, ViewEvent::Cancelled) {
@@ -159,8 +170,20 @@ fn render(req: ViewRequest) -> ViewResponse {
             "加载包含 HTTP(S) 频道的 M3U 列表。地址会保存在本机。",
         ));
     } else {
-        ui.input("query", tr("Channel or group", "频道或分组"), query);
-        ui.button("search", tr("Search", "搜索"), false);
+        let label = tr("Channel or group", "频道或分组");
+        #[cfg(feature = "host35")]
+        ui.components.push(Component::Search {
+            id: "query".into(),
+            label: label.into(),
+            value: query.into(),
+            submit: "search".into(),
+            clear: Some("clear".into()),
+        });
+        #[cfg(not(feature = "host35"))]
+        {
+            ui.input("query", label, query);
+            ui.button("search", tr("Search", "搜索"), false);
+        }
         let groups: Vec<_> = channels
             .iter()
             .map(|c| c.group)
@@ -232,11 +255,17 @@ fn render(req: ViewRequest) -> ViewResponse {
                         || c.group.to_lowercase().contains(&needle))
             })
             .collect::<Vec<_>>();
+        if visible.is_empty() {
+            ui.label(tr(
+                "No matching channels. Check the group or search text.",
+                "没有匹配的频道，请检查分组或搜索内容。",
+            ));
+        }
         let last = visible.len().saturating_sub(1) / PAGE;
         state.page = match click {
             "prev" => state.page.saturating_sub(1),
             "next" => state.page + 1,
-            "search" | "group" | "all" => 0,
+            "search" | "group" | "all" | "clear" => 0,
             _ => state.page,
         }
         .min(last);

@@ -158,15 +158,29 @@ fn render(req: ViewRequest) -> ViewResponse {
             subscribe: true,
         });
     }
+    let tabs = [
+        ("watch", t("Sources", "播放源"), "frames"),
+        ("layout", t("Layout", "布局"), "category"),
+        ("controls", t("Controls", "控制"), "settings"),
+    ];
+    #[cfg(feature = "host35")]
+    out.components.push(Component::IconTabs {
+        items: tabs
+            .into_iter()
+            .map(|(id, label, icon)| openplayer_plugin_sdk::ViewTab {
+                id: id.into(),
+                label: label.into(),
+                icon: icon.into(),
+            })
+            .collect(),
+        active: s.tab,
+    });
+    #[cfg(not(feature = "host35"))]
     out.components.push(Component::Tabs {
-        items: [
-            ("watch", t("Sources", "播放源")),
-            ("layout", t("Layout", "布局")),
-            ("controls", t("Controls", "控制")),
-        ]
-        .into_iter()
-        .map(|(id, label)| (id.into(), label.into()))
-        .collect(),
+        items: tabs
+            .into_iter()
+            .map(|(id, label, _)| (id.into(), label.into()))
+            .collect(),
         active: s.tab,
     });
     let control = |id: &str, label: &str, widget| {
@@ -178,6 +192,16 @@ fn render(req: ViewRequest) -> ViewResponse {
         })
     };
     if let Some(e) = error {
+        #[cfg(feature = "host35")]
+        if (s.tab == 0 && s.network) || (s.tab == 2 && !s.sessions.is_empty()) {
+            out.components.push(Component::FieldError {
+                field: if s.tab == 0 { "sources" } else { "seconds" }.into(),
+                message: e.into(),
+            });
+        } else {
+            out.label(e);
+        }
+        #[cfg(not(feature = "host35"))]
         out.label(e);
     }
     match s.tab {
@@ -185,6 +209,17 @@ fn render(req: ViewRequest) -> ViewResponse {
             out.button("files", t("Open files", "本地视频"), true);
             out.button("network", t("Add URL", "网络流"), s.network);
             if s.network {
+                #[cfg(feature = "host35")]
+                out.components.push(Component::TextArea {
+                    id: "sources".into(),
+                    label: t(
+                        "Stream URLs · one per line or separated by spaces",
+                        "网络地址 · 换行或空格分隔",
+                    )
+                    .into(),
+                    value: s.urls.clone(),
+                });
+                #[cfg(not(feature = "host35"))]
                 out.input(
                     "sources",
                     t(
@@ -194,7 +229,24 @@ fn render(req: ViewRequest) -> ViewResponse {
                     &s.urls,
                 );
                 out.label("HTTP(S)  ·  HLS  ·  RTSP  ·  RTMP");
-                out.button("add", t("Connect", "连接播放"), true);
+                let label = t("Connect", "连接播放");
+                #[cfg(feature = "host35")]
+                out.components.push(Component::ActionBar {
+                    items: vec![openplayer_plugin_sdk::ViewAction {
+                        id: "add".into(),
+                        label: label.into(),
+                        primary: true,
+                        disabled_reason: (s.sessions.len() >= 16).then(|| {
+                            t(
+                                "Close a view to add a source.",
+                                "已达 16 路上限，请先关闭一个画面。",
+                            )
+                            .into()
+                        }),
+                    }],
+                });
+                #[cfg(not(feature = "host35"))]
+                out.button("add", label, true);
             }
             if s.sessions.is_empty() {
                 out.components.push(control(

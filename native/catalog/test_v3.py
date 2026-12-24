@@ -49,8 +49,11 @@ class Packages(unittest.TestCase):
                     self.assertEqual(manifest["settings"], [
                         s for s in legacy["settings"] if s["id"] != "assOverride"
                     ])
+                if stem in build_v3.FORM_GUESTS:
+                    self.assertEqual(manifest["minimumHostVersion"], "3.5.0")
+                    self.assertEqual(manifest["version"], "3.5.0")
+                    self.assertEqual(manifest["actions"][0]["command"]["view"]["minimumHostVersion"], "3.5.0")
                 if stem == "segment-export":
-                    self.assertEqual(manifest["minimumHostVersion"], "3.4.0")
                     self.assertEqual(manifest["actions"][0]["command"]["view"]["placement"], "videoExport")
                     self.assertTrue(manifest["iconPath"].startswith("M "))
                     self.assertEqual(legacy["actions"][0]["command"]["view"]["placement"], "panel")
@@ -65,6 +68,10 @@ class Packages(unittest.TestCase):
                         self.assertNotIn("path", tool["inputSchema"]["properties"])
                         self.assertNotIn("url", tool["inputSchema"]["properties"])
                 else:
+                    if stem in build_v3.FORM_GUESTS:
+                        for action in legacy["actions"]:
+                            if view := action["command"].get("view"):
+                                view["minimumHostVersion"] = "3.5.0"
                     self.assertEqual(manifest["actions"], legacy["actions"])
                 expected_permissions = legacy["permissions"] + (["browserSelection", "capture"] if stem == "segment-export" else [])
                 self.assertEqual(manifest["permissions"], expected_permissions)

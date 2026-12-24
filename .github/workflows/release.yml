@@ -24,8 +24,8 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: AreChen/OpenPlayer
-          # Release tags build against the matching published SDK.
-          ref: ${{ startsWith(github.ref, 'refs/tags/') && 'v3.4.0' || 'main' }}
+          # The GPU workspace keeps its own 3.4 SDK lockfile.
+          ref: v3.4.0
           path: player
           sparse-checkout: crates/openplayer-plugin-sdk
       - name: Build and test Windows x64 DLLs
@@ -136,31 +136,32 @@ jobs:
         with:
           name: win64-providers
           path: native/target/packages
-      - name: Check out the stable SDK for the standalone API 3 guest
-        if: startsWith(github.ref, 'refs/tags/v3.')
+      - name: Check out the SDK for the API 3 guests
         uses: actions/checkout@v6
         with:
           repository: AreChen/OpenPlayer
-          ref: v3.1.0
+          ref: ${{ startsWith(github.ref, 'refs/tags/') && 'v3.5.0' || 'main' }}
           path: native/target/guest/OpenPlayer
           persist-credentials: false
-      - name: Validate and build the Media Library guest
-        if: startsWith(github.ref, 'refs/tags/v3.')
+      - name: Validate and build the API 3 guests
         run: |
-          mkdir -p target/guest/plugins/native
-          cp -r media-library target/guest/plugins/native/
+          mkdir -p target/guest/plugins/native/views
+          cp -r media-library iptv segment-export target/guest/plugins/native/
+          cp -r views/multi-stream-wall target/guest/plugins/native/views/
+          cp -r target/packages target/modules-v3
           cd target/guest/plugins/native/media-library
           cargo fmt --all -- --check
-          cargo clippy --locked --all-targets -- -D warnings
-          cargo test --locked
-          cargo build --locked --target wasm32-unknown-unknown --release
-          cp target/wasm32-unknown-unknown/release/media_library.wasm "$GITHUB_WORKSPACE/native/target/packages/media-library.wasm"
+          cargo clippy --locked --workspace --all-targets -- -D warnings
+          cargo test --locked --workspace
+          cargo build --locked --workspace --target wasm32-unknown-unknown --release
+          for guest in media-library iptv segment-export multi-stream-wall; do
+            cp "target/wasm32-unknown-unknown/release/${guest//-/_}.wasm" "$GITHUB_WORKSPACE/native/target/modules-v3/$guest.wasm"
+          done
       - name: Verify parallel API 2 and API 3 packages
         run: |
           python3 -B catalog/test_v3.py
-          extra=(--lsfg4)
-          if [[ -f target/packages/media-library.wasm ]]; then extra+=(--media-library); fi
-          python3 catalog/build_v3.py target/packages-v3 --modules target/packages "${extra[@]}"
+          python3 catalog/build_v3.py target/packages-v3 --modules target/modules-v3 --lsfg4 --media-library
+          node catalog/test_form_guests.cjs target/packages-v3
           python3 catalog/build-index.py target/catalog-v2.json --local target/packages
           python3 catalog/build-index.py target/catalog-v3.json --local target/packages-v3
           cd target/packages-v3

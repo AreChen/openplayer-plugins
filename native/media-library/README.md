@@ -1,8 +1,12 @@
 # Media Library · 媒体库
 
-An independent Wasm plugin for OpenPlayer 3.1.0 and SDK 3.1.0. Review the requested permissions before confirming the import. The player enables the plugin on first installation. AI access stays off by default. The native workspace opens in the player window or docks beside playback. Local browsing and manual editing work offline without an assistant. The first launch starts with an empty index. Existing videos, history and older library snapshots remain in place.
+An independent Wasm plugin for OpenPlayer 3.5.0 and SDK 3.5.0. Review the requested permissions before confirming the import. The player enables the plugin on first installation. AI access stays off by default. The native workspace opens in the player window or docks beside playback. Local browsing and manual editing work offline without an assistant. The first launch starts with an empty index. Existing videos, history and older library snapshots remain in place.
 
-这是面向 OpenPlayer 3.1.0 的独立 Wasm 插件。确认导入前请先检查权限。首次安装后插件默认启用，AI 接入仍默认关闭。媒体库可以展开到主窗口，也可以停靠在播放侧栏。离线浏览和手工编辑本地资料无需开启 AI。首次打开为空库，原视频、续播历史和旧媒体库文件保留。
+这是面向 OpenPlayer 3.5.0 的独立 Wasm 插件。确认导入前请先检查权限。首次安装后插件默认启用，AI 接入仍默认关闭。媒体库可以展开到主窗口，也可以停靠在播放侧栏。离线浏览和手工编辑本地资料无需开启 AI。首次打开为空库，原视频、续播历史和旧媒体库文件保留。
+
+Search from Home or Browse with Enter. Use Tab and Shift+Tab to move between fields. The details editor accepts multiple paragraphs and keeps your draft when an input needs correction. Click a caption for details, double-click the poster to play or use its play button.
+
+在首页或浏览页输入关键词后按回车搜索。Tab 和 Shift+Tab 可在输入框间切换。资料编辑支持多行简介，输入有误时就地提示并保留草稿。点击标题直接进入详情，双击海报或点击播放键开始播放。
 
 ## Sources and playback · 来源与播放
 
@@ -36,13 +40,13 @@ The [packaged guide](skills/media-library/SKILL.md) covers 22 optional tools. En
 
 ## Build and test · 构建与检查
 
-Use sibling `OpenPlayer` and `openplayer-plugins` checkouts with SDK 3.1 and the Rust `wasm32-unknown-unknown` target. From this directory run the following checks.
+Use sibling `OpenPlayer` and `openplayer-plugins` checkouts with SDK 3.5 and the Rust `wasm32-unknown-unknown` target. From this directory run the following checks.
 
 ```sh
-cargo fmt --check
-cargo clippy --locked --all-targets -- -D warnings
-cargo test --locked
-cargo build --locked --release --target wasm32-unknown-unknown
+cargo fmt --all -- --check
+cargo clippy --workspace --locked --all-targets -- -D warnings
+cargo test --workspace --locked
+cargo build --workspace --locked --release --target wasm32-unknown-unknown
 ```
 
 The separate SDK 3 [catalog builder](../catalog/build_v3.py) includes this package when invoked with `--media-library`. AI tools require an enabled plugin and the player’s AI switch. See the [packaged guide](skills/media-library/SKILL.md) for tool inputs, batch checkpoints and consent boundaries.

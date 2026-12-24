@@ -23,13 +23,15 @@ OpenPlayer 3 uses independent plugin packages. [The API 3 declarations](catalog/
 | [XeFG](catalog/v3/xefg/SKILL.md) | `xefg.status`, `xefg.set` on supported Windows x64 hardware |
 | [Media Library](media-library/skills/media-library/SKILL.md) | `library.scan` and `library.search` at 2.0.0, plus 20 other `library.*` capabilities for source browsing, metadata, collections, progress, tasks and playback. See the [manifest](media-library/manifest.json). |
 
-Media Library 3.1 targets the native catalog protocol. Build its [independent Wasm guest](media-library/README.md) against the matching 3.1 SDK. Verify every tool example with its own grants, then exercise the packaged plugin in an isolated player profile. Recursive indexing, account authorization and credential storage run on the host. Keep secrets and live account data out of examples, fixtures and release assets.
+Media Library, IPTV, Multi-Stream Wall and Video Export 3.5 use the [SDK 3.5 workspace](media-library/README.md). The API 2 builds share source files while retaining their own manifests and SDK dependencies. Verify every tool example with its own grants, then exercise the packaged plugin in an isolated player profile. Recursive indexing, account authorization and credential storage run on the host. Keep secrets and live account data out of examples, fixtures and release assets.
 
 Run from `native` using Python 3.10 or later. Build the same-stem Wasm, DLL and EXE modules through the existing [workflow](../.github/workflows/release.yml) first. Pass their staged directory with `--modules` as below, or omit that option to read the individual release build directories. Choose a fresh output folder. Add `--media-library` after building the separate media library guest to include that API 3 package.
 
 ~~~sh
 python -B catalog/test_v3.py
-python catalog/build_v3.py target/packages-v3 --modules target/packages
+cargo build --locked --manifest-path media-library/Cargo.toml --workspace --release --target wasm32-unknown-unknown
+python catalog/build_v3.py target/packages-v3 --media-library
+node catalog/test_form_guests.cjs target/packages-v3
 python catalog/build-index.py target/catalog-v2.json --local target/packages
 python catalog/build-index.py target/catalog-v3.json --local target/packages-v3
 openplayer-plugin check target/packages-v3/iptv.opplugin
@@ -38,7 +40,7 @@ openplayer-plugin check target/packages-v3/multi-stream-wall.opplugin.json
 
 Each portable `.opplugin` contains only the manifest, its declared guide and any required module. The loose files include a flat `<stem>.SKILL.md` release asset with the same bytes as the guide under `skills/`. Verify `SHA256SUMS` before testing. The offline tests check package contents, permissions, examples, the four-channel IPTV to wall binding, and both catalog formats. Running these checks leaves playback, hardware availability and external service behavior for a desktop test.
 
-Stable v2 and v3 release tags each select their own package version. The v3 tag workflow builds Media Library against OpenPlayer v3.1.0, which must be available before publishing that plugin release. Both catalog indexes remain available after the first stable API 3 release. Local indexes are fixtures and are never uploaded by the release job.
+Stable v2 and v3 release tags each select their own package version. The workflow builds all four SDK 3.5 guests against OpenPlayer v3.5.0. Publish the player tag first. Keep their Wasm files in a separate staging directory when staging modules manually. Both catalog indexes remain available after the first stable API 3 release. Local indexes are fixtures and are never uploaded by the release job.
 
 ## API 2 compatibility
 

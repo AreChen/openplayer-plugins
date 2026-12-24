@@ -9,6 +9,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 CATALOG = Path(__file__).resolve().parent
 NATIVE = CATALOG.parent
 VERSION = "3.0.0"
+FORM_GUESTS = ("media-library", "iptv", "multi-stream-wall", "segment-export")
 BASE = {
     "iptv": NATIVE / "iptv/manifest.json",
     "segment-export": NATIVE / "segment-export/manifest.json",
@@ -26,7 +27,7 @@ def local_module(name, runtime):
         return NATIVE / f"gpu/target/release/openplayer_{name}.dll"
     if runtime == "service":
         return NATIVE / f"{name}/target/release/{name}.exe"
-    base = NATIVE / {"multi-stream-wall": "views", "media-library": "media-library"}.get(name, "")
+    base = NATIVE / "media-library" if name in FORM_GUESTS else NATIVE
     return base / f"target/wasm32-unknown-unknown/release/{name.replace('-', '_')}.wasm"
 
 
@@ -52,7 +53,7 @@ def package(name, modules=None):
                         tools=extension["tools"], provides=extension["provides"])
         if name == "segment-export":
             label = {"en": "Video Export", "zhCn": "视频导出"}
-            manifest.update(minimumHostVersion="3.4.0", version="3.4.0", name=label,
+            manifest.update(name=label,
                             iconPath="M 12 4 H 4 Q 2 4 2 6 V 18 Q 2 20 4 20 H 18 Q 20 20 20 18 V 12 "
                                      "M 16 3 H 22 V 9 M 22 3 L 13 12 M 7 9 L 11 12 L 7 15 Z",
                             description={"en": "Export a whole video or range as MP4, MKV, GIF or animated WebP.",
@@ -63,7 +64,12 @@ def package(name, modules=None):
                 for slot in ("browserMedia", "browserFolder")
             ]
             manifest["actions"][0]["label"] = label
-            manifest["actions"][0]["command"]["view"].update(placement="videoExport", minimumHostVersion="3.4.0")
+            manifest["actions"][0]["command"]["view"]["placement"] = "videoExport"
+        if name in FORM_GUESTS:
+            manifest.update(minimumHostVersion="3.5.0", version="3.5.0")
+            for action in manifest["actions"]:
+                if view := action["command"].get("view"):
+                    view["minimumHostVersion"] = "3.5.0"
         if name == "capture-tools":
             manifest.update(minimumHostVersion="3.4.0", version="3.4.0")
         if name == "xefg":
@@ -119,7 +125,7 @@ def stage(output, modules=None, media_library=False, lsfg4=False, only=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--modules", type=Path, help="directory of same-stem API 2 release modules")
+    parser.add_argument("--modules", type=Path, help="directory of same-stem API 3 release modules")
     parser.add_argument("--media-library", action="store_true", help="include the standalone API 3 guest")
     parser.add_argument("--lsfg4", action="store_true", help="include the standalone LSFG4 provider")
     parser.add_argument("--only", choices=[*BASE, "lsfg4", "media-library"],

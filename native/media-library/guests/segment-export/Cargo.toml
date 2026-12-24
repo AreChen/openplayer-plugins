@@ -1,0 +1,17 @@
+[package]
+name = "segment-export"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+path = "../../../segment-export/src/lib.rs"
+
+[features]
+default = ["host35"]
+host35 = []
+
+[dependencies]
+openplayer-plugin-sdk.workspace = true
