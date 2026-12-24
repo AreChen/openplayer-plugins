@@ -62,6 +62,11 @@ def package(job):
         ext = {"native": "dll", "wasm": "wasm", "service": "exe"}[plugin["runtime"]]
         module = verified(assets[name.removesuffix(SUFFIX) + "." + ext])
     item = dict(tag=tag, manifest=data.decode("utf-8"), digest=meta["digest"], module=module)
+    if schema >= 4 and plugin.get("runtime") == "service":
+        item["serviceModules"] = {
+            target: verified(assets[name.removesuffix(SUFFIX) + "." + target])
+            for target in plugin["platforms"] if target != "windows-x64"
+        }
     if schema >= 3 and plugin["ai"]["supported"]:
         guide = verified(assets[name.removesuffix(SUFFIX) + ".SKILL.md"])
         if not 0 < guide["size"] <= 65536:

@@ -1,17 +1,18 @@
 //! Official subtitle worker. All media stays local. Only cue text is translated.
 use anyhow::{Context, Result, ensure};
+#[cfg_attr(unix, path = "unix_engine.rs")]
 mod engine;
 #[allow(dead_code)]
 mod service;
 use reqwest::{Url, blocking::Client, redirect::Policy};
 use serde_json::{Value, json};
 use service::{Cue, Reply, Request};
-use std::{
-    io::{Read, Write},
-    path::Path,
-    process::{Command, Stdio},
-    time::Duration,
-};
+use std::{io::Read, path::Path, time::Duration};
+
+#[cfg(any(windows, test))]
+use std::io::Write;
+#[cfg(windows)]
+use std::process::{Command, Stdio};
 
 fn option<'a>(req: &'a Request, name: &str) -> Result<&'a str> {
     req.options
@@ -201,6 +202,7 @@ fn translate(
     extract(&serde_json::from_slice(&bytes)?)
 }
 
+#[cfg(any(windows, test))]
 fn timestamp(s: &str) -> Option<u64> {
     let mut parts = s
         .trim()
@@ -212,6 +214,7 @@ fn timestamp(s: &str) -> Option<u64> {
     let ms = parts.next()??;
     (h < 24 && m < 60 && s < 60 && ms < 1000).then(|| ((h * 60 + m) * 60 + s) * 1000 + ms)
 }
+#[cfg(any(windows, test))]
 fn transcript(s: &str, offset: u64) -> Vec<Cue> {
     s.replace("\r\n", "\n")
         .split("\n\n")
@@ -299,6 +302,7 @@ fn recognize(
     }
     let exe = Path::new(option(req, "whisper")?);
     let model = Path::new(option(req, "weights")?);
+    #[cfg(windows)]
     ensure!(
         exe.is_absolute() && exe.is_file(),
         "Whisper runtime missing"
@@ -308,6 +312,11 @@ fn recognize(
         "Whisper model missing"
     );
     if engine.is_none() {
+        // whisper.cpp accepts an empty test model with a valid header and no tensors.
+        ensure!(
+            model.metadata()?.len() >= 1024 * 1024,
+            "Incomplete Whisper model"
+        );
         *engine = engine::Engine::open(exe, model, option(req, "device")?)?;
     }
     if let Some(engine) = engine {
@@ -335,56 +344,63 @@ fn recognize(
         let message = (!languages.is_empty()).then(|| format!("language:{}", languages.join(",")));
         return Ok((cues, message));
     }
-    let mut cmd = Command::new(exe);
-    cmd.current_dir(exe.parent().unwrap())
-        .args(["-f", "-", "-osrt", "-of", "-", "-m"])
-        .arg(model)
-        .args([
-            "-np",
-            "-l",
-            option(req, "language")?,
-            "-t",
-            "4",
-            "-ml",
-            "88",
-            "-sow",
-        ])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null());
-    let gpu = option(req, "device")?;
-    if gpu == "cpu" {
-        cmd.arg("-ng");
-    } else {
-        cmd.args(["-dev", gpu]);
-    }
+    #[cfg(unix)]
+    anyhow::bail!("Built-in recognition engine unavailable");
     #[cfg(windows)]
     {
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x08000000);
+        let mut cmd = Command::new(exe);
+        cmd.current_dir(exe.parent().unwrap())
+            .args(["-f", "-", "-osrt", "-of", "-", "-m"])
+            .arg(model)
+            .args([
+                "-np",
+                "-l",
+                option(req, "language")?,
+                "-t",
+                "4",
+                "-ml",
+                "88",
+                "-sow",
+            ])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null());
+        let gpu = option(req, "device")?;
+        if gpu == "cpu" {
+            cmd.arg("-ng");
+        } else {
+            cmd.args(["-dev", gpu]);
+        }
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(0x08000000);
+        }
+        let mut child = cmd.spawn().context("Start Whisper")?;
+        let mut stdin = child.stdin.take().unwrap();
+        let n = pcm.len() as u32;
+        let written = (|| -> std::io::Result<()> {
+            stdin.write_all(b"RIFF")?;
+            stdin.write_all(&(n + 36).to_le_bytes())?;
+            stdin.write_all(
+                b"WAVEfmt \x10\0\0\0\x01\0\x01\0\x80\x3e\0\0\0\x7d\0\0\x02\0\x10\0data",
+            )?;
+            stdin.write_all(&n.to_le_bytes())?;
+            stdin.write_all(&pcm)
+        })();
+        drop(stdin);
+        let result = child.wait_with_output()?;
+        ensure!(
+            result.status.success(),
+            "Whisper exited with {}",
+            result.status
+        );
+        written?;
+        Ok((
+            transcript(&String::from_utf8_lossy(&result.stdout), req.position_ms),
+            None,
+        ))
     }
-    let mut child = cmd.spawn().context("Start Whisper")?;
-    let mut stdin = child.stdin.take().unwrap();
-    let n = pcm.len() as u32;
-    let written = (|| -> std::io::Result<()> {
-        stdin.write_all(b"RIFF")?;
-        stdin.write_all(&(n + 36).to_le_bytes())?;
-        stdin.write_all(b"WAVEfmt \x10\0\0\0\x01\0\x01\0\x80\x3e\0\0\0\x7d\0\0\x02\0\x10\0data")?;
-        stdin.write_all(&n.to_le_bytes())?;
-        stdin.write_all(&pcm)
-    })();
-    drop(stdin);
-    let result = child.wait_with_output()?;
-    ensure!(
-        result.status.success(),
-        "Whisper exited with {}",
-        result.status
-    );
-    written?;
-    Ok((
-        transcript(&String::from_utf8_lossy(&result.stdout), req.position_ms),
-        None,
-    ))
 }
 
 fn displayed(text: &str, clean: bool) -> std::borrow::Cow<'_, str> {
@@ -468,6 +484,11 @@ fn handle(
     })
 }
 fn main() -> Result<()> {
+    #[cfg(unix)]
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--license")) {
+        print!("{}", include_str!("../WHISPER-LICENSE.txt"));
+        return Ok(());
+    }
     let client = Client::builder()
         .redirect(Policy::none())
         .timeout(Duration::from_secs(22))

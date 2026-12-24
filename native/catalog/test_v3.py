@@ -119,6 +119,19 @@ class Packages(unittest.TestCase):
         self.assertEqual(tools["start"]["inputSchema"]["properties"]["maxFps"]["type"], "integer")
         self.assertEqual(tools["stop"]["examples"][0]["output"], {"ok": True})
 
+    def test_service_variants_are_architecture_specific(self):
+        elf = bytearray(64)
+        elf[:7] = b"\x7fELF\x02\x01\x01"
+        elf[16:20] = b"\x03\x00\x3e\x00"
+        (self.modules / "ai-subtitles.linux-x64").write_bytes(elf)
+        files = build_v3.package("ai-subtitles", self.modules, localized=True)
+        with ZipFile(BytesIO(files["ai-subtitles-linux-x64.opplugin"])) as package:
+            self.assertEqual(package.read("plugin.linux-x64"), elf)
+            self.assertNotIn("plugin.exe", package.namelist())
+        (self.modules / "ai-subtitles.linux-arm64").write_bytes(elf)
+        with self.assertRaisesRegex(ValueError, "linux-arm64"):
+            build_v3.package("ai-subtitles", self.modules, localized=True)
+
     def test_localized_catalog_covers_all_official_text_and_keeps_legacy_packages(self):
         (self.modules / "lsfg4.dll").write_bytes(b"MZ")
         (self.modules / "media-library.wasm").write_bytes(b"\0asm\x01\0\0\0")

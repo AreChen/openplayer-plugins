@@ -77,8 +77,39 @@ jobs:
             native/gpu/target/packages/OpenPlayer-AI-Subtitles-*-windows-x64.opplugin
           if-no-files-found: error
 
+  speech:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, platform: linux-x64 }
+          - { runner: ubuntu-24.04-arm, platform: linux-arm64 }
+          - { runner: macos-15, platform: macos-arm64 }
+          - { runner: macos-15-intel, platform: macos-x64 }
+    runs-on: ${{ matrix.runner }}
+    env:
+      WHISPER_DONT_GENERATE_BINDINGS: "1"
+      GGML_NATIVE: "OFF"
+      GGML_OPENMP: "OFF"
+      CARGO_BUILD_JOBS: "3"
+    steps:
+      - uses: actions/checkout@v6
+      - name: Test and build standalone subtitle service
+        working-directory: native/ai-subtitles
+        run: |
+          cargo fmt -- --check
+          cargo clippy --release --locked --all-targets -- -D warnings
+          cargo test --locked --release
+          cargo build --locked --release
+          cp target/release/ai-subtitles ai-subtitles.${{ matrix.platform }}
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: speech-${{ matrix.platform }}
+          path: native/ai-subtitles/ai-subtitles.${{ matrix.platform }}
+          if-no-files-found: error
+
   package:
-    needs: providers
+    needs: [providers, speech]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -157,8 +188,16 @@ jobs:
           for guest in media-library iptv segment-export multi-stream-wall; do
             cp "target/wasm32-unknown-unknown/release/${guest//-/_}.wasm" "$GITHUB_WORKSPACE/native/target/modules-v3/$guest.wasm"
           done
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: speech-*
+          merge-multiple: true
+          path: native/target/modules-v3
       - name: Verify parallel API 2 and API 3 packages
         run: |
+          for platform in linux-x64 linux-arm64 macos-x64 macos-arm64; do
+            test -s "target/modules-v3/ai-subtitles.$platform"
+          done
           python3 -B catalog/test_v3.py
           python3 catalog/build_v3.py target/packages-v3 --modules target/modules-v3 --lsfg4 --media-library
           node catalog/test_form_guests.cjs target/packages-v3
@@ -177,7 +216,8 @@ jobs:
             if [[ "v$(jq -er .version "$manifest")" == "$GITHUB_REF_NAME" ]]; then
               stem="${manifest%.opplugin.json}"
               cp "$manifest" "$stem.opplugin" "$stem.SKILL.md" target/release-plugins/
-              for ext in dll exe wasm; do
+              for ext in dll exe wasm linux-x64 linux-arm64 macos-x64 macos-arm64; do
+                if [[ -f "$stem-$ext.opplugin" ]]; then cp "$stem-$ext.opplugin" target/release-plugins/; fi
                 if [[ -f "$stem.$ext" ]]; then cp "$stem.$ext" target/release-plugins/; fi
               done
             fi

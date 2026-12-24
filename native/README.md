@@ -18,7 +18,7 @@ OpenPlayer 3 uses independent plugin packages. [The API 3 declarations](catalog/
 | [Capture Tools](catalog/v3/capture-tools/SKILL.md) | `capture.screenshot`, `capture.start`, `capture.stop` |
 | [Video Export](catalog/v3/segment-export/SKILL.md) | `segment.export`, `segment.queue` |
 | [Subtitle Typography](catalog/v3/subtitle-typography/SKILL.md) | `typography.scale` |
-| [AI Subtitles](catalog/v3/ai-subtitles/SKILL.md) | `subtitles.recognize`, `subtitles.translate`, `subtitles.export`, `subtitles.segments` on Windows x64 |
+| [AI Subtitles](catalog/v3/ai-subtitles/SKILL.md) | `subtitles.recognize`, `subtitles.translate`, `subtitles.export`, `subtitles.segments` on Windows x64, macOS and Linux (x64/ARM64) |
 | [DLSS NR](catalog/v3/dlssnr/SKILL.md) | `dlssnr.status`, `dlssnr.set` on supported Windows x64 hardware |
 | [XeFG](catalog/v3/xefg/SKILL.md) | `xefg.status`, `xefg.set` on supported Windows x64 hardware |
 | [LSFG4](gpu/lsfg4/skills/lsfg4/SKILL.md) | `lsfg4.status`, `lsfg4.set` on Windows x64 with a compatible Lossless Scaling installation and Vulkan device |
@@ -26,9 +26,9 @@ OpenPlayer 3 uses independent plugin packages. [The API 3 declarations](catalog/
 
 Media Library, IPTV, Multi-Stream Wall and Video Export use the [shared guest workspace](media-library/README.md). The API 2 builds share source files while retaining their own manifests and SDK dependencies. Verify every tool example with its own grants, then exercise the packaged plugin in an isolated player profile. Recursive indexing, account authorization and credential storage run on the host. Keep secrets and live account data out of examples, fixtures and release assets.
 
-OpenPlayer 3.6 reads `catalog-v4.json`. Its API 3 manifests include nine languages and an explicit `platforms` list. The current LSFG4, XeFG and DLSS NR DLLs and AI Subtitles service executable target `windows-x64` only. The seven Wasm and manifest-only packages target `windows-x64`, `macos-x64`, `macos-arm64`, `linux-x64` and `linux-arm64`. The player still checks runtime and hardware availability. Compatibility catalogs v2 and v3 retain their original bilingual manifests.
+OpenPlayer 3.6 reads `catalog-v4.json`. Its API 3 manifests include nine languages and an explicit `platforms` list. The current LSFG4, XeFG and DLSS NR DLLs target `windows-x64` only. AI Subtitles and the seven Wasm and manifest-only packages target `windows-x64`, `macos-x64`, `macos-arm64`, `linux-x64` and `linux-arm64`. The player still checks runtime and hardware availability. Compatibility catalogs v2 and v3 retain their original bilingual manifests.
 
-OpenPlayer 3.6 读取 `catalog-v4.json`。其中的 API 3 清单提供九种语言，并通过 `platforms` 声明适用平台。目前 LSFG4、XeFG、DLSS NR 的 DLL 和 AI 字幕服务的 EXE 仅适用于 Windows x64。其余七个插件适用于 Windows x64、macOS x64 和 ARM64、Linux x64 和 ARM64。播放器仍会检查运行环境和硬件是否可用。兼容目录 v2 和 v3 保留原有双语清单。
+OpenPlayer 3.6 读取 `catalog-v4.json`。其中的 API 3 清单提供九种语言，并通过 `platforms` 声明适用平台。目前 LSFG4、XeFG、DLSS NR 的 DLL 仅适用于 Windows x64。AI 字幕和其余七个插件适用于 Windows x64、macOS x64 和 ARM64、Linux x64 和 ARM64。播放器仍会检查运行环境和硬件是否可用。兼容目录 v2 和 v3 保留原有双语清单。
 
 Run from `native` using Python 3.10 or later. Build the same-stem Wasm, DLL and EXE modules through the existing [workflow](../.github/workflows/release.yml) first. Pass their staged directory with `--modules` as below, or omit that option to read the individual release build directories. Choose a fresh output folder. Add `--media-library` after building the separate media library guest to include that API 3 package.
 
@@ -119,3 +119,9 @@ The [GitHub workflow](../.github/workflows/release.yml) validates the Rust works
 ## Subtitle packages in 2.3.7
 
 Install OpenPlayer 2.3.2 or later first. Subtitle Typography declares its ordered controls, conditional background fields, ranges, steps and palettes in [its manifest](catalog/src/subtitle-typography.opplugin.json). Its Wasm module still handles size shortcuts. AI Subtitles supplies language choices and alternate text in a [separate service package](ai-subtitles/README.md). The player validates bindings and composes timed text with the shared style.
+
+### Speech service builds
+
+Windows uses the existing managed CPU and CUDA runtimes. Linux and macOS packages contain a native, persistent whisper.cpp worker. Both offer CPU inference and macOS also offers Metal. Download a multilingual model separately. On Unix, apply translation credentials for the session. No credential is saved to disk.
+
+Build in `native/ai-subtitles` with `GGML_NATIVE=OFF WHISPER_DONT_GENERATE_BINDINGS=1 cargo build --release --locked`. Stage each executable as `ai-subtitles.<platform>` in the module directory. The localized catalog selects one checksummed executable. For sideloading, use `ai-subtitles.opplugin` on Windows or `ai-subtitles-<platform>.opplugin` on Unix.

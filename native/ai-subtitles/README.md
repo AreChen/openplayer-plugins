@@ -1,8 +1,10 @@
 # AI Subtitles
 
+OpenPlayer 3.6 supports Windows x64, Linux and macOS on x64 and ARM64. The catalog selects the matching worker. For manual installation on Linux or macOS, use the package with your platform suffix. The Unix worker embeds whisper.cpp, reuses the model across requests and runs on CPU with optional Metal on macOS. Download a multilingual speech model in the studio. Use session-only credentials for translation on Unix.
+
 OpenPlayer 2.3.1 can remember a translation key in Windows Credential Manager. The worker receives the key only for translation and never saves it. To change services, edit the connection in Subtitle Studio. Changing the endpoint drops the previous key. Reset service removes the saved connection. Private playback uses temporary edits.
 
-Official Windows x64 OpenPlayer 2.3 Service plugin. The service protocol in src/service.rs is pinned to OpenPlayer SDK 2.3.0 (MIT) so publishing does not depend on unreleased host sources. Maintainers can refresh it with `./prepare.ps1 -Player <player-checkout>`. Install AI Subtitles from Discover on OpenPlayer 2.3.2 or later. The marketplace worker supports translation. Use the local speech panel in a compatible player to download a runtime and model separately. Use `cargo test --locked` and the player's `openplayer-plugin package` command. The player supplies the permission UI. Speech assets ship separately from the player.
+The original Windows x64 plugin uses the OpenPlayer 2.3 service protocol. The service protocol in src/service.rs is pinned to OpenPlayer SDK 2.3.0 (MIT) so publishing does not depend on unreleased host sources. Maintainers can refresh it with `./prepare.ps1 -Player <player-checkout>`. Install AI Subtitles from Discover on OpenPlayer 2.3.2 or later. The marketplace worker supports translation. Use the local speech panel in a compatible player to download a runtime and model separately. Use `cargo test --locked` and the player's `openplayer-plugin package` command. The player supplies the permission UI. Speech assets ship separately from the player.
 
 The worker accepts timed cues or mono PCM over stdin. It runs whisper.cpp locally and sends only text and instructions to the chosen Responses endpoint when translation is enabled. Keep credentials out of configuration files and logs. The tests use a temporary loopback server and require no API key.
 

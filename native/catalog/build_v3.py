@@ -72,7 +72,7 @@ def localize(name, manifest):
             raise ValueError(f"Missing localized text for {name}: {key}")
         text.update(translations[key])
     manifest.update(version=LOCALIZED_VERSION, minimumHostVersion=LOCALIZED_VERSION)
-    # The current native providers and subtitle worker ship as x64 Windows binaries.
+    # Native providers use D3D11. Service variants are added only for verified binaries below.
     manifest["platforms"] = (["windows-x64"] if manifest.get("runtime") in ("native", "service")
                              else list(DESKTOP_PLATFORMS))
     for action in manifest["actions"]:
@@ -132,6 +132,24 @@ def package(name, modules=None, localized=False):
     if localized:
         localize(name, manifest)
     guide = guide_path.read_text(encoding="utf-8").encode()
+    variants = {}
+    if localized and modules and manifest.get("runtime") == "service":
+        for target in DESKTOP_PLATFORMS[1:]:
+            path = modules / f"{name}.{target}"
+            if not path.exists():
+                continue
+            binary = path.read_bytes()
+            arm = target.endswith("-arm64")
+            if target.startswith("linux"):
+                valid = (binary.startswith(b"\x7fELF\x02\x01\x01") and binary[16:18] in (b"\x02\0", b"\x03\0")
+                         and binary[18:20] == (183 if arm else 62).to_bytes(2, "little"))
+            else:
+                valid = (binary.startswith(b"\xcf\xfa\xed\xfe") and binary[12:16] == b"\x02\0\0\0"
+                         and binary[4:8] == (0x100000c if arm else 0x1000007).to_bytes(4, "little"))
+            if not valid or not 64 <= len(binary) <= 16 * 1024 * 1024:
+                raise ValueError(f"Invalid service executable for {target}")
+            variants[target] = binary
+            manifest["platforms"].append(target)
     # Compact the nine-language media library to fit the existing 64 KiB limit.
     formatting = {"separators": (",", ":")} if localized else {"indent": 2}
     data = (json.dumps(manifest, ensure_ascii=False, **formatting) + "\n").encode()
@@ -141,6 +159,9 @@ def package(name, modules=None, localized=False):
     # assets are flat, so the remote catalog references the same bytes by stem.
     files = {filename: data, skill: guide, f"{name}.SKILL.md": guide}
     contents = {"plugin.opplugin.json": data, skill: guide}
+    for target, binary in variants.items():
+        files[f"{name}.{target}"] = binary
+        files[f"{name}-{target}.opplugin"] = archive_bytes({**contents, f"plugin.{target}": binary})
     if runtime := manifest.get("runtime"):
         asset = f"{name}.{EXTENSIONS[runtime]}"
         path = modules / asset if modules else local_module(name, runtime)
@@ -150,12 +171,16 @@ def package(name, modules=None, localized=False):
             raise ValueError(f"Invalid module format for {asset}")
         files[asset] = code
         contents[f"plugin.{EXTENSIONS[runtime]}"] = code
+    files[f"{name}.opplugin"] = archive_bytes(contents)
+    return files
+
+
+def archive_bytes(contents):
     archive = BytesIO()
     with ZipFile(archive, "w") as package_file:
         for member, value in contents.items():
             package_file.writestr(ZipInfo(member), value, compress_type=ZIP_DEFLATED)
-    files[f"{name}.opplugin"] = archive.getvalue()
-    return files
+    return archive.getvalue()
 
 
 def stage(output, modules=None, media_library=False, lsfg4=False, only=None, localized=False):
