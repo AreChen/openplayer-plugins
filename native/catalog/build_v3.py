@@ -234,7 +234,7 @@ if __name__ == "__main__":
     parser.add_argument("--lsfg4", action="store_true", help="include the standalone LSFG4 provider")
     parser.add_argument("--localized", action="store_true",
                         help="stage nine-language API 3 packages for catalog-v4 and OpenPlayer 3.6+")
-    parser.add_argument("--appearance", action="store_true", help="stage 3.7 themes, icons and catalog-v5")
+    parser.add_argument("--appearance", action="store_true", help="stage 3.8 themes, icons and catalog-v5")
     parser.add_argument("--only", choices=[*BASE, "lsfg4", "media-library"],
                         help="stage one local SDK 3 package")
     args = parser.parse_args()

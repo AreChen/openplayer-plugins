@@ -246,7 +246,7 @@ class Packages(unittest.TestCase):
         self.assertEqual(len(entries), 17)
         for entry in entries:
             plugin = json.loads(entry["manifest"])
-            self.assertEqual(entry["tag"], "v3.7.0")
+            self.assertEqual(entry["tag"], "v3.8.0")
             name = plugin["repository"]["manifest"].removesuffix(".json")
             with ZipFile(folder / name) as archive:
                 self.assertEqual(archive.read("plugin.opplugin.json").decode(), entry["manifest"])
@@ -254,6 +254,7 @@ class Packages(unittest.TestCase):
                     self.assertNotIn("skill", entry)
                     self.assertEqual(plugin["permissions"], [])
                     self.assertEqual(plugin["name"].keys(), build_v3.LOCALES)
+                    self.assertEqual(plugin["description"].keys(), build_v3.LOCALES)
                     with ZipFile(BytesIO(archive.read("plugin.optheme"))) as payload:
                         self.assertIn(b"MIT License", payload.read("LICENSE"))
                         theme = json.loads(payload.read("theme.json"))

@@ -1,9 +1,9 @@
-"""OpenPlayer 3.7 static themes. No native modules, permissions or AI hooks."""
+"""OpenPlayer 3.8 static themes. No native modules, permissions or AI hooks."""
 import json
 import re
 from pathlib import Path
 
-VERSION = "3.7.0"
+VERSION = "3.8.0"
 LOCALES = "en zhCn zhHant ja ko es ptBr fr de".split()
 LABELS = {
     "midnight-blue": "Midnight Blue|午夜蓝|午夜藍|ミッドナイトブルー|미드나이트 블루|Azul medianoche|Azul da meia-noite|Bleu nuit|Mitternachtsblau",
@@ -12,6 +12,14 @@ LABELS = {
     "lavender": "Lavender|薰衣草|薰衣草|ラベンダー|라벤더|Lavanda|Lavanda|Lavande|Lavendel",
     "outline": "Fine Outline|纤细线条|纖細線條|細線|가는 선|Trazo fino|Traço fino|Trait fin|Feine Linien",
     "rounded": "Soft Rounded|柔和圆角|柔和圓角|ソフトラウンド|둥근 모서리|Bordes suaves|Cantos suaves|Angles doux|Sanfte Rundungen",
+}
+DESCRIPTIONS = {
+    "midnight-blue": "Midnight navy with bright cyan controls for late-night viewing.|深蓝背景搭配清透青色控件，适合夜间观影。|深藍背景搭配清透青色控制項，適合夜間觀影。|夜の鑑賞に映える濃紺とシアンの操作ボタン。|밤에 보기 좋은 짙은 남색 배경과 청록색 버튼입니다.|Azul marino con controles cian para ver vídeos de noche.|Azul-marinho com controles em ciano para assistir à noite.|Bleu nuit et commandes cyan pour les séances du soir.|Nachtblau mit cyanfarbenen Bedienelementen für Filmabende.",
+    "oled-black": "Pure black with warm amber controls for OLED displays.|纯黑背景与暖橙强调色，适合 OLED 显示器。|純黑背景與暖橙強調色，適合 OLED 顯示器。|OLED に適した漆黒の背景と暖かなオレンジ。|OLED에 어울리는 완전한 검정 배경과 주황색 강조색입니다.|Negro puro y detalles ámbar para pantallas OLED.|Preto puro e detalhes em âmbar para telas OLED.|Noir pur et touches ambrées pour les écrans OLED.|Tiefschwarz mit bernsteinfarbenen Akzenten für OLED.",
+    "arctic-white": "Cool white surfaces and deep blue controls for daylight.|冷白面板配深蓝控件，适合白天使用。|冷白面板配深藍控制項，適合白天使用。|昼間に見やすい白いパネルと濃い青のボタン。|낮에 보기 편한 흰색 패널과 진한 파란색 버튼입니다.|Blanco frío y controles azules para el día.|Branco frio e controles azuis para o dia.|Blanc froid et commandes bleues pour la journée.|Kühles Weiß und dunkelblaue Bedienelemente für den Tag.",
+    "lavender": "Muted violet panels with soft, generous corners.|柔和紫色面板，搭配大圆角和淡紫色控件。|柔和紫色面板，搭配大圓角和淡紫色控制項。|淡い紫と大きな丸みのあるパネル。|은은한 보라색과 둥근 모서리의 패널입니다.|Paneles violetas suaves con esquinas redondeadas.|Painéis violeta suaves com cantos arredondados.|Panneaux violet doux aux coins arrondis.|Sanftes Violett mit großzügig abgerundeten Ecken.",
+    "outline": "Thin strokes and crisp corners for playback and plugin icons.|纤细线条与利落转角，替换播放控件及插件图标。|纖細線條與俐落轉角，替換播放控制項及外掛圖示。|細い線とシャープな角の再生・プラグインアイコン。|가는 선과 선명한 모서리의 재생 및 플러그인 아이콘입니다.|Iconos de reproducción y complementos con trazos finos y precisos.|Ícones de reprodução e plugins com traços finos e precisos.|Icônes de lecture et d’extensions aux traits fins et nets.|Feine Linien und klare Kanten für Wiedergabe- und Plugin-Symbole.",
+    "rounded": "Bold strokes and rounded ends for playback and plugin icons.|加粗笔画和圆润端点，让播放控件与插件图标更醒目。|加粗筆畫和圓潤端點，讓播放控制項與外掛圖示更醒目。|太い線と丸い端の再生・プラグインアイコン。|굵은 선과 둥근 끝의 재생 및 플러그인 아이콘입니다.|Iconos de reproducción y complementos con trazos gruesos y redondeados.|Ícones de reprodução e plugins com traços grossos e arredondados.|Icônes de lecture et d’extensions aux traits épais et arrondis.|Kräftige Linien und runde Enden für Wiedergabe- und Plugin-Symbole.",
 }
 PALETTES = {
     # Surface, panel, strong panel, accent, text, secondary text, controls, border, radius
@@ -69,7 +77,8 @@ def build(archive, platforms):
         filename = stem + ".opplugin.json"
         manifest = dict(apiVersion=3, runtime="theme", ai=dict(supported=False), permissions=[], actions=[],
                         id="dev.openplayer.theme." + slug.replace("-", "."), version=VERSION,
-                        name=dict(zip(LOCALES, label.split("|"), strict=True)), minimumHostVersion=VERSION,
+                        description=dict(zip(LOCALES, DESCRIPTIONS[slug].split("|"), strict=True)),
+                        name=dict(zip(LOCALES, label.split("|"), strict=True)), minimumHostVersion="3.7.0",
                         author="OpenPlayer contributors", platforms=platforms,
                         repository=dict(owner="AreChen", name="openplayer-plugins", manifest=filename))
         assets = {"LICENSE": (Path(__file__).resolve().parents[2] / "LICENSE").read_bytes()}
