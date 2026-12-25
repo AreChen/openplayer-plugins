@@ -77,6 +77,10 @@ Each plugin provides a Skill and callable tools. Select the tools for the active
 
 Connected assistants can access local media and history. Your client may send content to a cloud model. [MCP & Agent Skills](https://github.com/AreChen/OpenPlayer/blob/main/docs/architecture/control-3.md)
 
+## Themes and icons
+
+OpenPlayer 3.7 supports four palettes (Midnight Blue, OLED Black, Arctic White and Lavender) and two icon packs (Fine Outline and Soft Rounded). Install them individually through the Themes category. To customize or share a copy, open **Settings → Appearance → Theme Designer**. These packages contain only data and artwork. See the [theme format](https://github.com/AreChen/OpenPlayer/blob/main/docs/plugins/native-sdk.md#static-themes-and-icon-packs-37) and [catalog generator](native/catalog/themes.py).
+
 ## Development
 
 Start from a manifest in `native/`. Declare supported platforms, permissions and AI capabilities, then test the package in an isolated player profile.

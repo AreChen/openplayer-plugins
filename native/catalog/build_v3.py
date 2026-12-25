@@ -1,5 +1,6 @@
 """Stage SDK 3 packages independently from the SDK 2 compatibility build."""
 import argparse
+import themes
 import hashlib
 from io import BytesIO
 import json
@@ -183,7 +184,9 @@ def archive_bytes(contents):
     return archive.getvalue()
 
 
-def stage(output, modules=None, media_library=False, lsfg4=False, only=None, localized=False):
+def stage(output, modules=None, media_library=False, lsfg4=False, only=None, localized=False, appearance=False):
+    if appearance and not localized:
+        raise ValueError("Appearance packages require --localized")
     files = {}
     for name in ([only] if only else BASE):
         files.update(package(name, modules, localized))
@@ -191,6 +194,28 @@ def stage(output, modules=None, media_library=False, lsfg4=False, only=None, loc
         files.update(package("media-library", modules, localized))
     if lsfg4:
         files.update(package("lsfg4", modules, localized))
+    if appearance:
+        # Keep old catalogs stable. The executable ABI is unchanged.
+        for filename in list(files):
+            if not filename.endswith(".opplugin.json"):
+                continue
+            manifest = json.loads(files[filename])
+            manifest["version"] = themes.VERSION
+            key = manifest["id"].removeprefix("dev.openplayer.")
+            manifest["iconPath"] = themes.PLUGIN_PATHS[key]
+            data = json.dumps(manifest, ensure_ascii=False, separators=(",", ":")).encode()
+            if len(data) > 65536:
+                raise ValueError(filename)
+            files[filename] = data
+            stem = filename.removesuffix(".opplugin.json")
+            for name in list(files):
+                if name == stem + ".opplugin" or (name.startswith(stem + "-") and name.endswith(".opplugin")):
+                    with ZipFile(BytesIO(files[name])) as zipped:
+                        contents = {f: zipped.read(f) for f in zipped.namelist()}
+                    contents["plugin.opplugin.json"] = data
+                    files[name] = archive_bytes(contents)
+        if not only:
+            files.update(themes.build(archive_bytes, DESKTOP_PLATFORMS))
     if output.exists() and any(output.iterdir()):
         raise ValueError(f"Use a fresh SDK 3 destination: {output}")
     for filename, data in files.items():
@@ -209,7 +234,8 @@ if __name__ == "__main__":
     parser.add_argument("--lsfg4", action="store_true", help="include the standalone LSFG4 provider")
     parser.add_argument("--localized", action="store_true",
                         help="stage nine-language API 3 packages for catalog-v4 and OpenPlayer 3.6+")
+    parser.add_argument("--appearance", action="store_true", help="stage 3.7 themes, icons and catalog-v5")
     parser.add_argument("--only", choices=[*BASE, "lsfg4", "media-library"],
                         help="stage one local SDK 3 package")
     args = parser.parse_args()
-    stage(args.output, args.modules, args.media_library, args.lsfg4, args.only, args.localized)
+    stage(args.output, args.modules, args.media_library, args.lsfg4, args.only, args.localized, args.appearance)

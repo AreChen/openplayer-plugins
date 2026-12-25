@@ -237,6 +237,42 @@ class Packages(unittest.TestCase):
         with self.assertRaises(KeyError):
             index["build"](3, self.output)
 
+    def test_appearance_catalog(self):
+        (self.modules / "lsfg4.dll").write_bytes(b"MZ")
+        (self.modules / "media-library.wasm").write_bytes(b"\0asm\x01\0\0\0")
+        folder = self.output.parent / "appearance"
+        build_v3.stage(folder, self.modules, True, True, localized=True, appearance=True)
+        entries = json.loads(index["build"](5, folder))["entries"]
+        self.assertEqual(len(entries), 17)
+        for entry in entries:
+            plugin = json.loads(entry["manifest"])
+            self.assertEqual(entry["tag"], "v3.7.0")
+            name = plugin["repository"]["manifest"].removesuffix(".json")
+            with ZipFile(folder / name) as archive:
+                self.assertEqual(archive.read("plugin.opplugin.json").decode(), entry["manifest"])
+                if plugin.get("runtime") == "theme":
+                    self.assertNotIn("skill", entry)
+                    self.assertEqual(plugin["permissions"], [])
+                    self.assertEqual(plugin["name"].keys(), build_v3.LOCALES)
+                    with ZipFile(BytesIO(archive.read("plugin.optheme"))) as payload:
+                        self.assertIn(b"MIT License", payload.read("LICENSE"))
+                        theme = json.loads(payload.read("theme.json"))
+                        for path in theme.get("icons", {}).values():
+                            self.assertIn(path, payload.namelist())
+                else:
+                    path = plugin["iconPath"]
+                    self.assertTrue(path.startswith("M "))
+                    self.assertLessEqual(len(path), 1024)
+                    tokens = iter(path.split())
+                    for op in tokens:
+                        count = {"M":2, "L":2, "H":1, "V":1, "Z":0, "Q":4, "C":6}[op]
+                        for _ in range(count):
+                            n = next(tokens)
+                            self.assertRegex(n, r"^\d+(?:\.\d+)?$")
+                            self.assertTrue(0 <= float(n) <= 24)
+        with self.assertRaises(ValueError):
+            index["build"](4, folder)
+
     def test_remote_versions_are_independent(self):
         def release(tag):
             return dict(tag_name=tag, draft=False, prerelease=False,

@@ -21,7 +21,10 @@ def matches_catalog(schema, tag):
     if not re.fullmatch(r"v[23]\.\d+\.\d+", tag):
         return False
     version = tuple(map(int, tag[1:].split(".")))
-    return version[0] == min(schema, 3) and (version >= LOCALIZED_FROM) == (schema == 4)
+    if schema == 5:
+        return version[0] == 3 and version >= (3, 7, 0)
+    return (version[0] == min(schema, 3) and version < (3, 7, 0)
+            and (version >= LOCALIZED_FROM) == (schema == 4))
 
 
 def github(path, accept="application/vnd.github+json"):
@@ -59,7 +62,7 @@ def package(job):
         raise ValueError(f"Invalid source for {name}")
     module = None
     if plugin.get("runtime"):
-        ext = {"native": "dll", "wasm": "wasm", "service": "exe"}[plugin["runtime"]]
+        ext = {"native": "dll", "wasm": "wasm", "service": "exe", "theme": "optheme"}[plugin["runtime"]]
         module = verified(assets[name.removesuffix(SUFFIX) + "." + ext])
     item = dict(tag=tag, manifest=data.decode("utf-8"), digest=meta["digest"], module=module)
     if schema >= 4 and plugin.get("runtime") == "service":
@@ -125,11 +128,11 @@ def build(schema, folder=None, optional=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--schema", type=int, choices=(2, 3, 4))
+    parser.add_argument("--schema", type=int, choices=(2, 3, 4, 5))
     parser.add_argument("--local", type=Path, help="use staged packages without network access")
     parser.add_argument("--optional", action="store_true", help="skip if no matching stable release exists")
     args = parser.parse_args()
-    version = args.schema or {"catalog-v3.json": 3, "catalog-v4.json": 4}.get(args.output.name, 2)
+    version = args.schema or {"catalog-v3.json": 3, "catalog-v4.json": 4, "catalog-v5.json": 5}.get(args.output.name, 2)
     if args.local:
         REPO = "AreChen/openplayer-plugins"
     if data := build(version, args.local, args.optional):
